@@ -5,7 +5,11 @@ declare(strict_types=1);
  * Staff account management. Owner only.
  *
  *   GET  → staff accounts (admin + owner) with their profile name
- *   POST → { action: 'create', username, password, role } | { action: 'delete', akun_id }
+ *   POST → { action: 'create', username, password, role, email }
+ *        | { action: 'delete', akun_id }
+ *
+ * `email` is required. A staff account with no address could never receive a
+ * reset link, so a forgotten password meant a permanently dead account.
  *
  * Only `admin` and `owner` can be created here: customers register themselves.
  * The owner cannot delete or demote their own account, so the console can never
@@ -14,6 +18,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/../db.php';
 require __DIR__ . '/../../includes/auth.php';
+require __DIR__ . '/../../includes/password-policy.php';
 
 require_owner();
 
@@ -44,6 +49,8 @@ if ($method !== 'POST') {
     json_response(['ok' => false, 'error' => 'Metode tidak diizinkan.'], 405);
 }
 
+require_json_request();
+
 $input  = request_input();
 $action = (string) ($input['action'] ?? '');
 
@@ -51,9 +58,21 @@ if ($action === 'create') {
     $username = trim((string) ($input['username'] ?? ''));
     $password = (string) ($input['password'] ?? '');
     $role     = trim((string) ($input['role'] ?? ''));
+    $email    = trim((string) ($input['email'] ?? ''));
 
     if ($username === '' || $password === '') {
         json_response(['ok' => false, 'error' => 'Username dan password wajib diisi.'], 400);
+    }
+
+    if ($email === '') {
+        json_response([
+            'ok'    => false,
+            'error' => 'Email wajib diisi — tanpanya akun ini tidak bisa mengatur ulang password.',
+        ], 400);
+    }
+
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        json_response(['ok' => false, 'error' => 'Format email tidak valid.'], 400);
     }
 
     if (mb_strlen($username) < 3 || mb_strlen($username) > 50) {
@@ -64,21 +83,32 @@ if ($action === 'create') {
         json_response(['ok' => false, 'error' => 'Username hanya boleh huruf, angka, titik, garis bawah, dan strip.'], 400);
     }
 
-    if (strlen($password) < 8) {
-        json_response(['ok' => false, 'error' => 'Password minimal 8 karakter untuk akun staf.'], 400);
-    }
-
     if (!in_array($role, ['admin', 'owner'], true)) {
         json_response(['ok' => false, 'error' => 'Role harus admin atau owner.'], 400);
+    }
+
+    $passwordError = nina_password_error($password, $role);
+    if ($passwordError !== null) {
+        json_response(['ok' => false, 'error' => $passwordError], 400);
+    }
+
+    // One account per address (see sql/migrations/010).
+    $stmt = $pdo->prepare('SELECT 1 FROM pelanggan WHERE lower(email) = lower(:email)');
+    $stmt->execute([':email' => $email]);
+
+    if ($stmt->fetchColumn() !== false) {
+        json_response(['ok' => false, 'error' => 'Email ini sudah dipakai akun lain.'], 409);
     }
 
     try {
         $pdo->beginTransaction();
 
         // Staff get a profile row too, so the profile gate behaves the same.
-        $stmt = $pdo->query(
-            "INSERT INTO pelanggan (nama, no_hp, alamat) VALUES ('', '', '') RETURNING pelanggan_id"
+        $stmt = $pdo->prepare(
+            "INSERT INTO pelanggan (nama, no_hp, alamat, email) VALUES ('', '', '', :email) "
+            . 'RETURNING pelanggan_id'
         );
+        $stmt->execute([':email' => $email]);
         $pelangganId = (int) $stmt->fetchColumn();
 
         $stmt = $pdo->prepare(
@@ -101,7 +131,11 @@ if ($action === 'create') {
         }
 
         if ($e->getCode() === '23505') {
-            json_response(['ok' => false, 'error' => 'Username sudah dipakai.'], 409);
+            // Either the username or the email index — both are unique.
+            json_response([
+                'ok'    => false,
+                'error' => 'Username atau email sudah dipakai akun lain.',
+            ], 409);
         }
 
         error_log('owner/accounts.php: ' . $e->getMessage());
@@ -115,6 +149,7 @@ if ($action === 'create') {
             'username' => $username,
             'role'     => $role,
             'nama'     => '',
+            'email'    => $email,
         ],
         'note' => 'Akun ' . $role . ' "' . $username . '" dibuat. Pemiliknya perlu mengisi profil saat pertama masuk.',
     ]);

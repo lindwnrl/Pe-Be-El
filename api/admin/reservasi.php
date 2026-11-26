@@ -49,6 +49,8 @@ if ($method !== 'POST') {
     json_response(['ok' => false, 'error' => 'Metode tidak diizinkan.'], 405);
 }
 
+require_json_request();
+
 $input  = request_input();
 $action = (string) ($input['action'] ?? '');
 

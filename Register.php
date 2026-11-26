@@ -1,4 +1,9 @@
-<?php require_once __DIR__ . '/includes/session-boot.php'; start_session(); ?>
+<?php
+require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/session-state.php';
+
+require_guest_page();
+?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -77,7 +82,9 @@
         </div>
     </footer>
 
+    <?php nina_session_state_script(); ?>
     <script src="/assets/js/session.js"></script>
+    <script src="/assets/js/password-toggle.js"></script>
     <script>
         document.getElementById("register-form").addEventListener("submit", function (e) {
             e.preventDefault();
@@ -122,11 +129,8 @@
                         return;
                     }
 
-                    sessionStorage.setItem(
-                        "ninaRasaFlash",
-                        "Registrasi berhasil! Silakan masuk dengan akun Anda."
-                    );
-                    window.location.href = "/Login.php";
+                    // The confirmation is rendered by Login.php, not stashed in the tab.
+                    window.location.href = "/Login.php?registered=1";
                 })
                 .catch(function () {
                     errorEl.textContent = "Pendaftaran gagal. Silakan coba lagi.";

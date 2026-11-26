@@ -1,11 +1,13 @@
 <?php
-require_once __DIR__ . '/includes/session-boot.php';
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/session-state.php';
 
-start_session();
 $isStaff = auth_is_staff();
+$state   = nina_session_state();
 
-require_once __DIR__ . '/api/db.php';
+// The table this account holds, straight from `reservasi`. The banner below and
+// the checkout gate both read it from here instead of sessionStorage.
+$seat = $state['seat'];
 
 $pdo = db();
 
@@ -65,6 +67,17 @@ $rupiah = static fn (float $value): string => 'Rp ' . number_format($value, 0, '
                 <span class="status-buka" aria-hidden="true">Buka hari ini · 10.00–20.00</span>
             <?php endif; ?>
         </div>
+
+<?php if ($seat !== null): ?>
+        <div class="seat-banner" aria-label="Informasi kursi yang dipilih">
+            <span aria-hidden="true">🪑</span>
+            <strong>Meja <?= htmlspecialchars($seat['table_id']) ?></strong>
+            <span aria-hidden="true">·</span> <?= (int) $seat['guests'] ?> orang
+            <span aria-hidden="true">·</span> <?= htmlspecialchars($seat['date']) ?>
+            <span aria-hidden="true">·</span> <?= htmlspecialchars($seat['time']) ?>
+            <a href="/Kursi.php">Ganti meja</a>
+        </div>
+<?php endif; ?>
 
         <section class="menu-tools" aria-label="Cari dan filter menu">
             <label class="menu-search">
@@ -220,6 +233,7 @@ $rupiah = static fn (float $value): string => 'Rp ' . number_format($value, 0, '
         </div>
     </footer> -->
 
+    <?php nina_session_state_script($state); ?>
     <script src="/assets/js/session.js"></script>
     <script src="/assets/js/nav.js"></script>
     <script src="/assets/js/menu.js"></script>

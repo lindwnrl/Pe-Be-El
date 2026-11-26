@@ -20,6 +20,8 @@ $routes = [
 
     '/Login.php'              => '/Login.php',
     '/Register.php'           => '/Register.php',
+    '/ForgotPassword.php'     => '/ForgotPassword.php',
+    '/ResetPassword.php'      => '/ResetPassword.php',
     '/Dashboard.php'          => '/Dashboard.php',
     '/Menu.php'               => '/Menu.php',
     '/Kursi.php'              => '/Kursi.php',
@@ -31,6 +33,7 @@ $routes = [
     '/api/login.php'          => '/api/login.php',
     '/api/logout.php'         => '/api/logout.php',
     '/api/register.php'       => '/api/register.php',
+    '/api/password-reset.php' => '/api/password-reset.php',
     '/api/profile.php'        => '/api/profile.php',
     '/api/menu-public.php'    => '/api/menu-public.php',
     '/api/orders.php'         => '/api/orders.php',

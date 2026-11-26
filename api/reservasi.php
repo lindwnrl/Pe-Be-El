@@ -4,17 +4,22 @@ declare(strict_types=1);
 /**
  * Table reservations.
  *
- *   GET  → every currently occupied table
+ *   GET  → every currently occupied table, plus the caller's own booking
  *   POST → book a table
  *
  * A booking stays `aktif` until an admin releases it; nothing expires on its
  * own, which is what keeps a table unavailable for everyone else.
+ *
+ * GET reports `seat` — the reservation belonging to the current account — so
+ * the browser never has to remember which table is its own. Booking a second
+ * table releases the first one in the same transaction.
  */
 
 require __DIR__ . '/db.php';
 require __DIR__ . '/../includes/session-boot.php';
 require __DIR__ . '/../includes/auth.php';
 require __DIR__ . '/../includes/tables.php';
+require __DIR__ . '/../includes/reservation.php';
 
 auth_start();
 
@@ -44,12 +49,18 @@ if ($method === 'GET') {
         ];
     }
 
-    json_response(['ok' => true, 'tables' => $tables]);
+    $seat = auth_user() === null
+        ? null
+        : nina_active_reservation($pdo, (int) ($_SESSION['pelanggan_id'] ?? 0));
+
+    json_response(['ok' => true, 'tables' => $tables, 'seat' => $seat]);
 }
 
 if ($method !== 'POST') {
     json_response(['ok' => false, 'error' => 'Metode tidak diizinkan.'], 405);
 }
+
+require_json_request();
 
 if (auth_user() === null) {
     json_response(['ok' => false, 'error' => 'Login diperlukan.'], 401);
@@ -93,24 +104,66 @@ if (!preg_match('/^\d{2}:\d{2}$/', $waktu)) {
 }
 
 $pelangganId = (int) ($_SESSION['pelanggan_id'] ?? 0);
+$pelanggan   = $pelangganId > 0 ? $pelangganId : null;
 
 try {
-    $stmt = $pdo->prepare(
-        'INSERT INTO reservasi (meja, pelanggan_id, nama_pemesan, jumlah_orang, tanggal, waktu) '
-        . 'VALUES (:meja, :pelanggan, :nama, :orang, :tanggal, :waktu) '
-        . 'RETURNING reservasi_id'
-    );
-    $stmt->execute([
-        ':meja'      => $meja,
-        ':pelanggan' => $pelangganId > 0 ? $pelangganId : null,
-        ':nama'      => $nama,
-        ':orang'     => $orang,
-        ':tanggal'   => $tanggal,
-        ':waktu'     => $waktu,
-    ]);
+    $pdo->beginTransaction();
 
-    $id = (int) $stmt->fetchColumn();
+    // Moving to another table: release what this account held before, so one
+    // customer can never occupy two tables at once.
+    if ($pelanggan !== null) {
+        $pdo->prepare(
+            "UPDATE reservasi SET status = 'selesai', dirilis_pada = NOW() "
+            . "WHERE pelanggan_id = :pelanggan AND status = 'aktif' AND meja <> :meja"
+        )->execute([':pelanggan' => $pelanggan, ':meja' => $meja]);
+    }
+
+    // Re-booking the table you already hold updates the details instead of
+    // failing on the unique index.
+    $stmt = $pdo->prepare(
+        "SELECT reservasi_id FROM reservasi "
+        . "WHERE meja = :meja AND status = 'aktif' AND pelanggan_id IS NOT DISTINCT FROM :pelanggan"
+    );
+    $stmt->execute([':meja' => $meja, ':pelanggan' => $pelanggan]);
+    $existingId = $stmt->fetchColumn();
+
+    if ($existingId !== false) {
+        $id = (int) $existingId;
+
+        $pdo->prepare(
+            'UPDATE reservasi SET nama_pemesan = :nama, jumlah_orang = :orang, '
+            . 'tanggal = :tanggal, waktu = :waktu WHERE reservasi_id = :id'
+        )->execute([
+            ':nama'    => $nama,
+            ':orang'   => $orang,
+            ':tanggal' => $tanggal,
+            ':waktu'   => $waktu,
+            ':id'      => $id,
+        ]);
+    } else {
+        $stmt = $pdo->prepare(
+            'INSERT INTO reservasi (meja, pelanggan_id, nama_pemesan, jumlah_orang, tanggal, waktu) '
+            . 'VALUES (:meja, :pelanggan, :nama, :orang, :tanggal, :waktu) '
+            . 'RETURNING reservasi_id'
+        );
+        $stmt->execute([
+            ':meja'      => $meja,
+            ':pelanggan' => $pelanggan,
+            ':nama'      => $nama,
+            ':orang'     => $orang,
+            ':tanggal'   => $tanggal,
+            ':waktu'     => $waktu,
+        ]);
+
+        $id = (int) $stmt->fetchColumn();
+    }
+
+    $pdo->commit();
 } catch (PDOException $e) {
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+
     // 23505 = unique violation on the partial index: the table is already held.
     if ($e->getCode() === '23505') {
         json_response(
@@ -133,4 +186,6 @@ json_response([
         'tanggal'      => $tanggal,
         'waktu'        => $waktu,
     ],
+    // The row as the rest of the app reads it.
+    'seat'        => nina_active_reservation($pdo, $pelanggan),
 ]);

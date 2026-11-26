@@ -12,6 +12,8 @@ declare(strict_types=1);
  *   3. localhost defaults (local development)
  */
 
+require_once __DIR__ . '/../includes/env.php';
+
 /** Read an env var without leaking a warning when it is absent. */
 function db_env(string $key): ?string
 {
@@ -106,6 +108,27 @@ function request_input(): array
     }
 
     return $_POST;
+}
+
+/**
+ * Refuse a state-changing request that did not arrive as JSON.
+ *
+ * A cross-origin HTML form can only send urlencoded, multipart, or plain text —
+ * never `application/json` — without a CORS preflight. Requiring the JSON type
+ * therefore turns every write endpoint into one a foreign page cannot reach,
+ * which is the practical part of CSRF defence this app otherwise lacks.
+ *
+ * Session cookies are `SameSite=Lax`, so a cross-site POST already arrives
+ * without them; this closes the endpoints that do not need a session at all.
+ */
+function require_json_request(): void
+{
+    $type = strtolower(trim((string) ($_SERVER['CONTENT_TYPE'] ?? '')));
+    $type = explode(';', $type)[0];
+
+    if ($type !== 'application/json') {
+        json_response(['ok' => false, 'error' => 'Permintaan harus dikirim sebagai JSON.'], 415);
+    }
 }
 
 /** Emit a JSON response and stop. */

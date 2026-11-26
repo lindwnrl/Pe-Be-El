@@ -2,10 +2,13 @@
 declare(strict_types=1);
 
 require __DIR__ . '/db.php';
+require __DIR__ . '/../includes/password-policy.php';
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     json_response(['ok' => false, 'error' => 'Metode tidak diizinkan.'], 405);
 }
+
+require_json_request();
 
 $input    = request_input();
 $username = isset($input['username']) ? trim((string) $input['username']) : '';
@@ -20,12 +23,27 @@ if ($password !== $confirm) {
     json_response(['ok' => false, 'error' => 'Password dan konfirmasi password tidak cocok.']);
 }
 
-if (strlen($password) < 6) {
-    json_response(['ok' => false, 'error' => 'Password minimal 6 karakter.']);
+$passwordError = nina_password_error($password, 'pengguna');
+if ($passwordError !== null) {
+    json_response(['ok' => false, 'error' => $passwordError]);
 }
 
 if (strlen($username) > 50) {
     json_response(['ok' => false, 'error' => 'Username maksimal 50 karakter.']);
+}
+
+// Same charset the owner console enforces for staff accounts. Without it a
+// username could be an email address, and a reset request for that address
+// would then match two accounts — which used to fail silently.
+if (!preg_match('/^[A-Za-z0-9._-]+$/', $username)) {
+    json_response([
+        'ok' => false,
+        'error' => 'Username hanya boleh huruf, angka, titik, garis bawah, dan strip.',
+    ]);
+}
+
+if (mb_strlen($username) < 3) {
+    json_response(['ok' => false, 'error' => 'Username minimal 3 karakter.']);
 }
 
 $pdo = db();

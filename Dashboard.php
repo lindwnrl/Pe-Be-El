@@ -2,14 +2,10 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/session-state.php';
 
-auth_start();
-
-// The landing page is public. Signed-in users belong inside the app.
-if (auth_user() !== null) {
-    header('Location: /Menu.php', true, 302);
-    exit;
-}
+// The landing page is public; a signed-in visitor is sent to their own home.
+require_guest_page();
 
 // Single place to edit the address shown on the landing page.
 const NINA_RASA_ALAMAT = 'Jl. Cianjur No.1b, Penanggungan, Kec. Klojen, Kota Malang, Jawa Timur 65113';
@@ -267,12 +263,8 @@ const NINA_RASA_MAPS_EMBED =
         </div>
     </footer>
 
+    <?php nina_session_state_script(); ?>
     <script src="/assets/js/session.js"></script>
-    <script>
-        // Fallback guard: PHP session may have expired while sessionStorage still
-        // believes the visitor is signed in.
-        if (isLoggedIn()) { window.location.replace('/Menu.php'); }
-    </script>
     <script src="/assets/js/nav.js"></script>
     <script>
         (function () {

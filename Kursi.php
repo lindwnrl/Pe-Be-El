@@ -1,9 +1,11 @@
 <?php
-require_once __DIR__ . '/includes/session-boot.php';
 require_once __DIR__ . '/includes/auth.php';
-require_once __DIR__ . '/includes/tables.php';
+require_once __DIR__ . '/includes/session-state.php';
 
-start_session();
+if (isset($_GET['need_seat'])) {
+    nina_flash_set('Silakan pilih kursi/meja terlebih dahulu sebelum memesan makanan.');
+}
+
 $isStaff = auth_is_staff();
 $tables  = nina_tables();
 ?>
@@ -156,12 +158,9 @@ $tables  = nina_tables();
         </div>
     </footer> -->
 
+    <?php nina_session_state_script(); ?>
     <script src="/assets/js/session.js"></script>
     <script src="/assets/js/nav.js"></script>
-    <script>
-        // Profile gate: logged-in users with incomplete profile must go to Profile.php.
-        enforceProfileGate();
-    </script>
     <script src="/assets/js/kursi.js"></script>
 </body>
 </html>

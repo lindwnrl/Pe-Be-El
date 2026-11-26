@@ -1,4 +1,20 @@
-<?php require_once __DIR__ . '/includes/session-boot.php'; start_session(); ?>
+<?php
+require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/session-state.php';
+
+require_login_page();
+
+$profile = [
+    'username'      => (string) ($_SESSION['username'] ?? ''),
+    'nama'          => (string) ($_SESSION['nama'] ?? ''),
+    'email'         => (string) ($_SESSION['email'] ?? ''),
+    'no_hp'         => (string) ($_SESSION['no_hp'] ?? ''),
+    'jenis_kelamin' => (string) ($_SESSION['jenis_kelamin'] ?? ''),
+    'tanggal_lahir' => (string) ($_SESSION['tanggal_lahir'] ?? ''),
+];
+
+$h = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -37,33 +53,33 @@
 
                 <div class="field">
                     <label for="username">Username</label>
-                    <input type="text" name="username" id="username" required>
+                    <input type="text" name="username" id="username" value="<?= $h($profile['username']) ?>" readonly>
                 </div>
 
                 <div class="field">
                     <label for="nama">Nama</label>
-                    <input type="text" name="nama" id="nama" required>
+                    <input type="text" name="nama" id="nama" value="<?= $h($profile['nama']) ?>" required>
                 </div>
 
                 <div class="field">
                     <label for="email">Email</label>
-                    <input type="email" name="email" id="email" required>
+                    <input type="email" name="email" id="email" value="<?= $h($profile['email']) ?>" required>
                 </div>
 
                 <div class="field">
                     <label for="no_hp">No. Telepon</label>
-                    <input type="text" name="no_hp" id="no_hp" inputmode="tel">
+                    <input type="text" name="no_hp" id="no_hp" inputmode="tel" value="<?= $h($profile['no_hp']) ?>">
                 </div>
 
                 <div class="field">
                     <span class="field-label" id="jenis_kelamin_label">Jenis Kelamin</span>
                     <span class="radio-group" role="radiogroup" aria-labelledby="jenis_kelamin_label">
                         <label for="laki-laki">
-                            <input type="radio" name="jenis_kelamin" id="laki-laki" value="laki-laki">
+                            <input type="radio" name="jenis_kelamin" id="laki-laki" value="laki-laki"<?= $profile['jenis_kelamin'] === 'laki-laki' ? ' checked' : '' ?>>
                             Laki-laki
                         </label>
                         <label for="perempuan">
-                            <input type="radio" name="jenis_kelamin" id="perempuan" value="perempuan">
+                            <input type="radio" name="jenis_kelamin" id="perempuan" value="perempuan"<?= $profile['jenis_kelamin'] === 'perempuan' ? ' checked' : '' ?>>
                             Perempuan
                         </label>
                     </span>
@@ -72,7 +88,7 @@
                 <div class="field">
                     <label for="tanggal-lahir">Tanggal lahir <span class="req">*</span></label>
                     <span class="tanggal-field">
-                        <input type="date" name="tanggal-lahir" id="tanggal-lahir" required>
+                        <input type="date" name="tanggal-lahir" id="tanggal-lahir" value="<?= $h($profile['tanggal_lahir']) ?>" required>
                     </span>
                     <button type="submit" id="simpan-profil" class="button">Simpan Profil</button>
                 </div>
@@ -99,35 +115,24 @@
         </div>
     </footer> -->
 
+    <?php nina_session_state_script(); ?>
     <!-- session.js MUST be loaded before profile.js -->
     <script src="/assets/js/session.js"></script>
     <script src="/assets/js/nav.js"></script>
     <script>
-        // Guard: must be logged in to view Profile.
-        if (!isLoggedIn()) {
-            window.location.href = '/Login.php';
-        }
-
-        // Show any flash messages (e.g., redirected from another page).
+        // Show the message the server queued (e.g. from a redirect).
         showFlashMessage();
 
-        // Guard the Menu nav link: require seat for logged-in users with complete profile.
-        document.getElementById('nav-menu').addEventListener('click', function (e) {
-            e.preventDefault();
-            if (!isLoggedIn()) {
-                window.location.href = '/Menu.php';
-                return;
-            }
-            if (!hasSeat()) {
-                sessionStorage.setItem(
-                    'ninaRasaFlash',
-                    'Silakan pilih kursi/meja terlebih dahulu sebelum memesan makanan.'
-                );
-                window.location.href = '/Kursi.php';
-            } else {
-                window.location.href = '/Menu.php';
-            }
-        });
+        // Ordering without a table only bounces back from /Menu.php, so send the
+        // customer to the floor plan instead.
+        var menuLink = document.getElementById('nav-menu');
+        if (menuLink) {
+            menuLink.addEventListener('click', function (e) {
+                if (hasSeat()) return;
+                e.preventDefault();
+                window.location.href = '/Kursi.php?need_seat=1';
+            });
+        }
     </script>
     <script src="/assets/js/profile.js"></script>
 </body>

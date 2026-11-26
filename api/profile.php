@@ -3,12 +3,20 @@ declare(strict_types=1);
 
 require __DIR__ . '/db.php';
 require __DIR__ . '/../includes/session-boot.php';
+require __DIR__ . '/../includes/auth.php';
 
 start_session();
 
+/**
+ * Gate on auth_user(), not on the raw session key.
+ *
+ * auth_user() also verifies the session was opened with the account's current
+ * password, so a session revoked by a reset is refused here too — reading
+ * $_SESSION directly bypassed that check.
+ */
 function require_login(): void
 {
-    if (empty($_SESSION['akun_id'])) {
+    if (auth_user() === null) {
         json_response(['ok' => false, 'error' => 'Login diperlukan.'], 401);
     }
 }
@@ -87,11 +95,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    require_json_request();
+
     $input   = request_input();
     $validated = validate_profile($input);
 
     if ($validated['errors'] !== []) {
         json_response(['ok' => false, 'error' => implode(' ', $validated['errors'])], 400);
+    }
+
+    // One account per address: the reset flow resolves an email to exactly one
+    // account, so a shared address would make it ambiguous and unusable for both.
+    $stmt = db()->prepare(
+        'SELECT 1 FROM pelanggan WHERE lower(email) = lower(:email) AND pelanggan_id <> :id'
+    );
+    $stmt->execute([':email' => $validated['email'], ':id' => $pelanggan_id]);
+
+    if ($stmt->fetchColumn() !== false) {
+        json_response([
+            'ok'    => false,
+            'error' => 'Email ini sudah dipakai akun lain. Gunakan alamat lain.',
+        ], 409);
     }
 
     try {
@@ -110,12 +134,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ':id'            => $pelanggan_id,
         ]);
     } catch (PDOException $e) {
+        // 23505 = the unique index caught a race between the check and the write.
+        if ($e->getCode() === '23505') {
+            json_response([
+                'ok'    => false,
+                'error' => 'Email ini sudah dipakai akun lain. Gunakan alamat lain.',
+            ], 409);
+        }
+
         error_log('profile.php: ' . $e->getMessage());
         json_response(['ok' => false, 'error' => 'Gagal menyimpan profil. Silakan coba lagi.'], 500);
     }
 
+    // Mirror the row into the session: page guards read the profile from there,
+    // so a save must not leave the server thinking it is still incomplete.
+    $_SESSION['nama']          = $validated['nama'];
+    $_SESSION['no_hp']         = $validated['no_hp'];
+    $_SESSION['email']         = $validated['email'];
+    $_SESSION['jenis_kelamin'] = $validated['jenis_kelamin'];
+    $_SESSION['tanggal_lahir'] = $validated['tanggal_lahir'];
+
     json_response([
-        'ok'      => true,
+        'ok'       => true,
+        'redirect' => auth_landing_page(),
         'profile' => [
             'pelanggan_id'  => $pelanggan_id,
             'nama'          => $validated['nama'],

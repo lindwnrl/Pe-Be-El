@@ -7,15 +7,22 @@ declare(strict_types=1);
  * Writes `pesanan` + `detail_pesanan` and decrements `menu.stok` inside one
  * transaction, so a partial failure can never leave stock and orders out of
  * step. Prices are read from the database, never from the request.
+ *
+ * The table is read from the caller's active `reservasi` row, not from the
+ * request body, and the profile must be complete — the browser's own guards are
+ * a convenience, not the rule.
  */
 
 require __DIR__ . '/db.php';
 require __DIR__ . '/../includes/session-boot.php';
 require __DIR__ . '/../includes/auth.php';
+require __DIR__ . '/../includes/reservation.php';
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     json_response(['ok' => false, 'error' => 'Metode tidak diizinkan.'], 405);
 }
+
+require_json_request();
 
 auth_start();
 
@@ -23,24 +30,38 @@ if (auth_user() === null) {
     json_response(['ok' => false, 'error' => 'Login diperlukan.'], 401);
 }
 
+if (!auth_profile_complete()) {
+    json_response(
+        ['ok' => false, 'error' => 'Lengkapi profil Anda terlebih dahulu.', 'code' => 'profile_incomplete'],
+        403
+    );
+}
+
 $input = request_input();
 
 $nama      = trim((string) ($input['nama'] ?? ''));
 $jenis     = trim((string) ($input['jenis'] ?? 'Dine-in'));
 $catatan   = trim((string) ($input['catatan'] ?? ''));
-$meja      = trim((string) ($input['meja'] ?? ''));
 $items     = $input['items'] ?? null;
 
 if ($nama === '') {
     json_response(['ok' => false, 'error' => 'Nama pemesan wajib diisi.'], 400);
 }
 
-if (!is_array($items) || $items === []) {
-    json_response(['ok' => false, 'error' => 'Pesanan harus memiliki minimal satu item.'], 400);
-}
-
 if (mb_strlen($nama) > 100) {
     json_response(['ok' => false, 'error' => 'Nama pemesan terlalu panjang.'], 400);
+}
+
+if (!in_array($jenis, ['Dine-in', 'Takeaway'], true)) {
+    json_response(['ok' => false, 'error' => 'Jenis pesanan tidak dikenal.'], 400);
+}
+
+if (mb_strlen($catatan) > 500) {
+    json_response(['ok' => false, 'error' => 'Catatan terlalu panjang.'], 400);
+}
+
+if (!is_array($items) || $items === []) {
+    json_response(['ok' => false, 'error' => 'Pesanan harus memiliki minimal satu item.'], 400);
 }
 
 // Normalise the basket into menu_id => jumlah.
@@ -57,7 +78,18 @@ foreach ($items as $row) {
     $wanted[$menuId] = ($wanted[$menuId] ?? 0) + $jumlah;
 }
 
-$pdo = db();
+$pdo  = db();
+$seat = nina_active_reservation($pdo, (int) ($_SESSION['pelanggan_id'] ?? 0));
+
+if ($seat === null) {
+    json_response(
+        ['ok' => false, 'error' => 'Pilih meja terlebih dahulu sebelum memesan.', 'code' => 'seat_required'],
+        409
+    );
+}
+
+// Server-owned table: a request body can no longer claim an occupied one.
+$meja = $seat['table_id'];
 
 try {
     $pdo->beginTransaction();
@@ -121,7 +153,7 @@ try {
         ':total'     => $total,
         ':status'    => 'selesai',
         ':pelanggan' => $pelangganId > 0 ? $pelangganId : null,
-        ':meja'      => $meja === '' ? null : $meja,
+        ':meja'      => $meja,
         ':jenis'     => $jenis === '' ? null : $jenis,
         ':catatan'   => $catatan === '' ? null : $catatan,
         ':nama'      => $nama,

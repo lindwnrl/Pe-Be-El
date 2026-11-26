@@ -2,9 +2,10 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/session-state.php';
 
-auth_start();
 require_owner_page();
+require_complete_profile_page();
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -73,6 +74,13 @@ require_owner_page();
                     </div>
 
                     <div class="field">
+                        <label for="account-email">Email</label>
+                        <input type="email" id="account-email" maxlength="255"
+                               placeholder="kasir@example.com" required autocomplete="off">
+                        <small class="field__hint">Dipakai untuk mengatur ulang password akun ini.</small>
+                    </div>
+
+                    <div class="field">
                         <label for="account-role">Role</label>
                         <select id="account-role" required>
                             <option value="admin">Admin — stok, meja, laporan</option>
@@ -93,13 +101,14 @@ require_owner_page();
                         <thead>
                             <tr>
                                 <th scope="col">Username</th>
+                                <th scope="col">Email</th>
                                 <th scope="col">Nama</th>
                                 <th scope="col">Role</th>
                                 <th scope="col">Aksi</th>
                             </tr>
                         </thead>
                         <tbody id="owner-accounts-body">
-                            <tr><td colspan="4" class="admin-loading">Memuat akun...</td></tr>
+                            <tr><td colspan="5" class="admin-loading">Memuat akun...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -205,7 +214,9 @@ require_owner_page();
         </main>
     </div>
 
+    <?php nina_session_state_script(); ?>
     <script src="/assets/js/session.js"></script>
+    <script src="/assets/js/password-toggle.js"></script>
     <script src="/assets/js/nav.js"></script>
     <script src="/assets/js/sales-chart.js"></script>
     <script src="/assets/js/best-sellers.js"></script>

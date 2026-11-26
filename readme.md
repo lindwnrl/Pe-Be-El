@@ -21,3 +21,40 @@ Re-design tampilan dan perombakan landing page
 
 ## Kamis-November-12
 Penambahan feature add admin dan owner di laman owner dan sedikit polishing untuk final
+
+## Selasa-November-25
+Sesi login, role, dan meja sekarang dipegang server: setiap halaman mencetak status dari `$_SESSION`
+(`includes/session-state.php`), guard halaman berjalan di PHP, dan papan meja membaca baris `reservasi`
+milik akun. Tab baru atau reload tidak lagi dianggap tamu, dan meja yang sudah dipesan tidak lagi hilang
+setelah refresh. Pesan flash dipindah ke session PHP.
+
+## Selasa-November-25 (lanjutan)
+Lupa password: `ForgotPassword.php` menerima email atau username, lalu mengirim tautan sekali pakai
+(berlaku 1 jam) ke `ResetPassword.php`. Yang disimpan hanya SHA-256 token, permintaan selalu dijawab
+sama agar tidak bisa dipakai menebak akun mana yang terdaftar, dan tautan dibangun dari `APP_URL`
+bukan dari header Host. Pengiriman email lewat penyedia HTTPS bila `MAIL_API_KEY` diisi; tanpa itu
+pesan ditulis ke file log (dan transport log menolak jalan saat `APP_ENV=production`).
+Semua field password kini punya tombol mata (`assets/js/password-toggle.js`).
+
+## Kamis-November-26
+Mengatur ulang password sekarang juga mengakhiri semua sesi lain: `akun.pw_version` naik saat reset,
+dan setiap request membandingkannya dengan salinan di sesi (`includes/auth.php`). Sesi yang gugur
+mendapat satu pesan penjelasan, bukan diam-diam jadi tamu.
+Perbaikan lain pada alur lupa password: username hanya boleh huruf/angka/`.`/`_`/`-` sehingga tidak
+bisa menyerupai email; satu email hanya untuk satu akun (indeks unik); akun staf wajib punya email;
+panjang password mengikuti role (6 pengguna, 8 staf) dan maksimal 72 byte (batas bcrypt);
+token kedaluwarsa dipangkas; kegagalan infrastruktur dilaporkan 503 alih-alih "terkirim";
+`APP_ENV` dibandingkan tanpa peduli huruf besar/kecil; endpoint tulis menolak body non-JSON.
+Migrasi: `sql/migrations/010_pw_version_and_email_unique.sql`.
+
+## Kamis-November-26 (lanjutan)
+Pengiriman email kini bisa lewat SMTP sungguhan (Gmail/Outlook/mail hosting), jadi tautan reset
+benar-benar sampai ke kotak masuk tanpa perlu domain sendiri. Pengaturan dibaca dari `.env`
+(`includes/env.php`); variabel environment asli selalu menang. Cek dulu dengan
+`php tools/mail-test.php email@anda.com` — alat itu mencetak jawaban server apa adanya.
+Kalau pengiriman gagal, endpoint menjawab 503 dan token ditarik kembali supaya bisa dicoba lagi.
+
+Database dirapikan: tabel `pembayaran`, `bahan`, dan `detail_bahan` dihapus karena tidak pernah
+dipakai (pembayaran diselesaikan di kasir, inventori bahan baku di luar lingkup v1.0). Tabel kosong
+bukan tempat netral — ia terlihat seperti fitur yang ada. Skema sekarang 9 tabel.
+Migrasi: `sql/migrations/011_drop_unused_tables.sql`.

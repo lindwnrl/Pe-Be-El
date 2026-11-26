@@ -1,6 +1,9 @@
 <?php
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/session-state.php';
+
 require_admin_page();
+require_complete_profile_page();
 
 $admin = auth_user();
 ?>
@@ -151,16 +154,14 @@ $admin = auth_user();
         </div>
     </footer> -->
 
+    <?php nina_session_state_script(); ?>
     <script src="/assets/js/session.js"></script>
     <script src="/assets/js/nav.js"></script>
     <script src="/assets/js/sales-chart.js"></script>
     <script src="/assets/js/best-sellers.js"></script>
     <script src="/assets/js/admin-reservasi.js"></script>
     <script>
-        // Admins must complete their profile before using the console.
-        enforceProfileGate();
-
-        // Show any flash messages (e.g. redirected from Profile.php).
+        // Show the message the server queued (e.g. from a redirect).
         showFlashMessage();
 
         // Header date, per the dashboard reference.

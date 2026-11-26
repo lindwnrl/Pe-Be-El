@@ -1,4 +1,21 @@
-<?php require_once __DIR__ . '/includes/session-boot.php'; start_session(); ?>
+<?php
+require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/session-state.php';
+
+// Queue the confirmation first. A visitor who is still signed in gets redirected
+// away by the guard below, and the message has to travel with them — it used to
+// be dropped because the redirect ran before this line.
+if (isset($_GET['registered'])) {
+    nina_flash_set('Registrasi berhasil! Silakan masuk dengan akun Anda.');
+}
+
+if (isset($_GET['reset'])) {
+    nina_flash_set('Password berhasil diperbarui. Silakan masuk dengan password baru Anda.');
+}
+
+// Signed-in visitors never see the form: the server picks their home page.
+require_guest_page();
+?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -48,6 +65,10 @@
                         <input type="password" id="password" name="password" placeholder="Masukkan password" required autocomplete="current-password">
                     </div>
 
+                    <p class="auth-alt auth-alt--tight">
+                        <a href="/ForgotPassword.php">Lupa password?</a>
+                    </p>
+
                     <p id="login-error" class="form-alert form-alert--error" role="alert" aria-live="polite"></p>
 
                     <button type="submit" class="button">Masuk</button>
@@ -72,15 +93,12 @@
         </div>
     </footer>
 
+    <?php nina_session_state_script(); ?>
     <script src="/assets/js/session.js"></script>
+    <script src="/assets/js/password-toggle.js"></script>
     <script>
         // Show any flash from a previous redirect.
         showFlashMessage();
-
-        // If already logged in, skip login page.
-        if (isLoggedIn()) {
-            window.location.href = "/Dashboard.php";
-        }
 
         document.getElementById("login-form").addEventListener("submit", function (e) {
             e.preventDefault();
@@ -111,40 +129,8 @@
                         return;
                     }
 
-                    // Mark user as logged in in session (same shape as before).
-                    const userData = data.user || {};
-                    const isAdmin = userData.role === "admin";
-                    const isComplete = !!(
-                        userData.nama &&
-                        userData.no_hp &&
-                        userData.email &&
-                        userData.jenis_kelamin &&
-                        userData.tanggal_lahir
-                    );
-
-                    updateSession({
-                        user: {
-                            isLoggedIn:    true,
-                            username:      username,
-                            role:          userData.role || "",
-                            nama:          userData.nama || "",
-                            email:         userData.email || "",
-                            no_hp:         userData.no_hp || "",
-                            jenis_kelamin: userData.jenis_kelamin || "",
-                            tanggal_lahir: userData.tanggal_lahir || ""
-                        },
-                        // Admins and customers follow the same profile rule.
-                        isProfileComplete: isComplete
-                    });
-
-                    // Staff land on their console once the profile is complete.
-                    if (isAdmin) {
-                        window.location.href = isComplete ? "/Admin.php" : "/Profile.php";
-                    } else if (userData.role === "owner") {
-                        window.location.href = isComplete ? "/Owner.php" : "/Profile.php";
-                    } else {
-                        window.location.href = "/Profile.php";
-                    }
+                    // The server owns the session and chooses the landing page.
+                    window.location.href = data.redirect || "/Menu.php";
                 })
                 .catch(function () {
                     errorEl.textContent = "Login gagal. Silakan coba lagi.";

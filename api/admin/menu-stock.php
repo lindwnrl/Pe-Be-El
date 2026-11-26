@@ -67,6 +67,8 @@ if ($method !== 'POST') {
     json_response(['ok' => false, 'error' => 'Metode tidak diizinkan.'], 405);
 }
 
+require_json_request();
+
 $input = request_input();
 
 $menuId = filter_var($input['menu_id'] ?? null, FILTER_VALIDATE_INT, [

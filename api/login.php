@@ -3,10 +3,13 @@ declare(strict_types=1);
 
 require __DIR__ . '/db.php';
 require __DIR__ . '/../includes/session-boot.php';
+require __DIR__ . '/../includes/auth.php';
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     json_response(['ok' => false, 'error' => 'Metode tidak diizinkan.'], 405);
 }
+
+require_json_request();
 
 $input    = request_input();
 $username = isset($input['username']) ? trim((string) $input['username']) : '';
@@ -18,7 +21,7 @@ if ($username === '' || $password === '') {
 
 try {
     $stmt = db()->prepare(
-        'SELECT a.akun_id, a.username, a.role, a.pelanggan_id, '
+        'SELECT a.akun_id, a.username, a.role, a.pelanggan_id, a.pw_version, '
         . 'p.nama, p.no_hp, p.email, p.jenis_kelamin, p.tanggal_lahir '
         . 'FROM akun a '
         . 'LEFT JOIN pelanggan p ON p.pelanggan_id = a.pelanggan_id '
@@ -72,7 +75,8 @@ if (empty($user['pelanggan_id'])) {
     }
 }
 
-$_SESSION['akun_id']      = (int) $user['akun_id'];
+$_SESSION['akun_id']        = (int) $user['akun_id'];
+$_SESSION['pw_version']     = (int) $user['pw_version'];
 $_SESSION['username']       = (string) $user['username'];
 $_SESSION['role']           = (string) $user['role'];
 $_SESSION['pelanggan_id']   = (int) $user['pelanggan_id'];
@@ -82,9 +86,13 @@ $_SESSION['email']          = $user['email'] ?? '';
 $_SESSION['jenis_kelamin']  = $user['jenis_kelamin'] ?? '';
 $_SESSION['tanggal_lahir']  = $user['tanggal_lahir'] ?? '';
 
+// The session is the single source of truth from here on: the browser is told
+// which page it belongs on and never invents its own answer.
 json_response([
-    'ok'   => true,
-    'user' => [
+    'ok'               => true,
+    'redirect'         => auth_landing_page(),
+    'profile_complete' => auth_profile_complete(),
+    'user'             => [
         'username'      => $user['username'],
         'role'          => $user['role'],
         'nama'          => $user['nama'] ?? '',
