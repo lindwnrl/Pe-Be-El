@@ -1,7 +1,7 @@
 
-// ── Profile gate: if logged in but profile incomplete, redirect to Profile.php
-enforceProfileGate();
-// Guests can browse menu freely; seat is required only when a logged-in user tries to order.
+// Guests may browse the catalog freely. Ordering needs a login, a complete
+// profile, and a table — the server checks all three again in /api/orders.php,
+// so the checks here only decide where to send the visitor next.
 
 // ── DOM references ─────────────────────────────────────────────────────────
 
@@ -21,32 +21,6 @@ const rupiah = new Intl.NumberFormat("id-ID", {
     currency:            "IDR",
     maximumFractionDigits: 0
 });
-
-// ── Seat info banner ───────────────────────────────────────────────────────
-
-(function injectSeatBanner() {
-    const seat = getSelectedSeat();
-    if (!seat) return;
-
-    const banner = document.createElement("div");
-    banner.className = "seat-banner";
-    banner.setAttribute("aria-label", "Informasi kursi yang dipilih");
-
-    banner.innerHTML =
-        "🪑 <strong>Meja " + seat.tableId + "</strong>" +
-        " <span aria-hidden='true'>·</span> " + seat.guests + " orang" +
-        " <span aria-hidden='true'>·</span> " + (seat.date || "-") +
-        " <span aria-hidden='true'>·</span> " + (seat.time || "-") +
-        " <a href='/Kursi.php'>Ganti meja</a>";
-
-    // Insert right after the welcoming-info block.
-    const welcomeInfo = document.querySelector(".welcoming-info");
-    if (welcomeInfo && welcomeInfo.parentNode) {
-        welcomeInfo.parentNode.insertBefore(banner, welcomeInfo.nextSibling);
-    } else {
-        document.body.prepend(banner);
-    }
-})();
 
 // ── Quantity controls & cart persistence ──────────────────────────────────
 
@@ -303,7 +277,7 @@ function updateCart() {
     checkoutButton.disabled = totalQty === 0;
 
     // Persist cart to session.
-    updateSession({ cart: buildCartArray() });
+    setCart(buildCartArray());
 }
 
 // ── Filter listeners ───────────────────────────────────────────────────────
@@ -357,11 +331,17 @@ checkoutButton.addEventListener("click", function () {
     // Guard: guests cannot check out.
     if (!requireLoginModal()) return;
 
-    // Guard 1: seat required for logged-in users.
-    if (!requireSeat()) return;
+    // Guard 1: a table is required.
+    if (!hasSeat()) {
+        window.location.href = "/Kursi.php?need_seat=1";
+        return;
+    }
 
-    // Guard 2: profile must be complete before finalising.
-    if (!requireProfile()) return;
+    // Guard 2: the profile must be complete before finalising.
+    if (!isProfileComplete()) {
+        window.location.href = "/Profile.php";
+        return;
+    }
 
     orderResult.hidden    = true;
     orderResult.textContent = "";
@@ -443,13 +423,14 @@ orderForm.addEventListener("submit", function (event) {
         return;
     }
 
+    // The table is chosen by the server from the active reservation, so it is
+    // deliberately absent from this payload.
     const seat = getSelectedSeat();
 
     const payload = {
         nama:    customerName,
         jenis:   orderType,
         catatan: orderNotes,
-        meja:    seat ? seat.tableId : '',
         items:   buildCartArray().map(function (line) {
             return { menu_id: Number(line.menuId), jumlah: line.quantity };
         })
@@ -464,9 +445,26 @@ orderForm.addEventListener("submit", function (event) {
         credentials: "same-origin",
         body: JSON.stringify(payload)
     })
-        .then(function (res) { return res.json(); })
-        .then(function (data) {
+        .then(function (res) {
+            return res.json().then(function (data) {
+                return { status: res.status, data: data };
+            });
+        })
+        .then(function (result) {
+            const data = result.data;
+
             if (!data || !data.ok) {
+                // The server knows better where this visitor belongs.
+                if (result.status === 409 && data && data.code === "seat_required") {
+                    window.location.href = "/Kursi.php?need_seat=1";
+                    return;
+                }
+
+                if (result.status === 403 && data && data.code === "profile_incomplete") {
+                    window.location.href = "/Profile.php";
+                    return;
+                }
+
                 orderResult.textContent = (data && data.error) || "Pesanan gagal disimpan.";
                 return;
             }
@@ -475,20 +473,7 @@ orderForm.addEventListener("submit", function (event) {
                 style: "currency", currency: "IDR", maximumFractionDigits: 0
             }).format(data.order.total);
 
-            // Save last order to session.
-            updateSession({
-                lastOrder: {
-                    pesananId:    data.order.pesanan_id,
-                    customerName: customerName,
-                    orderType:    orderType,
-                    orderNotes:   orderNotes,
-                    items:        data.order.items,
-                    total:        data.order.total,
-                    seat:         seat,
-                    orderedAt:    new Date().toISOString()
-                },
-                cart: []
-            });
+            setCart([]);
 
             // Reset quantities in the DOM.
             menuItems.forEach(function (item) {
@@ -500,7 +485,7 @@ orderForm.addEventListener("submit", function (event) {
             orderResult.textContent =
                 "✔ Pesanan #" + data.order.pesanan_id + " tersimpan untuk " + customerName +
                 ". Jenis: " + orderType +
-                ". Meja: " + (seat ? seat.tableId : "-") +
+                ". Meja: " + (seat && seat.table_id ? seat.table_id : "-") +
                 ". Total: " + total + ". Struk sedang diunduh.";
             confirmationSection.hidden = true;
 

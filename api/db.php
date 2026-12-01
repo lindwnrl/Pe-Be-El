@@ -12,7 +12,7 @@ declare(strict_types=1);
  *   3. localhost defaults (local development)
  */
 
-require_once __DIR__ . '/../includes/env.php';
+require_once __DIR__ . '/../includes/bootstrap.php';
 
 /** Read an env var without leaking a warning when it is absent. */
 function db_env(string $key): ?string
@@ -92,6 +92,11 @@ function db(): PDO
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         PDO::ATTR_EMULATE_PREPARES   => false,
     ]);
+
+    // Pin the session zone. `TIMESTAMPTZ` values are rendered and bucketed by
+    // day in this zone, so leaving it to the server's default would make
+    // "today's sales" depend on where the database happens to run.
+    $pdo->exec("SET TIME ZONE " . $pdo->quote(nina_timezone()));
 
     return $pdo;
 }

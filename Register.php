@@ -70,7 +70,7 @@ require_guest_page();
         </div>
     </main>
 
-    <footer class="site-footer">
+    <!-- <footer class="site-footer">
         <div class="container site-footer__inner">
             <p class="site-footer__brand">Nina Rasa</p>
             <p>Bakso &amp; Mie Ayam · Buka 10.00–20.00</p>
@@ -80,7 +80,7 @@ require_guest_page();
                 <a href="/Kursi.php">Kursi</a>
             </nav>
         </div>
-    </footer>
+    </footer> -->
 
     <?php nina_session_state_script(); ?>
     <script src="/assets/js/session.js"></script>

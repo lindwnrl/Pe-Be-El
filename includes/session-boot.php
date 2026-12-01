@@ -11,6 +11,7 @@ declare(strict_types=1);
  * without a database still works.
  */
 
+require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/PdoSessionHandler.php';
 
 /** True when the session table can be queried. Probed once per request. */
@@ -32,6 +33,44 @@ function session_store_ready(): bool
     }
 
     return $ready;
+}
+
+/**
+ * Queue a one-shot message for the next rendered page.
+ *
+ * Replaces the sessionStorage "ninaRasaFlash" handoff: the message travels with
+ * the server session, so it survives a redirect and is readable in every tab.
+ */
+function nina_flash_set(string $message): void
+{
+    start_session();
+    $_SESSION['flash'] = $message;
+}
+
+/**
+ * Queue a message only when nothing is waiting.
+ *
+ * Guards use this so a redirect never overwrites the specific reason the
+ * session ended (e.g. "password changed") with a generic "please sign in".
+ */
+function nina_flash_set_if_empty(string $message): void
+{
+    start_session();
+
+    if (!isset($_SESSION['flash']) || $_SESSION['flash'] === '') {
+        $_SESSION['flash'] = $message;
+    }
+}
+
+/** Take (and clear) the queued message, or null. */
+function nina_flash_take(): ?string
+{
+    start_session();
+
+    $message = $_SESSION['flash'] ?? null;
+    unset($_SESSION['flash']);
+
+    return is_string($message) && $message !== '' ? $message : null;
 }
 
 /** Start the session with hardened cookie settings. Safe to call twice. */

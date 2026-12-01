@@ -99,12 +99,9 @@ try {
             json_response(['ok' => false, 'error' => 'Stok tidak boleh negatif.'], 400);
         }
 
+        // `status` is a generated column (migration 012); writing it is an error.
         $stmt = $pdo->prepare(
-            "UPDATE menu "
-            . "SET stok = :stok, "
-            . "    status = CASE WHEN :stok > 0 THEN 'tersedia' ELSE 'habis' END "
-            . "WHERE menu_id = :id "
-            . "RETURNING menu_id"
+            "UPDATE menu SET stok = :stok WHERE menu_id = :id RETURNING menu_id"
         );
         $stmt->execute([':stok' => $stok, ':id' => $menuId]);
     } else {
@@ -117,12 +114,8 @@ try {
         // Single atomic statement: concurrent updates cannot lose a change or
         // push stock below zero.
         $stmt = $pdo->prepare(
-            "UPDATE menu "
-            . "SET stok = GREATEST(stok + :delta, 0), "
-            . "    status = CASE WHEN GREATEST(stok + :delta, 0) > 0 "
-            . "                  THEN 'tersedia' ELSE 'habis' END "
-            . "WHERE menu_id = :id "
-            . "RETURNING menu_id"
+            "UPDATE menu SET stok = GREATEST(stok + :delta, 0) "
+            . "WHERE menu_id = :id RETURNING menu_id"
         );
         $stmt->execute([':delta' => $delta, ':id' => $menuId]);
     }

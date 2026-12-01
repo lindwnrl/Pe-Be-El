@@ -27,18 +27,19 @@ CREATE TABLE IF NOT EXISTS kategori_menu (
     nama_kategori VARCHAR(30) NOT NULL
 );
 
+-- `status` is added below as a GENERATED column, once `aktif` exists: it is
+-- derived from stok/aktif and must never be written by hand (migration 012).
 CREATE TABLE IF NOT EXISTS menu (
     menu_id SERIAL PRIMARY KEY,
     nama_menu VARCHAR(100) NOT NULL,
     harga NUMERIC(10,2) NOT NULL,
     stok INTEGER NOT NULL,
-    status VARCHAR(30) NOT NULL,
     kategori_id INTEGER REFERENCES kategori_menu(kategori_id)
 );
 
 CREATE TABLE IF NOT EXISTS pesanan (
     pesanan_id SERIAL PRIMARY KEY,
-    tanggal_pesanan TIMESTAMP NOT NULL,
+    tanggal_pesanan TIMESTAMPTZ NOT NULL,
     total_harga NUMERIC(10,2) NOT NULL,
     status_pesanan VARCHAR(30) NOT NULL,
     pelanggan_id INTEGER REFERENCES pelanggan(pelanggan_id),
@@ -57,28 +58,10 @@ CREATE TABLE IF NOT EXISTS detail_pesanan (
     menu_id INTEGER REFERENCES menu(menu_id)
 );
 
-CREATE TABLE IF NOT EXISTS pembayaran (
-    pembayaran_id SERIAL PRIMARY KEY,
-    metode_pembayaran VARCHAR(30) NOT NULL,
-    jumlah_bayar NUMERIC(15,2) NOT NULL,
-    tanggal_bayar TIMESTAMP NOT NULL,
-    status_pembayaran INTEGER NOT NULL,
-    pesanan_id INTEGER REFERENCES pesanan(pesanan_id)
-);
-
-CREATE TABLE IF NOT EXISTS bahan (
-    bahan_id SERIAL PRIMARY KEY,
-    nama_bahan VARCHAR(100) NOT NULL,
-    satuan VARCHAR(20) NOT NULL,
-    stok INTEGER NOT NULL,
-    menu_id INTEGER REFERENCES menu(menu_id)
-);
-
-CREATE TABLE IF NOT EXISTS detail_bahan (
-    detail_bahan_id SERIAL PRIMARY KEY,
-    jumlah NUMERIC(10,2) NOT NULL,
-    bahan_id INTEGER REFERENCES bahan(bahan_id)
-);
+-- No payment table: settlement happens at the counter, so nothing is recorded
+-- here. No ingredient tables either: raw-material inventory is out of scope for
+-- v1.0. Both were modelled once and dropped in migration 011 — an empty table is
+-- not a neutral placeholder, it is a claim that the feature exists.
 
 -- 3. Accounts ----------------------------------------------------------------
 -- pelanggan_id is nullable and unconstrained here: the app links a profile row
@@ -90,6 +73,9 @@ CREATE TABLE IF NOT EXISTS akun (
     password_hash TEXT NOT NULL,
     role VARCHAR(20) NOT NULL,
     pelanggan_id INTEGER UNIQUE REFERENCES pelanggan(pelanggan_id),
+    -- Bumped whenever the password changes; a session carrying an older value
+    -- is signed out on its next request (migration 010).
+    pw_version INTEGER NOT NULL DEFAULT 1,
 
     CONSTRAINT cek_role CHECK (role IN ('pengguna', 'admin', 'owner'))
 );
@@ -99,6 +85,13 @@ CREATE TABLE IF NOT EXISTS akun (
 ALTER TABLE pelanggan ADD COLUMN IF NOT EXISTS email VARCHAR(255);
 ALTER TABLE pelanggan ADD COLUMN IF NOT EXISTS jenis_kelamin VARCHAR(20);
 ALTER TABLE pelanggan ADD COLUMN IF NOT EXISTS tanggal_lahir DATE;
+
+-- One account per email address: the reset flow resolves an address to exactly
+-- one account, so a shared one would be ambiguous and unusable for both
+-- (migration 010). Blank addresses are excluded — unprofiled accounts share "".
+CREATE UNIQUE INDEX IF NOT EXISTS akun_email_unique
+    ON pelanggan (lower(email))
+    WHERE email IS NOT NULL AND btrim(email) <> '';
 
 -- 5. Product images + stock guard (migration 003) ----------------------------
 
@@ -110,6 +103,44 @@ DO $$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'cek_menu_stok') THEN
         ALTER TABLE menu ADD CONSTRAINT cek_menu_stok CHECK (stok >= 0);
+    END IF;
+END $$;
+
+-- `status` is derived from stok/aktif. Storing it by hand let it drift out of
+-- agreement with the stock it describes, so the database computes it instead:
+-- a direct write is an error (migration 012).
+-- Guarded so a fresh database (where the column was never created) stays quiet
+-- and an existing one is converted in place.
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'menu' AND column_name = 'status'
+    ) THEN
+        ALTER TABLE menu DROP COLUMN status;
+    END IF;
+
+    ALTER TABLE menu
+        ADD COLUMN status VARCHAR(30)
+        GENERATED ALWAYS AS (
+            CASE WHEN aktif AND stok > 0 THEN 'tersedia' ELSE 'habis' END
+        ) STORED;
+END $$;
+
+-- 5b. Constraints that were previously only enforced in PHP (migration 012) ---
+
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'cek_detail_jumlah') THEN
+        ALTER TABLE detail_pesanan
+            ADD CONSTRAINT cek_detail_jumlah   CHECK (jumlah > 0),
+            ADD CONSTRAINT cek_detail_harga    CHECK (harga >= 0),
+            ADD CONSTRAINT cek_detail_subtotal CHECK (subtotal >= 0),
+            ADD CONSTRAINT cek_detail_aritmatika CHECK (subtotal = harga * jumlah);
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'cek_pesanan_total') THEN
+        ALTER TABLE pesanan ADD CONSTRAINT cek_pesanan_total CHECK (total_harga >= 0);
     END IF;
 END $$;
 
@@ -125,6 +156,58 @@ CREATE TABLE IF NOT EXISTS php_sessions (
 CREATE INDEX IF NOT EXISTS php_sessions_last_activity_idx
     ON php_sessions (last_activity);
 
+-- 6b. Password reset tokens (migration 009) -----------------------------------
+-- Only the SHA-256 of a token is stored; the token itself lives in the email.
+
+-- `token_hash` identifies the *challenge* handed to the browser in a response
+-- body (never a URL); `code_hash` is bcrypt of the six-digit code that was
+-- mailed. The code is the credential, which is why it is hashed and capped by
+-- `attempts` (migration 014).
+CREATE TABLE IF NOT EXISTS password_reset (
+    reset_id     SERIAL PRIMARY KEY,
+    akun_id      INTEGER NOT NULL REFERENCES akun(akun_id) ON DELETE CASCADE,
+    token_hash   CHAR(64) NOT NULL,
+    code_hash    TEXT NOT NULL,
+    attempts     INTEGER NOT NULL DEFAULT 0,
+    expires_at   TIMESTAMPTZ NOT NULL,
+    used_at      TIMESTAMPTZ,
+    requested_ip INET,
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+    CONSTRAINT cek_reset_attempts CHECK (attempts >= 0)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS password_reset_token_idx
+    ON password_reset (token_hash);
+
+CREATE INDEX IF NOT EXISTS password_reset_akun_idx
+    ON password_reset (akun_id, created_at DESC);
+
+-- Expired and spent rows are pruned on each request; this keeps the sweep cheap.
+CREATE INDEX IF NOT EXISTS password_reset_created_idx
+    ON password_reset (created_at);
+
+-- 6c. Recovery throttling (migration 014) -------------------------------------
+-- One row per request, keyed on a hash of what the visitor typed and on their
+-- IP. Both are independent of whether the account exists, so a rate-limit
+-- message can be reported honestly without becoming an enumeration oracle.
+
+CREATE TABLE IF NOT EXISTS reset_attempt (
+    id              SERIAL PRIMARY KEY,
+    identifier_hash CHAR(64) NOT NULL,
+    ip              INET,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS reset_attempt_identifier_idx
+    ON reset_attempt (identifier_hash, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS reset_attempt_ip_idx
+    ON reset_attempt (ip, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS reset_attempt_created_idx
+    ON reset_attempt (created_at);
+
 -- 7. Catalog seed ------------------------------------------------------------
 
 INSERT INTO kategori_menu (nama_kategori)
@@ -134,8 +217,8 @@ WHERE NOT EXISTS (
     SELECT 1 FROM kategori_menu k WHERE k.nama_kategori = v.nama_kategori
 );
 
-INSERT INTO menu (menu_id, nama_menu, harga, stok, status, kategori_id, gambar)
-SELECT v.menu_id, v.nama_menu, v.harga::numeric(10,2), 10, 'tersedia',
+INSERT INTO menu (menu_id, nama_menu, harga, stok, kategori_id, gambar)
+SELECT v.menu_id, v.nama_menu, v.harga::numeric(10,2), 10,
        k.kategori_id, v.gambar
 FROM (VALUES
     ( 1, 'Bakso Solo Campur',    20000, 'Bakso',    '/assets/documentasi/image3.png'),
@@ -169,8 +252,8 @@ CREATE TABLE IF NOT EXISTS reservasi (
     tanggal        DATE NOT NULL,
     waktu          TIME NOT NULL,
     status         VARCHAR(20) NOT NULL DEFAULT 'aktif',
-    dibuat_pada    TIMESTAMP NOT NULL DEFAULT NOW(),
-    dirilis_pada   TIMESTAMP,
+    dibuat_pada    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    dirilis_pada   TIMESTAMPTZ,
 
     CONSTRAINT cek_reservasi_status CHECK (status IN ('aktif', 'selesai')),
     CONSTRAINT cek_reservasi_orang  CHECK (jumlah_orang BETWEEN 1 AND 20)

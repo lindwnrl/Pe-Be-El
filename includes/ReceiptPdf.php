@@ -7,12 +7,57 @@ declare(strict_types=1);
  * The project has no Composer dependencies, so receipts are produced by hand
  * with the Type 1 base fonts every PDF reader ships. Layout is absolute: this
  * emits a single A4 page of text and rules, nothing more.
+ *
+ * Right alignment is measured, not estimated: each string's advance comes from
+ * the font's own widths (see REGULAR_WIDTHS), so every right-aligned value ends
+ * on the exact same x. Estimating from the character count — the previous
+ * approach — left values up to 10 pt apart, which reads as a ragged column.
  */
 final class ReceiptPdf
 {
     private const PAGE_W = 595.28;   // A4, in points
     private const PAGE_H = 841.89;
     private const MARGIN = 48.0;
+
+/**
+ * Advance widths in 1/1000 em for WinAnsi codes 32-255, from the Adobe AFM
+ * metrics for Helvetica and Helvetica-Bold — the two base-14 fonts this writer
+ * declares. Right alignment is only as straight as these numbers, so they are
+ * measured, not averaged.
+ */
+    private const REGULAR_WIDTHS = [
+        278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278,
+        556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556,
+        1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778,
+        667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556,
+        333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556,
+        556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584, 0,
+        556, 0, 222, 556, 333, 1000, 556, 556, 333, 1000, 667, 333, 1000, 0, 611, 0,
+        0, 222, 222, 333, 333, 350, 556, 1000, 333, 1000, 500, 333, 944, 0, 500, 667,
+        278, 333, 556, 556, 556, 556, 260, 556, 333, 737, 370, 556, 584, 0, 737, 333,
+        400, 584, 333, 333, 333, 556, 537, 278, 333, 333, 365, 556, 834, 834, 834, 611,
+        667, 667, 667, 667, 667, 667, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278,
+        722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611,
+        556, 556, 556, 556, 556, 556, 889, 500, 556, 556, 556, 556, 278, 278, 278, 278,
+        556, 556, 556, 556, 556, 556, 556, 584, 611, 556, 556, 556, 556, 500, 556, 500,
+    ];
+
+    private const BOLD_WIDTHS = [
+        278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278,
+        556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611,
+        975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778,
+        667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556,
+        333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611,
+        611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584, 0,
+        556, 0, 278, 556, 500, 1000, 556, 556, 333, 1000, 667, 333, 1000, 0, 611, 0,
+        0, 278, 278, 500, 500, 350, 556, 1000, 333, 1000, 556, 333, 944, 0, 500, 667,
+        278, 333, 556, 556, 556, 556, 280, 556, 333, 737, 370, 556, 584, 0, 737, 333,
+        400, 584, 333, 333, 333, 611, 556, 278, 333, 333, 365, 556, 834, 834, 834, 611,
+        722, 722, 722, 722, 722, 722, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278,
+        722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611,
+        556, 556, 556, 556, 556, 556, 889, 556, 556, 556, 556, 556, 278, 278, 278, 278,
+        611, 611, 611, 611, 611, 611, 611, 584, 611, 611, 611, 611, 611, 556, 611, 556,
+    ];
 
     /** @var string[] PDF drawing operators for the single content stream */
     private array $ops = [];
@@ -25,8 +70,11 @@ final class ReceiptPdf
         $this->y = self::MARGIN;
     }
 
-    /** Escape for a PDF literal string and flatten to Latin-1. */
-    private function text(string $value): string
+    /**
+     * Flatten UTF-8 to the single-byte encoding the PDF declares (WinAnsi), so
+     * one PHP character is one PDF byte and the width table indexes line up.
+     */
+    private function translit(string $value): string
     {
         $value = strtr($value, [
             '—' => '-', '–' => '-', '·' => '-', '×' => 'x', '“' => '"', '”' => '"',
@@ -34,24 +82,45 @@ final class ReceiptPdf
         ]);
 
         $converted = @iconv('UTF-8', 'ISO-8859-1//TRANSLIT', $value);
-        if ($converted !== false) {
-            $value = $converted;
-        }
 
-        return str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $value);
+        return $converted !== false ? $converted : $value;
     }
 
-    /** Rough Helvetica advance width; good enough to right-align amounts. */
-    private function width(string $value, float $size): float
+    /** Escape a transliterated string for a PDF literal `(...)` operand. */
+    private function escape(string $latin1): string
     {
-        return strlen($value) * $size * 0.5;
+        return str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $latin1);
+    }
+
+    /**
+     * Advance width of a transliterated string, in points.
+     *
+     * Sums the real per-glyph advances of the declared font instead of
+     * estimating from the character count. An estimate puts every right-aligned
+     * value on a slightly different x — which is exactly what makes a receipt's
+     * value column look ragged.
+     */
+    private function width(string $latin1, float $size, bool $bold): float
+    {
+        $table = $bold ? self::BOLD_WIDTHS : self::REGULAR_WIDTHS;
+        $units = 0;
+
+        for ($i = 0, $len = strlen($latin1); $i < $len; $i++) {
+            $units += $table[ord($latin1[$i]) - 32] ?? 0;
+        }
+
+        return $units * $size / 1000;
     }
 
     /** Draw a string at an absolute baseline, left or right aligned. */
     private function put(string $value, float $size, bool $bold, float $y, bool $right = false, float $indent = 0): void
     {
+        $latin1 = $this->translit($value);
+
+        // Measure the text as it will be drawn, before escaping: the backslashes
+        // escape() inserts are syntax, not glyphs.
         $x = $right
-            ? self::PAGE_W - self::MARGIN - $this->width($this->text($value), $size)
+            ? self::PAGE_W - self::MARGIN - $this->width($latin1, $size, $bold)
             : self::MARGIN + $indent;
 
         $this->ops[] = sprintf(
@@ -60,7 +129,7 @@ final class ReceiptPdf
             $this->num($size),
             $this->num($x),
             $this->num($y),
-            $this->text($value)
+            $this->escape($latin1)
         );
     }
 

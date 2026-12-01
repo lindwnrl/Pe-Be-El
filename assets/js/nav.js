@@ -163,6 +163,7 @@
         var hash = window.location.hash;
 
         var items = [];
+        var loggedIn = isLoggedIn();
 
         if (isAdmin()) {
             items.push({ label: 'Stok Produk', href: '/Admin.php', id: 'nav-admin-stock', icon: '▤' });
@@ -176,9 +177,13 @@
 
         items.push(
             { label: 'Menu', href: '/Menu.php', id: 'nav-menu', icon: '◇' },
-            { label: 'Kursi', href: '/Kursi.php', id: 'nav-kursi', icon: '▣' },
-            { label: 'Profile', href: '/Profile.php', id: 'nav-profile', icon: '◉' }
+            { label: 'Kursi', href: '/Kursi.php', id: 'nav-kursi', icon: '▣' }
         );
+
+        // Guests have no profile to open and nothing to log out of.
+        if (loggedIn) {
+            items.push({ label: 'Profile', href: '/Profile.php', id: 'nav-profile', icon: '◉' });
+        }
 
         var links = items.map(function (item) {
             var a = document.createElement('a');
@@ -209,21 +214,29 @@
             return a;
         });
 
-        var logout = document.createElement('a');
-        logout.href = '#';
-        logout.id = 'nav-logout';
-        logout.innerHTML = '<span class="sidebar__icon" aria-hidden="true">⏻</span><span>Logout</span>';
-        logout.addEventListener('click', function (e) {
-            e.preventDefault();
-            if (!confirm('Yakin ingin keluar?')) return;
-            fetch('/api/logout.php', { method: 'POST', credentials: 'same-origin' })
-                .catch(function () {})
-                .then(function () {
-                    clearSession();
-                    window.location.href = '/Dashboard.php';
-                });
-        });
-        links.push(logout);
+        if (loggedIn) {
+            var logout = document.createElement('a');
+            logout.href = '#';
+            logout.id = 'nav-logout';
+            logout.innerHTML = '<span class="sidebar__icon" aria-hidden="true">⏻</span><span>Logout</span>';
+            logout.addEventListener('click', function (e) {
+                e.preventDefault();
+                if (!confirm('Yakin ingin keluar?')) return;
+                fetch('/api/logout.php', { method: 'POST', credentials: 'same-origin' })
+                    .catch(function () {})
+                    .then(function () {
+                        clearSession();
+                        window.location.href = '/Dashboard.php';
+                    });
+            });
+            links.push(logout);
+        } else {
+            var login = document.createElement('a');
+            login.href = '/Login.php';
+            login.id = 'nav-login';
+            login.innerHTML = '<span class="sidebar__icon" aria-hidden="true">⇥</span><span>Login</span>';
+            links.push(login);
+        }
 
         nav.replaceChildren.apply(nav, links);
         return nav;

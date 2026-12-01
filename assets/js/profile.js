@@ -1,11 +1,22 @@
-// ── Profile picture preview ────────────────────────────────────────────────
+/**
+ * profile.js — profile form and local picture preview.
+ *
+ * Field values are rendered by Profile.php straight from the PHP session, so
+ * there is nothing to fetch or restore here. Saving posts to /api/profile.php,
+ * which updates the `pelanggan` row, refreshes the session, and returns the
+ * page this account belongs on.
+ */
 
-const pictureInput   = document.getElementById("picture-input");
-const profilePicture = document.getElementById("profile-picture");
+/* global document, fetch, FileReader */
+
+// ── Profile picture (local preview only) ──────────────────────────────────
+
+var pictureInput   = document.getElementById("picture-input");
+var profilePicture = document.getElementById("profile-picture");
 
 if (pictureInput) {
     pictureInput.addEventListener("change", function () {
-        const file = pictureInput.files[0];
+        var file = pictureInput.files[0];
         if (!file) return;
 
         if (!file.type.startsWith("image/")) {
@@ -14,113 +25,34 @@ if (pictureInput) {
             return;
         }
 
-        const reader = new FileReader();
+        var reader = new FileReader();
         reader.onload = function (e) {
-            const dataURL = e.target.result;
-            profilePicture.src = dataURL;
-
-            // Persist picture to session.
-            updateSession({ user: { profilePicture: dataURL } });
+            profilePicture.src = e.target.result;
+            setProfilePicture(e.target.result);
         };
         reader.readAsDataURL(file);
     });
 }
 
-// ── Restore profile data from session (quick first render) ──────────────────
+if (profilePicture) {
+    var savedPicture = getProfilePicture();
+    if (savedPicture) profilePicture.src = savedPicture;
+}
 
-(function restoreProfile() {
-    const user = getUser();
+// ── Save ──────────────────────────────────────────────────────────────────
 
-    const fields = {
-        username:      "username",
-        nama:          "nama",
-        email:         "email",
-        no_hp:         "no_hp",
-        tanggal_lahir: "tanggal-lahir"
-    };
-
-    for (const [key, id] of Object.entries(fields)) {
-        const el = document.getElementById(id);
-        if (el && user[key]) el.value = user[key];
-    }
-
-    if (user.jenis_kelamin) {
-        const radio = document.getElementById(user.jenis_kelamin);
-        if (radio) radio.checked = true;
-    }
-
-    if (user.profilePicture && profilePicture) {
-        profilePicture.src = user.profilePicture;
-    }
-})();
-
-// ── Fetch fresh profile from server on load ────────────────────────────────
-
-(function loadProfileFromServer() {
-    fetch("/api/profile.php", { method: "GET", credentials: "same-origin" })
-        .then(function (res) { return res.json(); })
-        .then(function (data) {
-            if (!data || !data.ok || !data.profile) return;
-
-            const p = data.profile;
-
-            const fields = {
-                username:      "username",
-                nama:          "nama",
-                email:         "email",
-                no_hp:         "no_hp",
-                tanggal_lahir: "tanggal-lahir"
-            };
-
-            for (const [key, id] of Object.entries(fields)) {
-                const el = document.getElementById(id);
-                if (el && p[key]) el.value = p[key];
-            }
-
-            if (p.jenis_kelamin) {
-                const radio = document.getElementById(p.jenis_kelamin);
-                if (radio) radio.checked = true;
-            }
-
-            const isComplete = !!(p.nama && p.no_hp && p.email && p.jenis_kelamin && p.tanggal_lahir);
-            updateSession({
-                user: {
-                    isLoggedIn:    true,
-                    username:      getUser().username,
-                    nama:          p.nama || "",
-                    email:         p.email || "",
-                    no_hp:         p.no_hp || "",
-                    jenis_kelamin: p.jenis_kelamin || "",
-                    tanggal_lahir: p.tanggal_lahir || ""
-                },
-                isProfileComplete: isComplete
-            });
-        })
-        .catch(function () {
-            // If the server call fails, the session values already rendered are kept.
-        });
-})();
-
-// ── Save profile on form submit ────────────────────────────────────────────
-
-const profileForm = document.querySelector(".form-profile");
+var profileForm = document.querySelector(".form-profile");
 
 profileForm.addEventListener("submit", function (event) {
     event.preventDefault();
 
-    const username      = document.getElementById("username").value.trim();
-    const nama          = document.getElementById("nama").value.trim();
-    const email         = document.getElementById("email").value.trim();
-    const no_hp         = document.getElementById("no_hp").value.trim();
-    const tanggal_lahir = document.getElementById("tanggal-lahir").value;
+    var nama          = document.getElementById("nama").value.trim();
+    var email         = document.getElementById("email").value.trim();
+    var no_hp         = document.getElementById("no_hp").value.trim();
+    var tanggal_lahir = document.getElementById("tanggal-lahir").value;
 
-    const genderRadio = document.querySelector(
-        "input[name='jenis_kelamin']:checked"
-    );
-    const jenis_kelamin = genderRadio ? genderRadio.value : "";
-
-    // Mandatory fields include tanggal_lahir now.
-    const isComplete = !!(username && nama && email && no_hp && jenis_kelamin && tanggal_lahir);
+    var genderRadio = document.querySelector("input[name='jenis_kelamin']:checked");
+    var jenis_kelamin = genderRadio ? genderRadio.value : "";
 
     if (!tanggal_lahir) {
         showErrorMessage("Tanggal lahir wajib diisi.");
@@ -128,72 +60,51 @@ profileForm.addEventListener("submit", function (event) {
         return;
     }
 
-    if (!isComplete) {
+    if (!nama || !email || !no_hp || !jenis_kelamin) {
         showErrorMessage("Semua data wajib diisi, termasuk tanggal lahir.");
         return;
     }
 
-    const payload = {
-        nama:          nama,
-        email:         email,
-        no_hp:         no_hp,
-        jenis_kelamin: jenis_kelamin,
-        tanggal_lahir: tanggal_lahir
-    };
+    var submitButton = document.getElementById("simpan-profil");
+    if (submitButton) submitButton.disabled = true;
 
     fetch("/api/profile.php", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
+        credentials: "same-origin",
+        body: JSON.stringify({
+            nama:          nama,
+            email:         email,
+            no_hp:         no_hp,
+            jenis_kelamin: jenis_kelamin,
+            tanggal_lahir: tanggal_lahir
+        })
     })
         .then(function (res) { return res.json(); })
         .then(function (data) {
             if (!data || !data.ok) {
                 showErrorMessage((data && data.error) || "Gagal menyimpan profil.");
+                if (submitButton) submitButton.disabled = false;
                 return;
             }
 
-            updateSession({
-                user: {
-                    isLoggedIn:    true,
-                    username:      username,
-                    nama:          nama,
-                    email:         email,
-                    no_hp:         no_hp,
-                    jenis_kelamin: jenis_kelamin,
-                    tanggal_lahir: tanggal_lahir
-                },
-                isProfileComplete: true
-            });
+            showSuccessMessage("Profil berhasil disimpan! Mengarahkan...");
 
-            var destination = "/Dashboard.php";
-            var destinationName = "Dashboard";
-
-            if (isAdmin()) {
-                destination = "/Admin.php";
-                destinationName = "Admin";
-            } else if (isOwner()) {
-                destination = "/Owner.php";
-                destinationName = "Owner";
-            }
-
-            showSuccessMessage(
-                "Profil berhasil disimpan! Mengarahkan ke " + destinationName + "..."
-            );
-
-            setTimeout(function () {
-                window.location.href = destination;
-            }, 1500);
+            window.setTimeout(function () {
+                window.location.href = data.redirect || "/Menu.php";
+            }, 1200);
         })
         .catch(function () {
             showErrorMessage("Gagal menyimpan profil. Silakan coba lagi.");
+            if (submitButton) submitButton.disabled = false;
         });
 });
 
-// ── Success notification ───────────────────────────────────────────────────
+// ── Notifications ─────────────────────────────────────────────────────────
 
 function showMessageAlert(id, role, className, text, autoClear) {
-    let existing = document.getElementById(id);
+    var existing = document.getElementById(id);
+
     if (!existing) {
         existing = document.createElement("p");
         existing.id = id;
@@ -206,7 +117,7 @@ function showMessageAlert(id, role, className, text, autoClear) {
     existing.textContent = text;
 
     if (autoClear) {
-        setTimeout(function () {
+        window.setTimeout(function () {
             if (existing.parentNode) existing.textContent = "";
         }, 6000);
     }
@@ -220,5 +131,5 @@ function showErrorMessage(text) {
     showMessageAlert("profile-error-msg", "alert", "form-alert form-alert--error", text, false);
 }
 
-// Show any pending flash (e.g., redirected here from Menu.php).
+// Show any flash the server queued (e.g. redirected here from /Admin.php).
 showFlashMessage();

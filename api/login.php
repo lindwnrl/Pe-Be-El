@@ -20,15 +20,37 @@ if ($username === '' || $password === '') {
 }
 
 try {
+    // A username is tried first and wins outright. Email is only consulted when
+    // no username matches — usernames cannot contain `@`, so the two can never
+    // collide. Accepting both matters because password recovery asks for "email
+    // atau username": a visitor who recovered their password with an address
+    // would otherwise reach a login form that rejects the very same string.
+    $selector = "(a.username = :identifier OR lower(p.email) = lower(:identifier))";
+
     $stmt = db()->prepare(
         'SELECT a.akun_id, a.username, a.role, a.pelanggan_id, a.pw_version, '
-        . 'p.nama, p.no_hp, p.email, p.jenis_kelamin, p.tanggal_lahir '
+        . 'p.nama, p.no_hp, p.email, p.jenis_kelamin, p.tanggal_lahir, '
+        . '       (a.username = :identifier) AS matched_username '
         . 'FROM akun a '
         . 'LEFT JOIN pelanggan p ON p.pelanggan_id = a.pelanggan_id '
-        . 'WHERE a.username = :username AND crypt(:password, a.password_hash) = a.password_hash'
+        . 'WHERE ' . $selector
+        . '  AND crypt(:password, a.password_hash) = a.password_hash'
     );
-    $stmt->execute([':username' => $username, ':password' => $password]);
-    $user = $stmt->fetch();
+    $stmt->execute([':identifier' => $username, ':password' => $password]);
+    $rows = $stmt->fetchAll();
+
+    // Prefer the username match; otherwise the address must identify one account.
+    $user = false;
+    foreach ($rows as $candidate) {
+        if ($candidate['matched_username']) {
+            $user = $candidate;
+            break;
+        }
+    }
+
+    if ($user === false && count($rows) === 1) {
+        $user = $rows[0];
+    }
 } catch (PDOException $e) {
     error_log('login.php: ' . $e->getMessage());
     json_response(['ok' => false, 'error' => 'Layanan autentikasi tidak tersedia. Coba lagi nanti.'], 500);

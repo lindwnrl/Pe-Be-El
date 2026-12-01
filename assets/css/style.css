@@ -360,6 +360,92 @@ textarea {
     color: var(--danger-700);
 }
 
+/* Password field with its show/hide button (assets/js/password-toggle.js). */
+.field__control {
+    position: relative;
+    display: block;
+}
+
+/* Room for the button, whichever type the field currently has. Two attribute
+   selectors so this still beats the plain `input[type=...]` padding rule below. */
+.field__control > input[type="password"],
+.field__control > input[type="text"] {
+    padding-right: 2.7rem;
+}
+
+.field__toggle {
+    position: absolute;
+    inset-inline-end: 0.35rem;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-sm);
+    background: transparent;
+    color: var(--ink-400);
+    cursor: pointer;
+    transition: color var(--dur) var(--ease),
+                background-color var(--dur) var(--ease);
+}
+
+.field__toggle:hover {
+    color: var(--ink-900);
+    background-color: var(--surface-2);
+}
+
+.field__toggle:focus-visible {
+    outline: none;
+    color: var(--ink-900);
+    box-shadow: var(--ring);
+}
+
+.field__toggle[aria-pressed="true"] {
+    color: var(--brand-700);
+}
+
+/* Six-digit code field: roomy tracking so the digits are easy to read back. */
+.field--code {
+    font-family: var(--font-mono, ui-monospace, "SFMono-Regular", Consolas, monospace);
+    font-size: 1.4rem;
+    letter-spacing: 0.4em;
+    text-align: center;
+    padding-block: 0.6rem;
+}
+
+/* A button that should read as a link (resend, restart). */
+.button--link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--indigo);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.button--link:hover {
+    text-decoration: underline;
+}
+
+.button--link:disabled {
+    color: var(--ink-400);
+    cursor: not-allowed;
+    text-decoration: none;
+}
+
+.button--link:focus-visible {
+    outline: none;
+    box-shadow: var(--ring);
+    border-radius: var(--r-sm);
+}
+
 input[type="text"],
 input[type="password"],
 input[type="email"],
@@ -424,6 +510,11 @@ input[type="radio"] {
 }
 
 /* --- Alerts ------------------------------------------------------------- */
+
+/* An alert with nothing to say should not draw an empty box. */
+.form-alert:empty {
+    display: none;
+}
 
 .form-alert {
     margin-top: var(--sp-3);
@@ -938,6 +1029,13 @@ input[type="radio"] {
 
 .auth-alt a:hover {
     text-decoration: underline;
+}
+
+/* "Lupa password?" sits right under its field, not at the form's foot. */
+.auth-alt--tight {
+    margin-top: calc(-1 * var(--sp-2));
+    margin-bottom: var(--sp-4);
+    text-align: right;
 }
 
 .auth-alt a:focus-visible {
@@ -2316,6 +2414,18 @@ input[type="radio"] {
     border-color: var(--line-300);
     border-style: dashed;
     cursor: not-allowed;
+}
+
+/* The table this account already holds: selected look, but not re-bookable. */
+.table.is-own {
+    background-color: var(--brand-700);
+    border-color: var(--brand-700);
+    color: var(--on-brand);
+    cursor: default;
+}
+
+.table.is-own small {
+    opacity: 0.85;
 }
 
 .table:focus-visible {

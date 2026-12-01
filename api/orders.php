@@ -165,9 +165,11 @@ try {
         'INSERT INTO detail_pesanan (jumlah, harga, subtotal, pesanan_id, menu_id) '
         . 'VALUES (:jumlah, :harga, :subtotal, :pesanan, :menu)'
     );
+    // `status` is a generated column (migration 012) — it follows stok on its
+    // own. The `stok >= :jumlah` guard is what makes rowCount() a reliable
+    // "did the stock actually move" signal under concurrency.
     $decrement = $pdo->prepare(
-        "UPDATE menu SET stok = stok - :jumlah, "
-        . "status = CASE WHEN stok - :jumlah > 0 THEN 'tersedia' ELSE 'habis' END "
+        'UPDATE menu SET stok = stok - :jumlah '
         . 'WHERE menu_id = :menu AND stok >= :jumlah'
     );
 

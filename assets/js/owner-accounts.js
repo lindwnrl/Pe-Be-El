@@ -18,6 +18,7 @@
     var usernameIn = document.getElementById('account-username');
     var passwordIn = document.getElementById('account-password');
     var roleIn     = document.getElementById('account-role');
+    var emailIn    = document.getElementById('account-email');
     var submit     = document.getElementById('account-submit');
     var toggle     = document.getElementById('account-new');
     var cancel     = document.getElementById('account-cancel');
@@ -45,7 +46,7 @@
     function emptyRow(text) {
         var tr = document.createElement('tr');
         var td = document.createElement('td');
-        td.colSpan = 4;
+        td.colSpan = 5;
         td.className = 'admin-loading';
         td.textContent = text;
         tr.appendChild(td);
@@ -59,6 +60,9 @@
         var user = document.createElement('td');
         user.className = 'admin-product-name';
         user.textContent = item.username;
+
+        var email = document.createElement('td');
+        email.textContent = item.email || '—';
 
         var name = document.createElement('td');
         name.textContent = item.nama || '—';
@@ -80,7 +84,7 @@
         });
         aksi.appendChild(btn);
 
-        tr.append(user, name, role, aksi);
+        tr.append(user, email, name, role, aksi);
         return tr;
     }
 
@@ -157,8 +161,14 @@
                 action:   'create',
                 username: usernameIn.value.trim(),
                 password: passwordIn.value,
-                role:     roleIn.value
+                role:     roleIn.value,
+                email:    emailIn ? emailIn.value.trim() : ''
             };
+
+            if (!payload.email) {
+                say('Email wajib diisi — tanpanya akun ini tidak bisa mengatur ulang password.', 'error');
+                return;
+            }
 
             submit.disabled = true;
 

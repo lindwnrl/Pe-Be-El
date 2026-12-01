@@ -1,91 +1,101 @@
+/**
+ * kursi.js — floor plan and table booking.
+ *
+ * The table a customer holds is a `reservasi` row, not browser state. On load
+ * the page adopts whatever /api/reservasi.php reports as ours, and after a
+ * booking it adopts the row the server just confirmed. A reload, a second tab,
+ * or another device therefore keep the same seat.
+ */
+
+/* global document, fetch, window, Number */
 
 // ── DOM references ─────────────────────────────────────────────────────────
 
-const tables = document.querySelectorAll(".table");
+var tables = document.querySelectorAll(".table");
 
-const guestInput = document.getElementById("jumlah-orang");
-const dateInput  = document.getElementById("tanggal");
-const timeInput  = document.getElementById("waktu");
+var guestInput = document.getElementById("jumlah-orang");
+var dateInput  = document.getElementById("tanggal");
+var timeInput  = document.getElementById("waktu");
 
-const selectedTableText = document.getElementById("selected-table");
-const summaryGuests     = document.getElementById("summary-guests");
-const summaryDate       = document.getElementById("summary-date");
-const summaryTime       = document.getElementById("summary-time");
+var selectedTableText = document.getElementById("selected-table");
+var summaryGuests     = document.getElementById("summary-guests");
+var summaryDate       = document.getElementById("summary-date");
+var summaryTime       = document.getElementById("summary-time");
 
-const confirmButton = document.getElementById("confirm-reservation");
-const message       = document.getElementById("reservation-message");
+var confirmButton = document.getElementById("confirm-reservation");
+var message       = document.getElementById("reservation-message");
 
 // ── State ──────────────────────────────────────────────────────────────────
 
-let selectedTable = null;
+/** The table the visitor is about to book: {id, capacity}. */
+var selectedTable = null;
 
-// The table this browser just booked. Reloading occupancy must not clear the
-// session seat for it — the table is occupied precisely because of us.
-let ownSeatId = null;
+/** The table this account already holds, per the server. */
+function ownSeatId() {
+    var seat = getSelectedSeat();
+    return seat ? String(seat.table_id) : null;
+}
 
-// ── Restore previous seat selection from session ───────────────────────────
+// ── Paint one table ───────────────────────────────────────────────────────
 
-(function restoreFromSession() {
-    const seat = getSelectedSeat();
-    if (!seat) return;
+function setNote(table, text) {
+    var note = table.querySelector("small");
 
-    // Restore form inputs.
-    if (seat.guests)  guestInput.value = seat.guests;
-    if (seat.date)    dateInput.value  = seat.date;
-    if (seat.time)    timeInput.value  = seat.time;
+    if (!text) {
+        if (note) note.remove();
+        return;
+    }
 
-    // Restore the highlighted table button.
+    if (!note) {
+        note = document.createElement("small");
+        table.appendChild(note);
+    }
+
+    note.textContent = text;
+}
+
+/**
+ * @param {HTMLElement} table
+ * @param {'available'|'taken'|'own'} state
+ */
+function paintTable(table, state) {
+    var isOwn = state === "own";
+
+    table.classList.toggle("available", state === "available");
+    table.classList.toggle("unavailable", state === "taken");
+    table.classList.toggle("is-own", isOwn);
+    table.classList.toggle("selected", isOwn || (selectedTable !== null && selectedTable.id === table.dataset.table));
+    table.setAttribute("aria-pressed", isOwn ? "true" : "false");
+    table.disabled = state !== "available";
+
+    setNote(table, state === "taken" ? "Terisi" : (isOwn ? "Meja Anda" : null));
+}
+
+/** Repaint every table from the current occupancy + ownership. */
+function paintFloorPlan(taken, seat) {
+    var ownId = seat ? String(seat.table_id) : null;
+
     tables.forEach(function (table) {
-        if (table.dataset.table === seat.tableId) {
-            table.classList.add("selected");
-            table.setAttribute("aria-pressed", "true");
-            selectedTable = {
-                id:       seat.tableId,
-                capacity: seat.capacity
-            };
+        var id = table.dataset.table;
+
+        if (ownId !== null && id === ownId) {
+            paintTable(table, "own");
+        } else if (taken[id]) {
+            paintTable(table, "taken");
         } else {
-            table.setAttribute("aria-pressed", "false");
+            paintTable(table, "available");
         }
     });
-})();
+}
 
-// ── Table selection ────────────────────────────────────────────────────────
-
-tables.forEach(function (table) {
-    table.addEventListener("click", function () {
-        // Occupied tables are disabled, but guard anyway.
-        if (table.classList.contains("unavailable")) return;
-
-        // Remove the previous selection.
-        tables.forEach(function (item) {
-            item.classList.remove("selected");
-            item.setAttribute("aria-pressed", "false");
-        });
-
-        // Select the clicked table.
-        table.classList.add("selected");
-        table.setAttribute("aria-pressed", "true");
-
-        selectedTable = {
-            id:       table.dataset.table,
-            capacity: Number(table.dataset.capacity)
-        };
-
-        updateSummary();
-    });
-});
-
-// ── Reservation summary ────────────────────────────────────────────────────
+// ── Summary ───────────────────────────────────────────────────────────────
 
 function updateSummary() {
     summaryGuests.textContent = guestInput.value + " orang";
 
-    if (selectedTable) {
-        selectedTableText.textContent =
-            selectedTable.id + " (" + selectedTable.capacity + " kursi)";
-    } else {
-        selectedTableText.textContent = "Belum dipilih";
-    }
+    selectedTableText.textContent = selectedTable
+        ? selectedTable.id + " (" + selectedTable.capacity + " kursi)"
+        : "Belum dipilih";
 
     summaryDate.textContent = dateInput.value || "Belum dipilih";
     summaryTime.textContent = timeInput.value || "Belum dipilih";
@@ -93,94 +103,102 @@ function updateSummary() {
     updateConfirmationButton();
 }
 
-// Enable confirmation only when the form is complete.
-function updateConfirmationButton() {
-    const guests = Number(guestInput.value);
+function capacityEnough() {
+    return selectedTable !== null && selectedTable.capacity >= Number(guestInput.value);
+}
 
-    const detailsComplete =
+// Enable confirmation only when the form is complete and the table fits.
+function updateConfirmationButton() {
+    var detailsComplete =
         selectedTable !== null &&
         dateInput.value !== "" &&
         timeInput.value !== "";
 
-    const capacityEnough =
-        selectedTable !== null &&
-        selectedTable.capacity >= guests;
+    confirmButton.disabled = !(detailsComplete && capacityEnough());
 
-    confirmButton.disabled = !(detailsComplete && capacityEnough);
-
-    if (selectedTable && !capacityEnough) {
-        message.textContent =
-            "Kapasitas meja tidak mencukupi jumlah orang.";
-    } else {
+    if (selectedTable && !capacityEnough()) {
+        message.textContent = "Kapasitas meja tidak mencukupi jumlah orang.";
+    } else if (message.textContent === "Kapasitas meja tidak mencukupi jumlah orang.") {
         message.textContent = "";
     }
 }
 
-// ── Occupancy ─────────────────────────────────────────────────────────────
+// ── Occupancy + ownership ─────────────────────────────────────────────────
 
-/** Paint one table as taken, or back to available. */
-function setOccupied(table, occupied, label) {
-    table.classList.toggle("unavailable", occupied);
-    table.classList.toggle("available", !occupied);
-    table.disabled = occupied;
-
-    let note = table.querySelector("small");
-
-    if (occupied) {
-        if (!note) {
-            note = document.createElement("small");
-            table.appendChild(note);
-        }
-        note.textContent = label || "Terisi";
-        table.classList.remove("selected");
-        table.setAttribute("aria-pressed", "false");
-
-        if (selectedTable && selectedTable.id === table.dataset.table) {
-            selectedTable = null;
-            updateSummary();
-        }
-    } else if (note) {
-        note.remove();
-    }
-}
-
-/** Fetch which tables are currently held and repaint the floor plan. */
+/**
+ * Fetch which tables are held. The same response carries the reservation that
+ * belongs to this account, if any, so ownership never has to be guessed.
+ */
 function loadOccupancy() {
     return fetch("/api/reservasi.php", { credentials: "same-origin" })
         .then(function (res) { return res.json(); })
         .then(function (data) {
             if (!data || !data.ok) return;
 
-            const taken = data.tables || {};
+            var taken = data.tables || {};
+            var seat  = data.seat || null;
 
-            tables.forEach(function (table) {
-                const id = table.dataset.table;
-                setOccupied(table, Boolean(taken[id]), taken[id] ? "Terisi" : null);
-            });
+            setSeat(seat);
 
-            // A seat restored from session may now be gone — unless this
-            // browser is the one holding it.
-            const seat = getSelectedSeat();
-            if (seat && taken[seat.tableId] && seat.tableId !== ownSeatId) {
-                updateSession({ selectedSeat: null });
+            if (seat) {
+                selectedTable = {
+                    id:       String(seat.table_id),
+                    capacity: Number(seat.capacity)
+                };
+
+                if (seat.guests) guestInput.value = String(seat.guests);
+                if (seat.date)   dateInput.value  = seat.date;
+                if (seat.time)   timeInput.value  = seat.time;
+            } else if (selectedTable !== null) {
+                // The booking is gone (released by staff, or never existed).
+                selectedTable = null;
             }
 
+            paintFloorPlan(taken, seat);
             updateSummary();
         })
         .catch(function () {
-            // Leave the floor plan as rendered; booking will surface any conflict.
+            // Leave the floor plan as rendered; booking surfaces any conflict.
         });
 }
 
-// ── Confirm reservation → persist, then remember it locally ───────────────
+// ── Selection ─────────────────────────────────────────────────────────────
+
+tables.forEach(function (table) {
+    table.addEventListener("click", function () {
+        if (table.disabled) return;
+
+        selectedTable = {
+            id:       table.dataset.table,
+            capacity: Number(table.dataset.capacity)
+        };
+
+        tables.forEach(function (item) {
+            if (item.dataset.table === table.dataset.table) return;
+            item.classList.remove("selected");
+            item.setAttribute("aria-pressed", "false");
+        });
+
+        table.classList.add("selected");
+        table.setAttribute("aria-pressed", "true");
+
+        updateSummary();
+    });
+});
+
+// ── Confirm → persist, then adopt the server's row ────────────────────────
+
+function say(text) {
+    message.textContent = text;
+}
 
 confirmButton.addEventListener("click", function () {
     if (!selectedTable) return;
 
-    // Guests cannot confirm a reservation.
+    // Guests cannot book; the server would refuse anyway.
     if (!requireLoginModal()) return;
 
-    const seatData = {
+    var seatData = {
         tableId:  selectedTable.id,
         capacity: selectedTable.capacity,
         guests:   Number(guestInput.value),
@@ -189,7 +207,7 @@ confirmButton.addEventListener("click", function () {
     };
 
     confirmButton.disabled = true;
-    message.textContent = "Menyimpan reservasi...";
+    say("Menyimpan reservasi...");
 
     fetch("/api/reservasi.php", {
         method: "POST",
@@ -197,7 +215,7 @@ confirmButton.addEventListener("click", function () {
         credentials: "same-origin",
         body: JSON.stringify({
             meja:         seatData.tableId,
-            nama:         (getUser() || {}).nama || "",
+            nama:         getUser().nama || "",
             jumlah_orang: seatData.guests,
             tanggal:      seatData.date,
             waktu:        seatData.time
@@ -208,6 +226,7 @@ confirmButton.addEventListener("click", function () {
                 window.location.href = "/Login.php";
                 return null;
             }
+
             return res.json().then(function (data) {
                 return { status: res.status, data: data };
             });
@@ -216,64 +235,67 @@ confirmButton.addEventListener("click", function () {
             if (!result) return;
 
             if (!result.data || !result.data.ok) {
-                message.textContent = (result.data && result.data.error) ||
-                    "Reservasi gagal disimpan.";
-                confirmButton.classList.remove("is-confirmed");
-                confirmButton.textContent = "Konfirmasi Reservasi";
+                say((result.data && result.data.error) || "Reservasi gagal disimpan.");
                 loadOccupancy();
-                updateConfirmationButton();
                 return;
             }
 
-            // Persist to session so ordering and the menu banner keep working.
-            ownSeatId = seatData.tableId;
-            updateSession({ selectedSeat: seatData });
+            // The server returns the row it wrote; that is now the seat.
+            setSeat(result.data.seat);
 
-            confirmButton.textContent = "Reservasi Tersimpan ✔";
-            confirmButton.classList.add("is-confirmed");
-
-            // Repaint first: updateSummary() clears the message element.
-            loadOccupancy().then(function () {
-                message.textContent =
+            return loadOccupancy().then(function () {
+                say(
                     "✔ Meja " + seatData.tableId + " berhasil dipesan. " +
-                    "Meja tetap terisi sampai admin mengaktifkannya kembali.";
+                    "Meja tetap terisi sampai admin mengaktifkannya kembali."
+                );
             });
         })
         .catch(function () {
-            message.textContent = "Reservasi gagal disimpan. Silakan coba lagi.";
+            say("Reservasi gagal disimpan. Silakan coba lagi.");
             updateConfirmationButton();
         });
 });
 
-// ── Form change listeners ──────────────────────────────────────────────────
+// ── Form listeners ────────────────────────────────────────────────────────
 
 guestInput.addEventListener("change", updateSummary);
 dateInput.addEventListener("change",  updateSummary);
 timeInput.addEventListener("change",  updateSummary);
 
-// ── Initial setup ──────────────────────────────────────────────────────────
+// ── Initial setup ─────────────────────────────────────────────────────────
 
-// Prevent selecting a date in the past.
-function setMinimumDate() {
-    const today = new Date();
-    const year  = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, "0");
-    const day   = String(today.getDate()).padStart(2, "0");
-    dateInput.min = `${year}-${month}-${day}`;
-}
+(function setMinimumDate() {
+    var today = new Date();
+    var year  = today.getFullYear();
+    var month = String(today.getMonth() + 1).padStart(2, "0");
+    var day   = String(today.getDate()).padStart(2, "0");
 
-setMinimumDate();
+    dateInput.min = year + "-" + month + "-" + day;
+})();
 
-// Set initial aria state for any tables not already marked by restore.
-tables.forEach(function (table) {
-    if (!table.getAttribute("aria-pressed")) {
-        table.setAttribute("aria-pressed", "false");
+// First paint from the state PHP rendered, then reconcile with the database.
+(function restoreFromServerState() {
+    var seat = getSelectedSeat();
+
+    if (seat) {
+        selectedTable = {
+            id:       String(seat.table_id),
+            capacity: Number(seat.capacity)
+        };
+
+        if (seat.guests) guestInput.value = String(seat.guests);
+        if (seat.date)   dateInput.value  = seat.date;
+        if (seat.time)   timeInput.value  = seat.time;
     }
-});
+
+    tables.forEach(function (table) {
+        if (!table.getAttribute("aria-pressed")) {
+            table.setAttribute("aria-pressed", "false");
+        }
+    });
+
+    updateSummary();
+})();
 
 loadOccupancy();
-
-updateSummary();
-
-// Show flash message (e.g. redirected here because no seat was selected).
 showFlashMessage();

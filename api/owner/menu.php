@@ -153,16 +153,16 @@ try {
             json_response(['ok' => false, 'error' => $error], 400);
         }
 
+        // `status` is generated from stok/aktif, so it is never written.
         $stmt = $pdo->prepare(
-            'INSERT INTO menu (nama_menu, harga, stok, status, kategori_id, gambar, deskripsi, aktif) '
-            . 'VALUES (:nama, :harga, :stok, :status, :kategori, :gambar, :deskripsi, TRUE) '
+            'INSERT INTO menu (nama_menu, harga, stok, kategori_id, gambar, deskripsi, aktif) '
+            . 'VALUES (:nama, :harga, :stok, :kategori, :gambar, :deskripsi, TRUE) '
             . 'RETURNING menu_id'
         );
         $stmt->execute([
             ':nama'      => $values['nama_menu'],
             ':harga'     => $values['harga'],
             ':stok'      => $values['stok'],
-            ':status'    => $values['stok'] > 0 ? 'tersedia' : 'habis',
             ':kategori'  => $values['kategori_id'],
             ':gambar'    => $values['gambar'],
             ':deskripsi' => $values['deskripsi'],
@@ -188,7 +188,6 @@ try {
 
         $stmt = $pdo->prepare(
             'UPDATE menu SET nama_menu = :nama, harga = :harga, stok = :stok, '
-            . 'status = CASE WHEN :stok > 0 THEN \'tersedia\' ELSE \'habis\' END, '
             . 'kategori_id = :kategori, gambar = :gambar, deskripsi = :deskripsi '
             . 'WHERE menu_id = :id'
         );
@@ -246,7 +245,7 @@ try {
                 throw $e;
             }
 
-            $pdo->prepare('UPDATE menu SET aktif = FALSE, status = \'habis\' WHERE menu_id = :id')
+            $pdo->prepare('UPDATE menu SET aktif = FALSE WHERE menu_id = :id')
                 ->execute([':id' => $menuId]);
 
             json_response([

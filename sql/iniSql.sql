@@ -48,35 +48,3 @@ CREATE TABLE detail_pesanan (
     FOREIGN KEY (menu_id)
         REFERENCES menu(menu_id)
 );
-
--- 6. Tabel pembayaran
-CREATE TABLE pembayaran (
-    pembayaran_id SERIAL PRIMARY KEY,
-    metode_pembayaran VARCHAR(30) NOT NULL,
-    jumlah_bayar NUMERIC(15,2) NOT NULL,
-    tanggal_bayar TIMESTAMP NOT NULL,
-    status_pembayaran INTEGER NOT NULL,
-    pesanan_id INTEGER,
-    FOREIGN KEY (pesanan_id)
-        REFERENCES pesanan(pesanan_id)
-);
-
--- 7. Tabel bahan
-CREATE TABLE bahan (
-    bahan_id SERIAL PRIMARY KEY,
-    nama_bahan VARCHAR(100) NOT NULL,
-    satuan VARCHAR(20) NOT NULL,
-    stok INTEGER NOT NULL,
-    menu_id INTEGER,
-    FOREIGN KEY (menu_id)
-        REFERENCES menu(menu_id)
-);
-
--- 8. Tabel detail_bahan
-CREATE TABLE detail_bahan (
-    detail_bahan_id SERIAL PRIMARY KEY,
-    jumlah NUMERIC(10,2) NOT NULL,
-    bahan_id INTEGER,
-    FOREIGN KEY (bahan_id)
-        REFERENCES bahan(bahan_id)
-);
