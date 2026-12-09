@@ -64,12 +64,116 @@ function nina_reset_identifier_hash(string $identifier): string
     return hash('sha256', mb_strtolower(trim($identifier)));
 }
 
-/** The browser address, when the request has one. */
+/**
+ * Proxies allowed to state the visitor's address.
+ *
+ * Empty by default: a request that arrives directly can put anything in
+ * `X-Forwarded-For`, and trusting it would let one visitor mint a new throttle
+ * identity per attempt. Only list a peer you control — normally the reverse
+ * proxy in front of this application, or Cloudflare's ranges when the origin
+ * accepts traffic from nowhere else.
+ *
+ * Read from `TRUSTED_PROXIES` as a comma-separated list of addresses or CIDR
+ * blocks:
+ *
+ *     TRUSTED_PROXIES=173.245.48.0/20,103.21.244.0/22,…
+ *
+ * @return list<string>
+ */
+function nina_trusted_proxies(): array
+{
+    static $proxies = null;
+
+    if ($proxies !== null) {
+        return $proxies;
+    }
+
+    $raw = getenv('TRUSTED_PROXIES');
+
+    $proxies = $raw === false || trim($raw) === ''
+        ? []
+        : array_values(array_filter(array_map('trim', explode(',', $raw))));
+
+    return $proxies;
+}
+
+/** True when $ip falls inside $cidr, which may be a bare address. */
+function nina_ip_in_cidr(string $ip, string $cidr): bool
+{
+    $parts = explode('/', $cidr, 2);
+    $network = inet_pton($parts[0]);
+    $address = inet_pton($ip);
+
+    // A malformed entry, or mixing IPv4 with IPv6, never matches.
+    if ($network === false || $address === false || strlen($network) !== strlen($address)) {
+        return false;
+    }
+
+    $bits = isset($parts[1]) ? (int) $parts[1] : strlen($network) * 8;
+
+    if ($bits < 0 || $bits > strlen($network) * 8) {
+        return false;
+    }
+
+    $whole = intdiv($bits, 8);
+
+    if ($whole > 0 && substr($address, 0, $whole) !== substr($network, 0, $whole)) {
+        return false;
+    }
+
+    $remainder = $bits % 8;
+
+    if ($remainder === 0) {
+        return true;
+    }
+
+    $mask = chr((0xFF << (8 - $remainder)) & 0xFF);
+
+    return (substr($address, $whole, 1) & $mask) === (substr($network, $whole, 1) & $mask);
+}
+
+/**
+ * The visitor's address.
+ *
+ * Behind a proxy, `REMOTE_ADDR` is the proxy, so every visitor shares one
+ * throttle bucket — the per-IP reset limit became global on the live host.
+ * `nginx`'s `real_ip` module is the primary fix; this is the fallback for a
+ * host where it cannot be configured.
+ *
+ * The header is only consulted when the immediate peer is on the trusted list,
+ * and the first valid address wins. `CF-Connecting-IP` is preferred because
+ * Cloudflare overwrites it; `X-Forwarded-For` is leftmost-first, which a client
+ * can prepend to, so it is the weaker of the two.
+ */
 function nina_request_ip(): ?string
 {
-    $ip = trim((string) ($_SERVER['REMOTE_ADDR'] ?? ''));
+    $peer = trim((string) ($_SERVER['REMOTE_ADDR'] ?? ''));
 
-    return filter_var($ip, FILTER_VALIDATE_IP) === false ? null : $ip;
+    $candidates = [];
+
+    foreach (nina_trusted_proxies() as $cidr) {
+        if ($peer !== '' && nina_ip_in_cidr($peer, $cidr)) {
+            $candidates[] = (string) ($_SERVER['HTTP_CF_CONNECTING_IP'] ?? '');
+
+            foreach (explode(',', (string) ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? '')) as $hop) {
+                $candidates[] = $hop;
+            }
+
+            break;
+        }
+    }
+
+    $candidates[] = $peer;
+
+    foreach ($candidates as $candidate) {
+        $candidate = trim($candidate);
+
+        if ($candidate !== '' && filter_var($candidate, FILTER_VALIDATE_IP) !== false) {
+            return $candidate;
+        }
+    }
+
+    return null;
 }
 
 /** Strip spaces and dashes a user may have copied along with the code. */

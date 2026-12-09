@@ -1,14 +1,21 @@
-# Deploying Nina Rasa to Vercel
+# Deploying Nina Rasa
 
-PHP on Vercel runs as a single serverless function. That changes two things, and
-both are already handled in this repo:
+A plain PHP 8.1+ application served by nginx and PHP-FPM from a Debian host.
+No framework, no build step, no Node.
 
-- **Routing.** `vercel.json` rewrites every `*.php` request and `/` to
-  `api/index.php`, which dispatches to a whitelist of pages. Static files under
-  `assets/` pass through untouched.
-- **Sessions.** Lambda instances share no filesystem, so PHP's default file
-  sessions lose the login between requests. Sessions are stored in the
-  `php_sessions` table instead (`includes/session-boot.php`).
+Two things the server has to provide, both handled outside PHP:
+
+- **Extensions.** `pdo_pgsql` and `mbstring` are required — see step 1.
+- **Request gating.** PHP files run; `sql/`, `includes/`, `tools/` and document
+  formats must not be served. `deploy/nginx.conf` does this. **`.htaccess` is
+  not read by nginx**, so the repository copy protects Apache hosts only.
+
+The configuration that ships here is `deploy/nginx.conf`; step 4 installs it.
+
+> **Legacy:** this project was previously deployed to Vercel. The front
+> controller (`api/index.php`), the local routing shim (`router.php`) and
+> `vercel.json` have been removed, because a normal web server makes them
+> unnecessary and they were the source of two separate faults.
 
 ---
 
@@ -61,20 +68,24 @@ not reveal it — `Preflight.php` checks `function_exists()` as well.
 
 ## 2. Create the database
 
-Vercel's function filesystem is ephemeral — a local PostgreSQL will not work.
-Use a managed provider: **Neon**, **Supabase**, or **Vercel Postgres**.
+PostgreSQL 13 or newer, reachable from the web server. Local, or managed —
+Neon, Supabase, and a hosted Postgres all work; the connection string is what
+matters.
 
-Copy the connection string (it looks like
-`postgresql://user:pass@host/db?sslmode=require`).
+```bash
+sudo -u postgres createuser --pwprompt ninarasa
+sudo -u postgres createdb -O ninarasa ninarasa
+```
 
 Then provision the schema:
 
 ```bash
-psql "$DATABASE_URL" -f sql/deploy.sql
+psql "postgresql://ninarasa:password@localhost:5432/ninarasa" -f sql/deploy.sql
 ```
 
 `sql/deploy.sql` creates every table, the `pgcrypto` extension, the session
-table, and seeds all 11 products.
+table, and seeds all 11 products. It is idempotent, so running it again on an
+existing database is safe.
 
 **Change the admin password** before running it — edit the
 `crypt('CHANGE_ME_BEFORE_DEPLOY', ...)` line near the bottom, or set it after:
@@ -106,6 +117,21 @@ cp .env.example .env
 | `SMTP_USER` | the mailbox you send from |
 | `SMTP_PASS` | an app password, **not** the account password |
 | `SMTP_FROM` | optional; defaults to `SMTP_USER` |
+| `TRUSTED_PROXIES` | optional; comma-separated addresses or CIDR blocks of proxies in front of this app |
+
+`TRUSTED_PROXIES` exists because the password-reset limiter keys one of its
+buckets on the visitor's address, and `REMOTE_ADDR` behind nginx or Cloudflare
+is the proxy, not the visitor — which made that limit global instead of per
+person. nginx's `real_ip` module (configured in `deploy/nginx.conf`) fixes it
+properly; this variable is the fallback for a host where that cannot be set.
+
+```ini
+# Only when the origin accepts traffic from Cloudflare alone.
+TRUSTED_PROXIES=173.245.48.0/20,103.21.244.0/22,103.22.200.0/22,…
+```
+
+Leave it unset when requests reach PHP directly. A header is only believed when
+the immediate peer is on this list, so an unset value cannot be spoofed.
 
 `APP_URL` is what password-reset links are built from. It is deliberately not
 derived from the request's `Host` header: that header is attacker-controlled, and
@@ -188,17 +214,52 @@ directly.
 
 ## 4. Deploy
 
+There is no build. Deploying means: put the files in place, configure nginx,
+and make `.env` readable by PHP-FPM only.
+
 ```bash
-npm i -g vercel
-vercel login
-vercel --prod
+# 1. Files
+sudo rsync -a --delete \
+     --exclude '.git' --exclude '.env' --exclude 'pbl' \
+     ./ /var/www/ninarasa/
+sudo chown -R www-data:www-data /var/www/ninarasa
+
+# 2. Configuration
+sudo cp deploy/nginx.conf /etc/nginx/sites-available/ninarasa
+sudo ln -sf /etc/nginx/sites-available/ninarasa /etc/nginx/sites-enabled/ninarasa
+sudo rm -f /etc/nginx/sites-enabled/default
+
+# 3. Secrets: owner root, group www-data, no world read
+sudo install -m 640 -g www-data .env /var/www/ninarasa/.env
+
+# 4. Reload
+sudo nginx -t && sudo systemctl reload nginx
 ```
 
-Or connect the Git repository in the Vercel dashboard — every push to the
-default branch deploys.
+`deploy/nginx.conf` assumes `/var/www/ninarasa`, PHP 8.3 and the domain
+`ninarasa.lindhu.dev`. Change those three things if yours differ.
 
-No build step, no `composer.json`, no Node dependencies. The runtime is
-`vercel-php@0.9.0` (PHP 8.5), declared in `vercel.json`.
+The certificate comes from Let's Encrypt, which needs port 80 reachable first:
+
+```bash
+sudo apt install certbot python3-certbot-nginx
+sudo certbot --nginx -d ninarasa.lindhu.dev
+```
+
+### What the nginx config enforces
+
+| Rule | Why |
+|---|---|
+| `client_max_body_size 4m` | the owner console posts a base64 image; nginx's 1m default rejected large ones with its own HTML 413 |
+| `set_real_ip_from …` + `real_ip_header CF-Connecting-IP` | so `REMOTE_ADDR` is the visitor, not the Cloudflare edge |
+| `location ~ ^/(sql\|includes\|tools\|pbl)(/\|$)` → 404 | those directories must never be served |
+| `location ~ /\.(?!well-known)` → 404 | `.env`, `.git`, `.htaccess` |
+| `location ~* \.(md\|txt\|pdf\|…)$` → 404 | docs were downloadable before this rule existed |
+| `fastcgi_param HTTPS on` | lets PHP mark the session cookie `secure` |
+| security headers | HSTS, `nosniff`, `X-Frame-Options`, a CSP |
+
+Regex `location` blocks are matched in order, so the deny rules come **before**
+`location ~ \.php$` — otherwise `/includes/env.php` would reach FastCGI.
 
 ---
 
@@ -217,7 +278,7 @@ Every line must read `OK`; `FAIL` names the missing piece and how to install it.
 Then the pages, and — the part that is easy to skip — one write:
 
 ```bash
-BASE=https://your-project.vercel.app
+BASE=https://your-domain
 
 curl -s -o /dev/null -w "%{http_code}\n" $BASE/                 # 302 -> Dashboard.php
 curl -s -o /dev/null -w "%{http_code}\n" $BASE/Dashboard.php    # 200 (landing)
@@ -244,89 +305,14 @@ confirm the message arrives. If it does not, check the function logs for
 
 ---
 
-## What `vercel.json` does
+## Hosting on Apache instead
 
-```json
-{
-  "functions": {
-    "api/index.php": {
-      "runtime": "vercel-php@0.9.0",
-      "memory": 1024,
-      "maxDuration": 30,
-      "includeFiles": "**/*.php"
-    }
-  },
-  "routes": [
-    { "src": "/(.*\\.php)", "dest": "/api/index.php" },
-    { "src": "/", "dest": "/api/index.php" },
-    { "handle": "filesystem" }
-  ]
-}
-```
-
-The order matters. PHP rewrites come **before** `handle: filesystem` so that
-`/Login.php` is executed, never served as a static file — otherwise the source
-code would be downloadable.
-
-`api/index.php` maps only known paths:
-
-```
-/                     -> /index.php
-/Dashboard.php        -> /Dashboard.php
-/Login.php            -> /Login.php
-/api/menu-public.php  -> /api/menu-public.php
-...
-```
-
-Anything else returns a 404 page. The whitelist is the reason the front
-controller cannot be used to include arbitrary files.
+Nothing in the PHP is nginx-specific. On Apache, the repository `.htaccess`
+already denies `sql/`, `includes/`, `tools/`, dotfiles and document formats, and
+disables directory listing — `deploy/nginx.conf` is simply the same policy
+written for nginx. Pick one; they are not meant to be combined.
 
 ---
-
-## Excluded from the deployment
-
-`.vercelignore` drops what the app never serves:
-
-| Path | Why |
-|---|---|
-| `pbl/` | duplicate copy of the project |
-| `tai.java` | unrelated |
-| `sql/` | migrations are run against the database, not served |
-| `*.md` | docs |
-| `.git/`, `.vscode/` | tooling |
-| `assets/documentasi/*.mp4` | 25 MB, unreferenced |
-
----
-
-## Hosting somewhere other than Vercel
-
-Nothing in the PHP code is Vercel-specific: `vercel.json`, `.vercelignore`,
-`router.php` and `api/index.php` exist only to make a serverless host behave like
-a normal one. On Apache, nginx, or shared hosting you can ignore all four.
-
-What you do **not** get for free outside Vercel is the file gatekeeper. Vercel
-only uploads what `.vercelignore` allows; a plain server serves whatever sits in
-the document root. Two things to add:
-
-**Apache** — `.htaccess` in the repository root already handles it (denies
-`sql/`, `pbl/`, `includes/`, `tools/`, documents, and dotfiles; disables
-directory listing).
-
-**nginx** — the equivalent, inside the `server { }` block:
-
-```nginx
-location ~ ^/(sql|pbl|includes|tools)/ { return 404; }
-location ~ /\.(?!well-known)          { return 404; }
-location ~* \.(md|txt|pdf|docx|zip|sql|log|ini|yml|yaml|json|lock|bak)$ { return 404; }
-```
-
-Both assume the app is served from the repository root. If it lives in a
-subdirectory, adjust the patterns accordingly.
-
-Sessions and mail work unchanged: `includes/session-boot.php` falls back to
-file-based sessions when the `php_sessions` table is unreachable, and the mail
-log transport writes to `sys_get_temp_dir()`, which is a real directory on a
-normal host (on Vercel it is ephemeral).
 
 ## Local development
 
@@ -336,16 +322,12 @@ Not affected by any of the above.
 php -S 127.0.0.1:8000 -t .
 ```
 
-Pages are served directly; `api/index.php` is not involved.
-
-To exercise the **exact Vercel routing** locally, use the router shim:
+Pages are served directly. The built-in server does not read `.htaccess` either,
+so it also serves `sql/` and `.env` — fine on localhost, never expose it.
 
 ```bash
-php -S 127.0.0.1:8030 router.php
+php Preflight.php        # same checks, no web server needed
 ```
-
-`router.php` reproduces `vercel.json`: `*.php` and `/` go through the front
-controller, static files are served as-is.
 
 ---
 
@@ -417,14 +399,29 @@ Check the function logs for `session store unavailable` — that log line means
 the fallback kicked in.
 
 **404 on every page**
-`vercel.json` routes are not being applied. Confirm the file sits at the
-repository root and that the project's Root Directory setting in Vercel is not
-pointing at a subfolder.
+nginx is not reading the site config. Check `sudo nginx -t`, confirm the symlink
+in `/etc/nginx/sites-enabled/`, and confirm `root` points at the directory that
+holds `Dashboard.php`.
 
-**Images broken but pages load**
-`handle: filesystem` was placed before the PHP routes, or `assets/` was excluded.
-Check `.vercelignore`.
+**404 on `/api/...` or `/includes/...`**
+That is the deny rule working. `/api/` is allowed; `/includes/`, `/sql/`,
+`/tools/` and `/pbl/` are not, and never should be.
+
+**404 on every image or stylesheet**
+The static `location` block or the `root` path is wrong. `curl -I
+https://your-domain/assets/css/style.css` must return `200` with a
+`Content-Type: text/css`.
+
+**413 Request Entity Too Large, and the page is nginx's HTML**
+`client_max_body_size` is below the upload. `deploy/nginx.conf` sets `4m`; if you
+wrote your own config, nginx defaults to `1m`, while
+`api/owner/menu.php` accepts up to 2.5 MB of base64.
+
+**Password reset says "Coba lagi dalam N detik" for everyone**
+`REMOTE_ADDR` is the proxy, so every visitor shares one throttle bucket. Either
+keep the `set_real_ip_from` block in `deploy/nginx.conf`, or set
+`TRUSTED_PROXIES` in `.env` — see step 3.
 
 **Cold-start slowness**
-Expected with serverless. The DB round trip on first request dominates. Keep
-`memory` at 1024 MB or higher; the PHP runtime is memory-bound, not CPU-bound.
+Not applicable to a persistent PHP-FPM host. If the first request is slow, it is
+the database round trip or DNS, not PHP startup.
