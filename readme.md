@@ -58,3 +58,47 @@ Database dirapikan: tabel `pembayaran`, `bahan`, dan `detail_bahan` dihapus kare
 dipakai (pembayaran diselesaikan di kasir, inventori bahan baku di luar lingkup v1.0). Tabel kosong
 bukan tempat netral — ia terlihat seperti fitur yang ada. Skema sekarang 9 tabel.
 Migrasi: `sql/migrations/011_drop_unused_tables.sql`.
+
+## Senin-November-30
+Empat celah integritas yang sebelumnya hanya dijaga PHP sekarang dijaga database:
+`detail_pesanan.jumlah > 0`, `harga/subtotal >= 0`, `subtotal = harga × jumlah`, dan
+`pesanan.total_harga >= 0`. `menu.status` berhenti menjadi kolom yang ditulis tangan dan
+menjadi `GENERATED ALWAYS AS ... STORED` dari `stok`/`aktif`, sehingga tidak bisa lagi
+menyimpang dari stok yang dijelaskannya.
+Zona waktu dibereskan: semua kolom waktu menjadi `TIMESTAMPTZ`, zona sesi dikunci ke
+`Asia/Jakarta` di `api/db.php`, dan zona PHP di `includes/bootstrap.php` — struk kini
+mencetak jam yang benar tanpa bergantung pada setelan server.
+Migrasi: `012_constraints_and_generated_status.sql`, `013_timestamptz.sql`.
+
+## Selasa-Desember-1
+Lupa password diganti dari tautan menjadi **kode 6 digit**. Alasannya tiga cacat yang tidak bisa
+diperbaiki tanpa mengubah bentuk: token berada di URL sehingga masuk log akses, pemindai email
+bisa menghabiskan tautan sekali pakai sebelum manusia mengkliknya, dan pengiriman yang gagal
+menghapus tautan yang sebenarnya sudah dipegang pengguna.
+Sekarang: kode dikirim lebih dulu, baris database ditulis hanya setelah transport menerimanya;
+kode disimpan sebagai bcrypt dan dibatasi 5 percobaan; permintaan dibatasi per-identifier dan
+per-IP sehingga pesan "coba lagi dalam N detik" bisa jujur tanpa membocorkan apakah akun ada;
+tidak ada padding waktu karena kedua jalur kini sama-sama satu insert + satu kirim email.
+`ResetPassword.php` tinggal stub yang mengarahkan tautan lama ke formulir kode.
+Migrasi: `014_password_otp.sql`.
+
+## Selasa-Desember-8
+Sebelum checkout, pelanggan memilih **Makan di tempat** atau **Bawa pulang**:
+- Makan di tempat -> langsung ke `Kursi.php` (kecuali sudah memegang meja), karena pesanan butuh nomor meja.
+- Bawa pulang -> langsung ke formulir konfirmasi tanpa meja sama sekali.
+Pilihan itu tersimpan selama sesi dan tampil sebagai teks tetap pada **Jenis Pesanan** — bukan dropdown,
+sehingga tidak bisa berubah menjadi tipe yang bertentangan dengan meja yang menempel pada pesanan.
+Server juga ikut menjaga: `api/orders.php` mewajibkan reservasi aktif untuk Dine-in, dan menyimpan
+`meja = NULL` untuk Takeaway meski pelanggan kebetulan punya meja.
+
+## Rabu-Desember-3
+Tiga penyesuaian alur:
+- Setelah reservasi meja berhasil, halaman langsung kembali ke menu (banner meja di menu menjadi konfirmasinya).
+- Tanggal lahir di profil tidak boleh melewati hari ini, dan harus tanggal yang benar-benar ada di kalender
+  (`2026-02-31` sebelumnya lolos regex lalu ditolak database sebagai error 500).
+- Rentang laporan penjualan: tanggal akhir tidak boleh lebih awal dari tanggal awal — pemilih tanggal
+  saling membatasi, kedua panel menolak query, dan endpoint membalas 400 dengan pesan yang jelas.
+
+Form login sekarang menerima **email atau username**, sama seperti formulir lupa password. Sebelumnya
+pemulihan menerima alamat email tetapi login hanya menerima username, sehingga pengguna yang baru
+memulihkan akun dengan emailnya langsung ditolak saat masuk — persis kasus yang terjadi.

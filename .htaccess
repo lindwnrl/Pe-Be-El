@@ -1,0 +1,43 @@
+# Apache configuration for hosting outside Vercel.
+#
+# On Vercel this file does nothing — `.vercelignore` decides what is uploaded and
+# `api/index.php` decides what may be dispatched. On a plain Apache/PHP host
+# there is no such gatekeeper: without this file, `sql/`, `pbl/`, `includes/` and
+# every document in the repository are served to anyone who asks for them.
+#
+# Ignored by `php -S` and by nginx (see DEPLOY.md for the nginx equivalent).
+
+# --- Never serve these directories -------------------------------------------
+# sql/     schema and migrations — reveals table and column names
+# pbl/     an older, weaker copy of the same application
+# includes/ PHP includes — they must only ever be reached through a page
+# tools/   one-off scripts
+RedirectMatch 404 ^/(sql|pbl|includes|tools)(/|$)
+
+# --- Never serve these file types --------------------------------------------
+<FilesMatch "\.(md|pdf|docx|zip|sql|log|ini|yml|yaml|json|lock|bak|dist|example)$">
+    Require all denied
+</FilesMatch>
+
+# --- Never serve dotfiles (.git, .env, .env.example, .vercelignore, ...) ----
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+# --- Hardening ----------------------------------------------------------------
+Options -Indexes
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# The reset token travels in the query string; keep it out of the Referer header
+# on that one page even if a proxy strips the <meta> tag.
+<IfModule mod_headers.c>
+    <Files "ResetPassword.php">
+        Header always set Referrer-Policy "no-referrer"
+        Header always set Cache-Control "no-store"
+    </Files>
+</IfModule>

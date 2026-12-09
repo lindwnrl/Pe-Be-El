@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Peta Belajar — Membangun Sistem POS dari Nol</title>
+<style>
+    @page { size: A4; margin: 18mm 16mm 20mm 16mm; }
+
+    :root {
+        --navy: #20265B;
+        --indigo: #5B63E8;
+        --orange: #F28C28;
+        --ink: #20243A;
+        --muted: #6B7280;
+        --line: #D8DCE6;
+        --surface: #F7F8FC;
+        --ok: #1E9B70;
+        --danger: #D94B4B;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+        margin: 0;
+        font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+        font-size: 10pt;
+        line-height: 1.55;
+        color: var(--ink);
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    /* ---------- Cover ---------- */
+    .cover {
+        height: 245mm;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        border-left: 6pt solid var(--navy);
+        padding-left: 14mm;
+    }
+
+    .cover__eyebrow {
+        font-size: 9pt;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--indigo);
+        font-weight: 700;
+        margin: 0 0 6mm 0;
+    }
+
+    .cover h1 {
+        font-size: 29pt;
+        line-height: 1.15;
+        margin: 0 0 5mm 0;
+        color: var(--navy);
+        font-weight: 700;
+        letter-spacing: -0.01em;
+    }
+
+    .cover h1 span { color: var(--orange); }
+
+    .cover__sub {
+        font-size: 12pt;
+        color: var(--muted);
+        margin: 0 0 12mm 0;
+        max-width: 122mm;
+    }
+
+    .cover__meta {
+        border-top: 1pt solid var(--line);
+        padding-top: 5mm;
+        font-size: 9.5pt;
+        color: var(--muted);
+        max-width: 122mm;
+    }
+
+    .cover__meta div { display: flex; margin-bottom: 1.2mm; }
+    .cover__meta dt { width: 38mm; font-weight: 600; color: var(--ink); }
+    .cover__meta dd { margin: 0; }
+
+    .cover__stats { display: flex; gap: 4mm; margin-top: 10mm; }
+
+    .cover__stat {
+        border: 1pt solid var(--line);
+        border-radius: 2mm;
+        padding: 3mm 4mm;
+        min-width: 27mm;
+    }
+
+    .cover__stat strong {
+        display: block;
+        font-size: 17pt;
+        color: var(--navy);
+        line-height: 1.1;
+    }
+
+    .cover__stat span {
+        font-size: 7.5pt;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+    }
+
+    /* ---------- Headings ---------- */
+    h2 {
+        font-size: 15pt;
+        color: var(--navy);
+        margin: 9mm 0 3mm 0;
+        padding-bottom: 1.5mm;
+        border-bottom: 1.5pt solid var(--navy);
+        page-break-after: avoid;
+    }
+
+    h2:first-of-type { margin-top: 0; }
+
+    h3 {
+        font-size: 11pt;
+        color: var(--ink);
+        margin: 5mm 0 1.5mm 0;
+        page-break-after: avoid;
+    }
+
+    h4 {
+        font-size: 9pt;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+        margin: 4mm 0 1.5mm 0;
+        page-break-after: avoid;
+    }
+
+    p { margin: 0 0 2.5mm 0; text-align: justify; }
+    ul, ol { margin: 0 0 3mm 0; padding-left: 5mm; }
+    li { margin-bottom: 1.1mm; }
+
+    code {
+        font-family: Consolas, "Courier New", monospace;
+        font-size: 8.8pt;
+        background: var(--surface);
+        border: 0.5pt solid var(--line);
+        border-radius: 1mm;
+        padding: 0.3mm 1.2mm;
+        color: var(--navy);
+    }
+
+    pre {
+        font-family: Consolas, "Courier New", monospace;
+        font-size: 8.3pt;
+        line-height: 1.45;
+        background: var(--surface);
+        border: 0.5pt solid var(--line);
+        border-left: 2.5pt solid var(--indigo);
+        border-radius: 0 1.5mm 1.5mm 0;
+        padding: 3mm 4mm;
+        margin: 0 0 3mm 0;
+        white-space: pre-wrap;
+        page-break-inside: avoid;
+        color: #1a1d2e;
+    }
+
+    pre code { background: none; border: none; padding: 0; color: inherit; font-size: inherit; }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 8.7pt;
+        margin: 0 0 4mm 0;
+        page-break-inside: avoid;
+    }
+
+    thead th {
+        background: var(--navy);
+        color: #fff;
+        text-align: left;
+        font-weight: 600;
+        padding: 2mm 2.5mm;
+        font-size: 8.1pt;
+    }
+
+    tbody td {
+        padding: 1.6mm 2.5mm;
+        border-bottom: 0.5pt solid var(--line);
+        vertical-align: top;
+    }
+
+    tbody tr:nth-child(even) { background: var(--surface); }
+    tbody tr:last-child td { border-bottom: 1pt solid var(--line); }
+
+    td.mono, th.mono { font-family: Consolas, monospace; font-size: 8.1pt; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+    /* ---------- Callouts ---------- */
+    .note {
+        border-left: 2.5pt solid var(--orange);
+        background: #FFF8F0;
+        padding: 3mm 4mm;
+        margin: 0 0 4mm 0;
+        font-size: 9pt;
+        page-break-inside: avoid;
+    }
+
+    .note strong { color: #8A4B00; }
+
+    .key {
+        border: 1pt solid var(--line);
+        border-left: 2.5pt solid var(--ok);
+        border-radius: 0 1.5mm 1.5mm 0;
+        padding: 3mm 4mm;
+        margin: 0 0 4mm 0;
+        background: #F5FBF8;
+        page-break-inside: avoid;
+    }
+
+    .key h4 { margin-top: 0; color: var(--ok); }
+
+    .warn {
+        border: 1pt solid #F3D2D2;
+        border-left: 2.5pt solid var(--danger);
+        border-radius: 0 1.5mm 1.5mm 0;
+        padding: 3mm 4mm;
+        margin: 0 0 4mm 0;
+        background: #FEF6F6;
+        page-break-inside: avoid;
+    }
+
+    .warn h4 { margin-top: 0; color: var(--danger); }
+
+    .svg-wrap { text-align: center; margin: 2mm 0 5mm 0; page-break-inside: avoid; }
+    .caption { font-size: 8pt; color: var(--muted); text-align: center; margin-top: 1mm; }
+
+    .page-break { page-break-before: always; }
+    .avoid { page-break-inside: avoid; }
+
+    .toc { font-size: 9.5pt; }
+    .toc li { margin-bottom: 1.2mm; }
+    .toc span { color: var(--muted); }
+
+    hr { border: none; border-top: 0.5pt solid var(--line); margin: 5mm 0; }
+
+    .week {
+        display: flex;
+        gap: 3mm;
+        padding: 2mm 0;
+        border-bottom: 0.5pt solid var(--line);
+        page-break-inside: avoid;
+    }
+    .week__n {
+        flex: 0 0 16mm;
+        font-weight: 700;
+        color: var(--indigo);
+        font-size: 9pt;
+    }
+    .week__body { flex: 1; font-size: 9pt; }
+    .week__body strong { color: var(--navy); }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════ COVER ══════════════════════ -->
+<div class="cover">
+    <p class="cover__eyebrow">Peta Belajar · Dari Nol</p>
+    <h1>Membangun Sistem POS<br><span>dari Halaman Kosong</span></h1>
+    <p class="cover__sub">
+        Urutan materi yang benar-benar dipakai untuk membuat sistem pemesanan,
+        stok, dan pelaporan — PHP, SQL, API, JavaScript, dan keamanannya.
+    </p>
+
+    <dl class="cover__meta">
+        <div><dt>Acuan</dt><dd>Sistem Nina Rasa (NIMIE)</dd></div>
+        <div><dt>Skala</dt><dd>46 berkas PHP · 6.777 baris · 18 endpoint · 10 tabel</dd></div>
+        <div><dt>Tanpa</dt><dd>Framework, Composer, build step</dd></div>
+        <div><dt>Perkiraan</dt><dd>12 minggu, 8–12 jam per minggu</dd></div>
+    </dl>
+
+    <div class="cover__stats">
+        <div class="cover__stat"><strong>10</strong><span>Tahap</span></div>
+        <div class="cover__stat"><strong>12</strong><span>Minggu</span></div>
+        <div class="cover__stat"><strong>8</strong><span>Milestone</span></div>
+        <div class="cover__stat"><strong>0</strong><span>Framework</span></div>
+    </div>
+</div>
+
+<!-- ══════════════════════ DAFTAR ISI ══════════════════════ -->
+<h2 class="page-break">Daftar Isi</h2>
+<ol class="toc">
+    <li>Gambaran proyek <span>— apa yang dibangun dan apa yang tidak dipakai</span></li>
+    <li>Fondasi sebelum menulis PHP <span>— HTTP, HTML, dan cara kerja request</span></li>
+    <li>PHP dari dasar sampai menengah</li>
+    <li>SQL dan PostgreSQL</li>
+    <li>Menyatukan PHP dengan database <span>— PDO</span></li>
+    <li>CRUD yang benar <span>— bukan sekadar INSERT dan SELECT</span></li>
+    <li>Merancang API</li>
+    <li>Autentikasi, sesi, dan pemulihan password</li>
+    <li>JavaScript sisi klien</li>
+    <li>Keamanan <span>— apa yang benar-benar menyerang aplikasi seperti ini</span></li>
+    <li>Operasional dan deployment</li>
+    <li>Rencana 12 minggu</li>
+    <li>Urutan membangun ulang proyek ini <span>— 8 milestone</span></li>
+    <li>Kesalahan yang paling mahal</li>
+    <li>Referensi</li>
+</ol>
+
+<div class="note">
+    <strong>Cara membaca dokumen ini.</strong> Setiap bab punya tiga bagian:
+    <em>yang dipelajari</em>, <em>kenapa proyek ini membutuhkannya</em>, dan
+    <em>di mana buktinya di repo</em>. Bagian terakhir bukan hiasan — membaca kode
+    yang sudah jadi jauh lebih cepat daripada menebak, dan setiap rujukan menunjuk
+    berkas nyata yang bisa dibuka.
+</div>
+
+<!-- ══════════════════════ 1 ══════════════════════ -->
+<h2 class="page-break">1. Gambaran proyek</h2>
+
+<p>
+    Yang dibangun adalah sistem point-of-sale untuk satu kedai: pelanggan melihat
+    katalog, memesan, memesan meja, menerima struk PDF; staf mengatur stok dan
+    melepas meja; pemilik mengelola menu, akun staf, dan melihat laporan penjualan.
+</p>
+
+<table>
+    <thead>
+        <tr><th style="width:34%">Bagian</th><th style="width:20%">Teknologi</th><th>Ukuran nyata</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Halaman server</td><td>PHP 8.1, tanpa framework</td><td>46 berkas, 6.777 baris</td></tr>
+        <tr><td>Endpoint API</td><td>PHP + JSON</td><td>18 endpoint</td></tr>
+        <tr><td>Basis data</td><td>PostgreSQL 18</td><td>10 tabel, 14 migrasi</td></tr>
+        <tr><td>Antarmuka</td><td>JavaScript biasa + CSS tulis sendiri</td><td>2.678 + 3.580 baris</td></tr>
+        <tr><td>Struk</td><td>PDF ditulis manual</td><td>1 kelas, tanpa pustaka</td></tr>
+        <tr><td>Email</td><td>SMTP (Gmail)</td><td>1 berkas pengirim</td></tr>
+    </tbody>
+</table>
+
+<div class="key">
+    <h4>Yang sengaja tidak dipakai</h4>
+    <p style="margin-bottom:0">
+        Tidak ada Laravel, tidak ada Composer, tidak ada Node, tidak ada build step,
+        tidak ada ORM. Semua ditulis tangan. Konsekuensinya: Anda melihat setiap
+        lapisan, dan tidak ada yang "ajaib". Itulah alasan proyek ini berguna sebagai
+        bahan belajar — tetapi juga alasan Anda <em>tidak</em> boleh meniru ini untuk
+        proyek tim yang besar.
+    </p>
+</div>
+
+<div class="note">
+    <strong>Urutan belajar yang salah, dan sering terjadi.</strong> Banyak orang mulai
+    dari framework, menyalin tutorial CRUD, lalu macet ketika harus menjelaskan
+    <em>kenapa</em> query-nya lambat atau <em>kenapa</em> transaksinya gagal. Urutan yang
+    benar adalah: HTTP → PHP → SQL → menyatukan keduanya → API → keamanan → baru
+    framework. Framework mempercepat pekerjaan yang sudah Anda pahami, bukan
+    menggantikan pemahaman itu.
+</div>
+
+<!-- ══════════════════════ 2 ══════════════════════ -->
+<h2 class="page-break">2. Fondasi sebelum menulis PHP</h2>
+
+<p>
+    Ini bagian yang paling sering dilewati, dan paling mahal ketika dilewati. Tanpa
+    bagian ini, bug PHP terasa seperti keajaiban yang tidak bisa dilacak.
+</p>
+
+<h3>2.1 Cara kerja satu request</h3>
+
+<div class="svg-wrap">
+<svg viewBox="0 0 820 170" width="100%" style="max-width:760px" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M0 0 L10 5 L0 10 z" fill="#5B63E8"/>
+        </marker>
+        <style>
+            .n  { fill:#fff; stroke:#20265B; stroke-width:1.2; }
+            .nt { fill:#20265B; font-family:"Segoe UI",Arial,sans-serif; font-size:11px; font-weight:700; }
+            .ns { fill:#6B7280; font-family:Consolas,monospace; font-size:8px; }
+            .a  { stroke:#5B63E8; stroke-width:1.4; fill:none; }
+            .l  { fill:#5B63E8; font-family:"Segoe UI",Arial,sans-serif; font-size:8px; }
+        </style>
+    </defs>
+
+    <rect class="n" x="8" y="50" width="150" height="62" rx="3"/>
+    <text class="nt" x="20" y="74">Browser</text>
+    <text class="ns" x="20" y="90">klik / fetch()</text>
+    <text class="ns" x="20" y="103">mengirim HTTP</text>
+
+    <rect class="n" x="212" y="50" width="150" height="62" rx="3"/>
+    <text class="nt" x="224" y="74">Web server</text>
+    <text class="ns" x="224" y="90">Apache / nginx</text>
+    <text class="ns" x="224" y="103">php -S saat lokal</text>
+
+    <rect class="n" x="416" y="50" width="150" height="62" rx="3"/>
+    <text class="nt" x="428" y="74">PHP</text>
+    <text class="ns" x="428" y="90">baca request</text>
+    <text class="ns" x="428" y="103">susun respons</text>
+
+    <rect class="n" x="620" y="50" width="180" height="62" rx="3" style="stroke-width:1.6"/>
+    <text class="nt" x="632" y="74">PostgreSQL</text>
+    <text class="ns" x="632" y="90">data tersimpan</text>
+
+    <path class="a" d="M158 81 L212 81" marker-end="url(#ar)"/>
+    <text class="l" x="166" y="75">request</text>
+    <path class="a" d="M362 81 L416 81" marker-end="url(#ar)"/>
+    <text class="l" x="370" y="75">serahkan</text>
+    <path class="a" d="M566 81 L620 81" marker-end="url(#ar)"/>
+    <text class="l" x="574" y="75">SQL</text>
+    <path class="a" d="M620 98 L566 98" marker-end="url(#ar)"/>
+    <path class="a" d="M416 98 L362 98" marker-end="url(#ar)"/>
+    <path class="a" d="M212 98 L158 98" marker-end="url(#ar)"/>
+    <text class="l" x="470" y="138" style="fill:#8A8FA8">respons kembali: HTML / JSON</text>
+</svg>
+<p class="caption">Gambar 1. Setiap fitur di proyek ini adalah satu putaran diagram di atas.</p>
+</div>
+
+<h4>Yang harus dipahami</h4>
+<ul>
+    <li><strong>HTTP adalah teks.</strong> Method (<code>GET</code>, <code>POST</code>), path, header, body, status code (<code>200</code>, <code>401</code>, <code>404</code>, <code>409</code>, <code>500</code>). Baca satu request mentah dengan <code>curl -v</code>.</li>
+    <li><strong>Client vs server.</strong> PHP berjalan di server; JavaScript berjalan di browser. Variabel di satu sisi tidak ada di sisi lain — komunikasi hanya lewat HTTP.</li>
+    <li><strong>Stateless.</strong> Setiap request adalah percakapan baru. "Ingat saya sudah login" bukan sifat bawaan HTTP; itu kerja session/cookie.</li>
+    <li><strong>Cookie.</strong> Data kecil yang dikirim browser otomatis di setiap request ke domain yang sama. Itu sebabnya login bisa bertahan.</li>
+    <li><strong>Port.</strong> <code>localhost:8000</code> berarti server lokal di port 8000.</li>
+</ul>
+
+<h3>2.2 HTML dan CSS secukupnya</h3>
+<p>
+    Tidak perlu mahir desain. Yang perlu: struktur dokumen, <code>form</code> dan
+    input, selektor CSS, flexbox/grid dasar, dan devtools browser (tab Elements,
+    Network, Console). Di proyek ini CSS-nya 3.580 baris ditulis tangan — tapi
+    Anda cukup mampu membaca dan mengubahnya.
+</p>
+
+<h4>Bukti di repo</h4>
+<p>
+    <code>Login.php</code> (form + layout), <code>assets/css/style.css</code>
+    (variabel warna, grid, komponen), <code>Dashboard.php</code> (halaman publik).
+</p>
+
+<!-- ══════════════════════ 3 ══════════════════════ -->
+<h2 class="page-break">3. PHP dari dasar sampai menengah</h2>
+
+<h3>3.1 Dasar yang tidak boleh dilewati</h3>
+<table>
+    <thead><tr><th style="width:32%">Materi</th><th>Yang harus bisa Anda lakukan</th></tr></thead>
+    <tbody>
+        <tr><td>Sintaks &amp; tipe</td><td>Variabel, <code>string</code>, <code>int</code>, <code>float</code>, <code>bool</code>, <code>null</code>, casting, perbandingan <code>==</code> vs <code>===</code></td></tr>
+        <tr><td>Array</td><td>Array biasa dan asosiatif, <code>foreach</code>, <code>array_map</code>, <code>array_filter</code>, <code>array_column</code>, <code>array_sum</code></td></tr>
+        <tr><td>Fungsi</td><td>Parameter default, type hint, return type, <code>declare(strict_types=1)</code>, arrow function <code>fn()</code></td></tr>
+        <tr><td>Include</td><td><code>require</code> vs <code>require_once</code>, kenapa urutan include penting</td></tr>
+        <tr><td>Superglobal</td><td><code>$_GET</code>, <code>$_POST</code>, <code>$_SESSION</code>, <code>$_SERVER</code></td></tr>
+        <tr><td>String</td><td>Interpolasi, <code>sprintf</code>, <code>str_pad</code>, <code>mb_strlen</code> (UTF-8!), <code>trim</code></td></tr>
+        <tr><td>Error</td><td><code>try/catch</code>, <code>Throwable</code>, <code>error_log</code>, kenapa menelan error itu berbahaya</td></tr>
+    </tbody>
+</table>
+
+<h3>3.2 Menengah — yang membedakan kode rapi dan kode berbahaya</h3>
+<ul>
+    <li><strong><code>filter_var</code></strong> untuk validasi angka, email, IP. Dipakai 22 kali di proyek ini. Jangan pernah percaya input mentah.</li>
+    <li><strong><code>htmlspecialchars</code></strong> setiap kali mencetak data pengguna ke HTML. Ini pertahanan XSS, bukan formalitas.</li>
+    <li><strong><code>json_encode</code> / <code>json_decode</code></strong> — format pertukaran data dengan browser.</li>
+    <li><strong><code>random_bytes</code></strong> untuk token. <strong>Jangan</strong> pakai <code>rand()</code> atau <code>uniqid()</code> untuk apa pun yang bersifat rahasia.</li>
+    <li><strong><code>header()</code></strong> — redirect, content-type, status code. Ingat: header harus dikirim sebelum output apa pun.</li>
+    <li><strong>Session</strong> — <code>session_start</code>, <code>session_regenerate_id</code>, cookie flags (<code>HttpOnly</code>, <code>SameSite</code>, <code>Secure</code>).</li>
+    <li><strong>OOP secukupnya</strong> — class, constructor, <code>implements</code>. Di proyek ini hanya dua kelas: <code>PdoSessionHandler</code> dan <code>ReceiptPdf</code>. Anda tidak perlu OOP berat untuk ini.</li>
+</ul>
+
+<div class="key">
+    <h4>Kenapa proyek ini membutuhkannya</h4>
+    <p style="margin-bottom:0">
+        Seluruh backend adalah PHP tanpa framework. Setiap validasi, setiap hash,
+        setiap header, dan setiap penanganan error ditulis tangan — jadi tidak ada
+        tempat untuk "kurang paham sedikit".
+    </p>
+</div>
+
+<h4>Bukti di repo</h4>
+<p>
+    <code>api/db.php</code> (validasi + pembungkus JSON + koneksi),
+    <code>api/orders.php</code> (validasi bertingkat + transaksi),
+    <code>includes/PdoSessionHandler.php</code> (satu-satunya OOP serius),
+    <code>includes/env.php</code> (parsing file konfigurasi).
+</p>
+
+<!-- ══════════════════════ 4 ══════════════════════ -->
+<h2 class="page-break">4. SQL dan PostgreSQL</h2>
+
+<p>
+    Ini bagian yang paling menentukan kualitas proyek. Aplikasi boleh jelek
+    tampilannya; database yang salah akan menghasilkan data yang tidak bisa
+    dipercaya, dan itu tidak bisa ditambal di lapisan atas.
+</p>
+
+<h3>4.1 SQL dasar</h3>
+<table>
+    <thead><tr><th style="width:26%">Materi</th><th>Contoh nyata di proyek</th></tr></thead>
+    <tbody>
+        <tr><td><code>SELECT</code> + filter</td><td><code>WHERE aktif = TRUE ORDER BY menu_id</code></td></tr>
+        <tr><td><code>JOIN</code></td><td><code>LEFT JOIN kategori_menu</code> — menu tanpa kategori tetap muncul</td></tr>
+        <tr><td><code>GROUP BY</code> + agregat</td><td><code>SUM(d.jumlah)</code>, <code>COUNT(*)</code> untuk laporan</td></tr>
+        <tr><td><code>INSERT</code> / <code>UPDATE</code> / <code>DELETE</code></td><td>CRUD menu, stok, pesanan</td></tr>
+        <tr><td><code>RETURNING</code></td><td>Mengambil <code>pesanan_id</code> yang baru dibuat, satu perjalanan</td></tr>
+        <tr><td><code>ON CONFLICT</code></td><td>Seeding idempoten, upsert sesi</td></tr>
+        <tr><td>Subquery &amp; <code>CASE</code></td><td>Kolom turunan, filter bersyarat</td></tr>
+    </tbody>
+</table>
+
+<h3>4.2 Desain skema — inti keahliannya</h3>
+<ul>
+    <li><strong>Primary key</strong> — <code>SERIAL</code> vs UUID, kapan memakai yang mana.</li>
+    <li><strong>Foreign key</strong> — integritas referensial, <code>ON DELETE</code> (<code>CASCADE</code> vs <code>NO ACTION</code>).</li>
+    <li><strong>Normalisasi</strong> — kenapa <code>pesanan</code> dan <code>detail_pesanan</code> dipisah; apa yang terjadi kalau digabung.</li>
+    <li><strong>Tipe data yang benar</strong> — uang <code>NUMERIC</code> bukan <code>FLOAT</code>; waktu <code>TIMESTAMPTZ</code> bukan <code>TIMESTAMP</code>; <code>INET</code> untuk IP. Ini bukan detail kosmetik.</li>
+    <li><strong><code>CHECK</code> constraint</strong> — <code>stok &gt;= 0</code>, <code>subtotal = harga * jumlah</code>.</li>
+    <li><strong><code>UNIQUE</code> dan partial index</strong> — satu email satu akun; satu meja hanya boleh punya satu reservasi <em>aktif</em>.</li>
+    <li><strong>Generated column</strong> — nilai turunan dihitung database supaya tidak bisa menyimpang.</li>
+    <li><strong>Index</strong> — kapan perlu, kapan justru memperlambat penulisan.</li>
+</ul>
+
+<h3>4.3 Transaksi dan konkurensi</h3>
+<p>
+    Inilah yang membedakan aplikasi mainan dan aplikasi yang bisa dipakai dua orang
+    sekaligus.
+</p>
+<pre><code>BEGIN;
+  SELECT stok FROM menu WHERE menu_id = 1 FOR UPDATE;  -- kunci baris
+  UPDATE menu SET stok = stok - 2 WHERE menu_id = 1;
+  INSERT INTO pesanan (...) VALUES (...);
+  INSERT INTO detail_pesanan (...) VALUES (...);
+COMMIT;   -- semua atau tidak sama sekali</code></pre>
+<ul>
+    <li><strong>Atomicity</strong> — kegagalan di tengah tidak boleh meninggalkan stok berkurang tanpa pesanan.</li>
+    <li><strong>Row locking</strong> (<code>FOR UPDATE</code>) — dua pelanggan membeli porsi terakhir pada saat yang sama.</li>
+    <li><strong>Isolation</strong> — kenapa <code>READ COMMITTED</code> (default) cukup di sini.</li>
+</ul>
+
+<div class="key">
+    <h4>Kenapa proyek ini membutuhkannya</h4>
+    <p style="margin-bottom:0">
+        Stok yang berkurang dua kali, atau pesanan tanpa baris detail, adalah bug yang
+        tidak bisa diperbaiki dari PHP. Database harus menolaknya sendiri, bahkan bila
+        seseorang menulis lewat <code>psql</code>.
+    </p>
+</div>
+
+<h4>Bukti di repo</h4>
+<p>
+    <code>sql/deploy.sql</code> (skema lengkap),
+    <code>sql/migrations/</code> (14 langkah evolusi),
+    <code>api/orders.php</code> (transaksi + <code>FOR UPDATE</code>),
+    <code>api/admin/menu-stock.php</code> (update atomik).
+</p>
+
+<div class="note">
+    <strong>Latihan yang membuktikan Anda paham bab ini.</strong> Buat database baru
+    berisi dua tabel: <code>produk</code> (nama, harga, stok) dan <code>penjualan</code>
+    (produk_id, jumlah, waktu). Lalu:
+    <ol style="margin:1.5mm 0 0 0">
+        <li>Tambahkan <code>CHECK (stok &gt;= 0)</code> dan buktikan penulisan negatif ditolak.</li>
+        <li>Turunkan stok dalam satu transaksi bersama insert penjualan; batalkan transaksi di tengah dan pastikan stok tidak berubah.</li>
+        <li>Jalankan dua transaksi bersamaan yang masing-masing membeli stok terakhir, dan pastikan hanya satu yang berhasil.</li>
+        <li>Buat laporan harian dengan <code>GROUP BY</code> dan isi hari kosong dengan nol.</li>
+    </ol>
+</div>
+
+<!-- ══════════════════════ 5 ══════════════════════ -->
+<h2 class="page-break">5. Menyatukan PHP dengan database</h2>
+
+<h3>5.1 PDO</h3>
+<p>
+    Satu cara menghubungkan PHP ke database, dan satu aturan yang tidak boleh
+    dilanggar: <strong>jangan pernah menyusun SQL dengan menyambung string</strong>.
+</p>
+
+<pre><code>// SALAH — celah injeksi SQL
+$sql = "SELECT * FROM akun WHERE username = '" . $_POST['u'] . "'";
+
+// BENAR — prepared statement
+$stmt = $pdo->prepare('SELECT * FROM akun WHERE username = :u');
+$stmt->execute([':u' => $_POST['u']]);</code></pre>
+
+<p>Pengaturan koneksi yang dipakai proyek ini:</p>
+<pre><code>$pdo = new PDO($dsn, $user, $pass, [
+    PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,  // gagal = lempar error
+    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,        // hasil = array asosiatif
+    PDO::ATTR_EMULATE_PREPARES   => false,                   // escape di server
+]);</code></pre>
+
+<h3>5.2 Hal yang harus dibiasakan</h3>
+<ul>
+    <li><strong>Singleton koneksi</strong> — satu koneksi per request, dibuka malas (<em>lazy</em>).</li>
+    <li><strong>Kredensial dari environment</strong>, bukan dari kode. Lihat <code>.env</code> dan <code>includes/env.php</code>.</li>
+    <li><strong>SQLSTATE</strong> — kode error PostgreSQL yang bisa diterjemahkan jadi pesan berguna: <code>23505</code> duplikat, <code>23503</code> foreign key, <code>23514</code> check.</li>
+    <li><strong>Transaksi</strong> — <code>beginTransaction</code>, <code>commit</code>, <code>rollBack</code> di blok <code>catch</code>.</li>
+</ul>
+
+<div class="warn">
+    <h4>Kesalahan pemula yang paling sering</h4>
+    <ul style="margin-bottom:0">
+        <li>Menyambung string ke SQL "karena cepat".</li>
+        <li>Membuka koneksi baru di setiap fungsi.</li>
+        <li>Menelan exception lalu menampilkan "berhasil" — persis bug yang membuat tabel yang hilang tidak ketahuan selama berjam-jam.</li>
+        <li>Menjalankan beberapa <code>UPDATE</code> terkait tanpa transaksi.</li>
+    </ul>
+</div>
+
+<!-- ══════════════════════ 6 ══════════════════════ -->
+<h2 class="page-break">6. CRUD yang benar</h2>
+
+<p>
+    CRUD bukan empat query. Yang membedakan CRUD amatir dan CRUD yang bisa dipakai
+    adalah lapisan di sekelilingnya.
+</p>
+
+<table>
+    <thead><tr><th style="width:18%">Operasi</th><th>Yang harus ada, bukan hanya query-nya</th></tr></thead>
+    <tbody>
+        <tr>
+            <td><strong>Create</strong></td>
+            <td>Validasi tiap field, cek duplikat, transaksi bila menyentuh beberapa tabel, kembalikan id yang dibuat</td>
+        </tr>
+        <tr>
+            <td><strong>Read</strong></td>
+            <td>Filter dan urut yang jelas, batasi kolom, tangani hasil kosong sebagai keadaan normal</td>
+        </tr>
+        <tr>
+            <td><strong>Update</strong></td>
+            <td>Pastikan barisnya ada (<code>rowCount()</code>), jangan menimpa kolom yang tidak dikirim, cegah <em>lost update</em></td>
+        </tr>
+        <tr>
+            <td><strong>Delete</strong></td>
+            <td>Bedakan hapus fisik dan non-aktifkan; tangani penolakan foreign key</td>
+        </tr>
+    </tbody>
+</table>
+
+<h3>Contoh pola yang dipakai proyek ini</h3>
+<pre><code>// hapus menu: kalau punya riwayat pesanan, nonaktifkan alih-alih hapus
+try {
+    $stmt = $pdo->prepare('DELETE FROM menu WHERE menu_id = :id');
+    $stmt->execute([':id' => $menuId]);
+    if ($stmt->rowCount() === 0) {
+        json_response(['ok' => false, 'error' => 'Menu tidak ditemukan.'], 404);
+    }
+} catch (PDOException $e) {
+    if ($e->getCode() !== '23503') { throw $e; }   // bukan pelanggaran FK? teruskan
+    $pdo->prepare('UPDATE menu SET aktif = FALSE WHERE menu_id = :id')
+        ->execute([':id' => $menuId]);               // arsipkan
+}</code></pre>
+
+<div class="note">
+    <strong>Soft delete.</strong> Data yang punya riwayat (menu yang pernah dipesan,
+    akun yang pernah bertransaksi) tidak boleh dihapus fisik — struk lama akan
+    menunjuk ke baris yang tidak ada. Tambahkan kolom <code>aktif</code> dan
+    sembunyikan dari katalog.
+</div>
+
+<h4>Bukti di repo</h4>
+<p><code>api/owner/menu.php</code> (CRUD lengkap + arsip), <code>api/owner/accounts.php</code> (buat/hapus akun staf).</p>
+
+<!-- ══════════════════════ 7 ══════════════════════ -->
+<h2 class="page-break">7. Merancang API</h2>
+
+<h3>7.1 Aturan dasar</h3>
+<ul>
+    <li><strong>Satu bentuk respons.</strong> Sukses <code>{"ok":true,...}</code>, gagal <code>{"ok":false,"error":"..."}</code>. Browser jadi tidak perlu menebak.</li>
+    <li><strong>Status code yang benar.</strong> <code>200</code> sukses, <code>400</code> input salah, <code>401</code> belum login, <code>403</code> tidak berhak, <code>404</code> tidak ada, <code>409</code> konflik, <code>415</code> format salah, <code>500</code>/<code>503</code> kesalahan server.</li>
+    <li><strong>Method sesuai maksud.</strong> <code>GET</code> tidak mengubah apa pun; <code>POST</code> untuk aksi.</li>
+    <li><strong>Validasi di server, selalu.</strong> Validasi di browser hanya kenyamanan.</li>
+    <li><strong>Jangan bocorkan detail internal</strong> ke pengguna; catat di <code>error_log</code>.</li>
+</ul>
+
+<h3>7.2 Penjaga akses</h3>
+<pre><code>require_admin();      // endpoint JSON: 401 bila anonim, 403 bila bukan admin
+require_owner();      // hanya pemilik
+require_staff();      // admin atau owner
+require_json_request();  // tolak body yang bukan application/json</code></pre>
+
+<p>
+    Peran dibaca <strong>hanya dari session server</strong>, tidak pernah dari
+    parameter request. Ini satu baris yang membedakan aplikasi aman dan aplikasi
+    yang bisa dibobol dengan mengubah satu field di devtools.
+</p>
+
+<h4>Bukti di repo</h4>
+<p><code>includes/auth.php</code> (semua penjaga), <code>api/db.php</code> (<code>json_response</code>, <code>require_json_request</code>), <code>api/</code> (18 endpoint).</p>
+
+<!-- ══════════════════════ 8 ══════════════════════ -->
+<h2 class="page-break">8. Autentikasi, sesi, dan pemulihan password</h2>
+
+<p>Bab ini yang paling banyak salah dikerjakan di proyek mahasiswa.</p>
+
+<h3>8.1 Login yang benar</h3>
+<ol>
+    <li>Cari akun berdasarkan identifier (username <em>atau</em> email).</li>
+    <li>Bandingkan password dengan hash memakai fungsi perbandingan khusus — bukan <code>==</code>.</li>
+    <li>Kalau cocok: <code>session_regenerate_id(true)</code> — mencegah <em>session fixation</em>.</li>
+    <li>Simpan identitas di <code>$_SESSION</code>, bukan di cookie yang bisa dibaca browser.</li>
+    <li>Pesan gagal harus seragam: "username atau password salah" — jangan membocorkan mana yang salah.</li>
+</ol>
+
+<pre><code>// hashing saat daftar
+crypt($password, gen_salt('bf'))          // bcrypt, salt per baris
+
+// verifikasi saat login
+WHERE username = :u AND crypt(:p, password_hash) = password_hash</code></pre>
+
+<h3>8.2 Hal yang harus dipahami tentang password</h3>
+<ul>
+    <li><strong>Jangan pernah menyimpan password</strong>, hanya hash-nya.</li>
+    <li><strong>Bcrypt punya batas 72 byte</strong> — karakter ke-73 dan seterusnya diabaikan diam-diam. Batasi panjang di aplikasi.</li>
+    <li><strong>Cost factor</strong> menentukan lambatnya. Cost 6 ≈ 5 ms, cost 12 ≈ 315 ms. Makin lambat makin sulit dibobol.</li>
+    <li><strong>Kebijakan per peran</strong>: pelanggan 6 karakter, staf 8 — dan aturan itu harus dipakai di <em>semua</em> tempat password bisa diubah, termasuk reset.</li>
+</ul>
+
+<h3>8.3 Pemulihan password</h3>
+<p>
+    Ini fitur yang paling sering dianggap sepele, padahal permukaan serangannya
+    paling lebar. Rancangan yang dipakai proyek ini:
+</p>
+<ol>
+    <li>Pengguna memasukkan email/username.</li>
+    <li>Sistem membuat <strong>kode 6 digit</strong>, menyimpan <em>hash</em>-nya, mengirim kodenya lewat email.</li>
+    <li>Pengguna memasukkan kode + password baru.</li>
+    <li>Kode dianggap hangus: satu kali pakai, berlaku 10 menit, maksimal 5 percobaan.</li>
+    <li>Password berubah → <code>pw_version</code> naik → semua sesi lama otomatis berakhir.</li>
+</ol>
+
+<div class="key">
+    <h4>Enam keputusan yang membuat fitur ini aman</h4>
+    <ol style="margin-bottom:0">
+        <li><strong>Jangan taruh token di URL.</strong> URL masuk log server dan riwayat browser.</li>
+        <li><strong>Jangan kirim tautan sekali pakai.</strong> Pemindai email bisa membukanya lebih dulu.</li>
+        <li><strong>Balasan harus seragam</strong> untuk akun ada maupun tidak — kalau berbeda, penyerang bisa memetakan siapa yang punya akun.</li>
+        <li><strong>Batas laju dikunci pada yang diketik dan IP</strong>, bukan pada akun — supaya pesan "coba lagi nanti" tidak membocorkan keberadaan akun.</li>
+        <li><strong>Kirim email dulu, baru simpan barisnya.</strong> Kalau dibalik, pengiriman gagal akan menghapus kode yang sudah dipegang pengguna.</li>
+        <li><strong>Naikkan versi sesi saat password berubah</strong>, supaya sesi yang dicuri ikut mati.</li>
+    </ol>
+</div>
+
+<h4>Bukti di repo</h4>
+<p>
+    <code>api/login.php</code>, <code>includes/auth.php</code>,
+    <code>includes/password-reset.php</code>, <code>includes/mailer.php</code>,
+    <code>ForgotPassword.php</code>.
+</p>
+
+<!-- ══════════════════════ 9 ══════════════════════ -->
+<h2 class="page-break">9. JavaScript sisi klien</h2>
+
+<p>
+    Proyek ini tidak memakai React atau Vue. Yang dipakai adalah JavaScript biasa,
+    dan itu cukup — asalkan polanya benar.
+</p>
+
+<table>
+    <thead><tr><th style="width:30%">Materi</th><th>Pemakaian nyata</th></tr></thead>
+    <tbody>
+        <tr><td><code>querySelector</code> / <code>querySelectorAll</code></td><td>Mengambil elemen dari halaman</td></tr>
+        <tr><td><code>addEventListener</code></td><td>52 pemakaian — klik, input, submit</td></tr>
+        <tr><td><code>fetch</code></td><td>Memanggil API dan membaca JSON</td></tr>
+        <tr><td><code>async</code> / <code>await</code> atau <code>.then</code></td><td>Menunggu respons tanpa membekukan halaman</td></tr>
+        <tr><td><code>createElement</code> + <code>replaceChildren</code></td><td>Menyusun tabel dan kartu tanpa <code>innerHTML</code></td></tr>
+        <tr><td><code>textContent</code> bukan <code>innerHTML</code></td><td>Mencegah XSS dari data pengguna</td></tr>
+        <tr><td><code>Intl.NumberFormat</code></td><td>Format rupiah yang benar</td></tr>
+        <tr><td><code>classList</code></td><td>Mengubah tampilan tanpa menulis style langsung</td></tr>
+        <tr><td><code>sessionStorage</code></td><td>Menyimpan keranjang per tab</td></tr>
+    </tbody>
+</table>
+
+<h3>9.1 Pola yang wajib dibiasakan</h3>
+<pre><code>fetch('/api/menu-stock.php', { credentials: 'same-origin' })
+  .then(res => res.json())
+  .then(data => {
+      if (!data.ok) { tampilkanError(data.error); return; }
+      render(data.items);
+  })
+  .catch(() => tampilkanError('Gagal memuat.'));</code></pre>
+<ul>
+    <li><strong>Selalu tangani kegagalan.</strong> Jaringan bisa putus, server bisa mati.</li>
+    <li><strong>Jangan percaya data dari server</strong> untuk hal keamanan — harga dan stok tetap dihitung ulang di server.</li>
+    <li><strong>Nonaktifkan tombol saat mengirim</strong>, supaya tidak terkirim dua kali.</li>
+</ul>
+
+<div class="note">
+    <strong>Titik lemah paling umum di proyek seperti ini:</strong> status login disimpan
+    di <code>sessionStorage</code> lalu dianggap benar. Tab baru tidak punya
+    <code>sessionStorage</code>, jadi pengguna yang sudah login terlihat seperti tamu.
+    Server harus jadi satu-satunya sumber kebenaran; JavaScript hanya menampilkan.
+</div>
+
+<!-- ══════════════════════ 10 ══════════════════════ -->
+<h2 class="page-break">10. Keamanan</h2>
+
+<p>Bukan daftar panjang — hanya yang benar-benar menyerang aplikasi seperti ini.</p>
+
+<table>
+    <thead>
+        <tr><th style="width:24%">Serangan</th><th style="width:34%">Cara bertahan</th><th>Kalau diabaikan</th></tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><strong>Injeksi SQL</strong></td>
+            <td>Prepared statement, tanpa pengecualian</td>
+            <td>Seluruh database bisa dibaca atau dihapus lewat satu kolom input</td>
+        </tr>
+        <tr>
+            <td><strong>XSS</strong></td>
+            <td><code>htmlspecialchars</code> di PHP, <code>textContent</code> di JS</td>
+            <td>Skrip penyerang berjalan di browser korban</td>
+        </tr>
+        <tr>
+            <td><strong>CSRF</strong></td>
+            <td>Cookie <code>SameSite=Lax</code>, wajib body JSON, (idealnya token)</td>
+            <td>Situs lain bisa melakukan aksi atas nama pengguna</td>
+        </tr>
+        <tr>
+            <td><strong>Broken access control</strong></td>
+            <td>Peran diperiksa di server pada <em>setiap</em> endpoint</td>
+            <td>Pelanggan bisa membuka panel admin dengan menebak URL</td>
+        </tr>
+        <tr>
+            <td><strong>Session hijacking</strong></td>
+            <td><code>HttpOnly</code>, <code>Secure</code>, regenerasi id saat login</td>
+            <td>Sesi bisa dicuri dan dipakai ulang</td>
+        </tr>
+        <tr>
+            <td><strong>Brute force</strong></td>
+            <td>Pembatas laju per akun dan per IP</td>
+            <td>Password lemah bisa ditebak otomatis</td>
+        </tr>
+        <tr>
+            <td><strong>Kebocoran rahasia</strong></td>
+            <td><code>.env</code> di luar git, file konfigurasi tidak bisa diakses web</td>
+            <td>Kredensial database dan email bocor</td>
+        </tr>
+    </tbody>
+</table>
+
+<div class="warn">
+    <h4>Satu kebiasaan yang mencegah sebagian besar masalah</h4>
+    <p style="margin-bottom:0">
+        Sebelum menulis fitur, tanyakan: <em>"apa yang terjadi kalau orang jahat
+        mengirim request ini sendiri, tanpa membuka halaman saya?"</em> Setiap kali
+        jawabannya "seharusnya tidak bisa", di situlah Anda butuh pemeriksaan di server.
+    </p>
+</div>
+
+<!-- ══════════════════════ 11 ══════════════════════ -->
+<h2 class="page-break">11. Operasional dan deployment</h2>
+
+<table>
+    <thead><tr><th style="width:30%">Materi</th><th>Kenapa penting</th></tr></thead>
+    <tbody>
+        <tr><td><strong>Migrasi skema</strong></td><td>Database berubah setelah berisi data. Setiap perubahan = satu berkas bernomor, aman dijalankan ulang.</td></tr>
+        <tr><td><strong>Environment variable</strong></td><td>Kredensial tidak boleh ada di kode. Satu set untuk lokal, satu untuk server.</td></tr>
+        <tr><td><strong>Log</strong></td><td>Tanpa <code>error_log</code>, kegagalan hanya terlihat sebagai "tidak berhasil".</td></tr>
+        <tr><td><strong>Backup</strong></td><td><code>pg_dump</code> berkala; uji restore, bukan hanya membuat file.</td></tr>
+        <tr><td><strong>Menyembunyikan berkas</strong></td><td><code>sql/</code>, <code>includes/</code>, <code>.env</code> tidak boleh bisa diunduh.</td></tr>
+        <tr><td><strong>Git</strong></td><td>Commit kecil, pesan jelas; <code>.gitignore</code> untuk rahasia.</td></tr>
+        <tr><td><strong>Zona waktu</strong></td><td>Simpan <code>TIMESTAMPTZ</code>, kunci zona di PHP dan di koneksi database.</td></tr>
+    </tbody>
+</table>
+
+<h4>Bukti di repo</h4>
+<p><code>sql/migrations/</code>, <code>includes/env.php</code>, <code>.htaccess</code>, <code>.gitignore</code>, <code>tools/mail-test.php</code> (alat diagnosa).</p>
+
+<!-- ══════════════════════ 12 ══════════════════════ -->
+<h2 class="page-break">12. Rencana 12 minggu</h2>
+
+<p>
+    Delapan sampai dua belas jam per minggu. Setiap minggu menghasilkan sesuatu yang
+    bisa dijalankan — bukan hanya dibaca.
+</p>
+
+<div class="week"><div class="week__n">Minggu 1</div><div class="week__body">
+    <strong>HTTP + HTML/CSS.</strong> Buat tiga halaman statis dan satu form. Pelajari devtools: tab Network untuk melihat request/response.
+</div></div>
+
+<div class="week"><div class="week__n">Minggu 2</div><div class="week__body">
+    <strong>PHP dasar.</strong> Variabel, array, fungsi, include. Buat kalkulator sederhana dan halaman yang menampilkan data dari array.
+</div></div>
+
+<div class="week"><div class="week__n">Minggu 3</div><div class="week__body">
+    <strong>Form + validasi.</strong> Kirim form, baca <code>$_POST</code>, validasi dengan <code>filter_var</code>, tampilkan error per field.
+</div></div>
+
+<div class="week"><div class="week__n">Minggu 4</div><div class="week__body">
+    <strong>SQL dasar di PostgreSQL.</strong> Pasang <code>psql</code>. Buat satu tabel, isi, ubah, hapus, dan tulis query <code>JOIN</code>.
+</div></div>
+
+<div class="week"><div class="week__n">Minggu 5</div><div class="week__body">
+    <strong>PDO.</strong> Sambungkan PHP ke database, tampilkan data, lalu buat form tambah data. Prepared statement dari hari pertama.
+</div></div>
+
+<div class="week"><div class="week__n">Minggu 6</div><div class="week__body">
+    <strong>CRUD lengkap.</strong> Satu entitas penuh: list, detail, tambah, ubah, hapus — dengan validasi dan pesan error.
+</div></div>
+
+<div class="week"><div class="week__n">Minggu 7</div><div class="week__body">
+    <strong>Skema relasional.</strong> Rancang dua tabel berelasi (mis. pesanan + detail), foreign key, lalu tulis query laporan dengan <code>GROUP BY</code>.
+</div></div>
+
+<div class="week"><div class="week__n">Minggu 8</div><div class="week__body">
+    <strong>Login + session.</strong> Register, hash password, login, logout, halaman yang dijaga. Pelajari cookie flags.
+</div></div>
+
+<div class="week"><div class="week__n">Minggu 9</div><div class="week__body">
+    <strong>API JSON + JavaScript.</strong> Ubah satu halaman agar datanya diambil lewat <code>fetch</code>. Tangani loading dan error.
+</div></div>
+
+<div class="week"><div class="week__n">Minggu 10</div><div class="week__body">
+    <strong>Peran dan otorisasi.</strong> Tambah peran admin, penjaga di setiap endpoint, dan uji dengan akun yang salah peran.
+</div></div>
+
+<div class="week"><div class="week__n">Minggu 11</div><div class="week__body">
+    <strong>Transaksi dan konkurensi.</strong> Buat alur yang mengurangi stok. Uji dua request bersamaan dan pastikan stok tidak jadi negatif.
+</div></div>
+
+<div class="week"><div class="week__n">Minggu 12</div><div class="week__body">
+    <strong>Keamanan + deploy.</strong> Audit satu per satu dari tabel bab 10. Siapkan <code>.env</code>, migrasi, dan backup. Baru setelah itu pertimbangkan framework.
+</div></div>
+
+<!-- ══════════════════════ 13 ══════════════════════ -->
+<h2 class="page-break">13. Urutan membangun ulang proyek ini</h2>
+
+<p>
+    Kalau tujuannya "bisa membuat proyek seperti ini", bangun ulang dengan urutan
+    berikut. Setiap milestone bisa dijalankan dan diuji sendiri.
+</p>
+
+<table>
+    <thead>
+        <tr><th style="width:8%">#</th><th style="width:30%">Milestone</th><th>Yang harus sudah jalan</th></tr>
+    </thead>
+    <tbody>
+        <tr><td class="num">1</td><td>Halaman statis</td><td>Landing + katalog dari array PHP. Belum ada database.</td></tr>
+        <tr><td class="num">2</td><td>Database + baca data</td><td>Skema menu, katalog dibaca dari PostgreSQL lewat PDO.</td></tr>
+        <tr><td class="num">3</td><td>Registrasi + login</td><td>Akun tersimpan, password ter-hash, session berjalan, halaman terkunci.</td></tr>
+        <tr><td class="num">4</td><td>Profil + peran</td><td>Pengguna mengisi profil; admin punya halaman sendiri; penjaga akses bekerja.</td></tr>
+        <tr><td class="num">5</td><td>Pesanan</td><td>Keranjang, checkout, transaksi yang menulis pesanan + detail + mengurangi stok.</td></tr>
+        <tr><td class="num">6</td><td>Struk PDF</td><td>PDF dibuat dari data pesanan, bisa diunduh ulang.</td></tr>
+        <tr><td class="num">7</td><td>Reservasi meja</td><td>Satu meja satu reservasi aktif; staf bisa melepasnya.</td></tr>
+        <tr><td class="num">8</td><td>Laporan + pemulihan password</td><td>Grafik penjualan, menu terlaris, dan reset password lewat kode email.</td></tr>
+    </tbody>
+</table>
+
+<div class="note">
+    <strong>Aturan satu milestone.</strong> Jangan lanjut sebelum milestone sebelumnya
+    bisa didemokan dari awal sampai akhir. Menumpuk fitur setengah jadi adalah cara
+    tercepat untuk tidak menyelesaikan apa pun.
+</div>
+
+<!-- ══════════════════════ 14 ══════════════════════ -->
+<h2 class="page-break">14. Kesalahan yang paling mahal</h2>
+
+<table>
+    <thead><tr><th style="width:36%">Kesalahan</th><th>Akibat nyata</th></tr></thead>
+    <tbody>
+        <tr><td>Menelan <code>Throwable</code> lalu membalas "berhasil"</td><td>Tabel yang tidak ada tidak ketahuan berjam-jam; pengguna menunggu email yang tidak akan datang</td></tr>
+        <tr><td>Menyimpan uang di <code>FLOAT</code></td><td>Total struk berbeda beberapa sen dari jumlah barisnya</td></tr>
+        <tr><td><code>TIMESTAMP</code> tanpa zona</td><td>Struk mencetak "WIB" di atas nilai UTC — selisih 7 jam, tergantung setelan server</td></tr>
+        <tr><td>Validasi hanya di JavaScript</td><td>Cukup matikan JavaScript untuk melewati semua aturan</td></tr>
+        <tr><td>Peran dibaca dari request</td><td>Pelanggan bisa menjadi admin dengan mengubah satu field</td></tr>
+        <tr><td>Tidak ada transaksi pada alur stok</td><td>Stok berkurang tanpa pesanan, atau pesanan tanpa pengurangan stok</td></tr>
+        <tr><td>Status login disimpan di <code>sessionStorage</code></td><td>Tab baru menganggap pengguna belum login; tampilan dan server tidak sinkron</td></tr>
+        <tr><td>Token reset ditaruh di URL</td><td>Masuk log akses dan riwayat browser; bisa dipakai ulang oleh siapa pun yang membacanya</td></tr>
+        <tr><td>Kolom turunan ditulis tangan</td><td>Nilai menyimpang dari sumbernya, dan tidak ada yang menyadari</td></tr>
+        <tr><td>Tidak ada backup</td><td>Satu <code>DROP</code> yang salah menghapus seluruh riwayat penjualan</td></tr>
+    </tbody>
+</table>
+
+<!-- ══════════════════════ 15 ══════════════════════ -->
+<h2>15. Referensi</h2>
+
+<h4>Wajib, gratis, resmi</h4>
+<ul>
+    <li><strong>PHP Manual</strong> — <code>php.net/manual</code>. Baca bagian PDO, Session, Filter, dan Password Hashing.</li>
+    <li><strong>PostgreSQL Documentation</strong> — <code>postgresql.org/docs</code>. Bab <em>Tutorial</em>, <em>Data Types</em>, <em>Transactions</em>, <em>Indexes</em>.</li>
+    <li><strong>MDN Web Docs</strong> — <code>developer.mozilla.org</code>. Untuk <code>fetch</code>, DOM, dan HTTP.</li>
+    <li><strong>OWASP Top 10</strong> — <code>owasp.org</code>. Baca sekali, lalu petakan ke tabel bab 10.</li>
+</ul>
+
+<h4>Yang sebaiknya dibaca setelah proyek ini selesai</h4>
+<ul>
+    <li><em>SQL Performance Explained</em> — Markus Winand (index dan query plan).</li>
+    <li><em>Designing Data-Intensive Applications</em> — Kleppmann (bab 1–7).</li>
+    <li>Dokumentasi framework (Laravel/Symfony) — setelah Anda paham apa yang framework itu bungkus.</li>
+</ul>
+
+<hr>
+
+<div class="key">
+    <h4>Ringkasan satu paragraf</h4>
+    <p style="margin-bottom:0">
+        Untuk membuat proyek seperti ini dari nol, yang perlu dikuasai bukan daftar
+        panjang teknologi, melainkan lima hal: <strong>HTTP</strong> (apa yang
+        sebenarnya terjadi saat tombol diklik), <strong>PHP</strong> (membaca input,
+        memvalidasi, menyusun respons), <strong>SQL</strong> (merancang tabel dan
+        menjaga keutuhan data), <strong>JavaScript</strong> (memanggil API dan
+        memperbarui halaman), dan <strong>kebiasaan keamanan</strong> (tidak percaya
+        input, memeriksa peran di server, tidak membocorkan rahasia). Framework
+        datang belakangan; ia mempercepat, bukan menggantikan.
+    </p>
+</div>
+
+<p style="font-size:9pt;color:#6B7280;text-align:center;margin-top:6mm">
+    Disusun dari kode yang benar-benar berjalan: 46 berkas PHP, 18 endpoint,
+    10 tabel PostgreSQL, 14 migrasi.
+</p>
+
+</body>
+</html>

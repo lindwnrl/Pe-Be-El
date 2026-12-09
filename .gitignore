@@ -1,0 +1,24 @@
+# Credentials and per-machine settings. Never commit these.
+.env
+.env.local
+.env.*.local
+
+# Editor / tooling state.
+.vscode/
+.idea/
+*.swp
+
+# Logs and mail dumps produced at runtime.
+*.log
+nina-rasa-mail.log
+
+# OS clutter.
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Superseded copy of the whole application (older, static-era build).
+pbl/
+
+# Deployment scaffolding for hosts that are no longer used.
+.vercel/

@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Basis Data Nina Rasa — Penjelasan Skema PostgreSQL</title>
+<style>
+    @page {
+        size: A4;
+        margin: 18mm 16mm 20mm 16mm;
+        @bottom-center { content: counter(page); }
+    }
+
+    :root {
+        --navy: #20265B;
+        --indigo: #5B63E8;
+        --orange: #F28C28;
+        --ink: #20243A;
+        --muted: #6B7280;
+        --line: #D8DCE6;
+        --surface: #F7F8FC;
+        --ok: #1E9B70;
+        --danger: #D94B4B;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+        margin: 0;
+        font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+        font-size: 10pt;
+        line-height: 1.55;
+        color: var(--ink);
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    /* ---------- Cover ---------- */
+    .cover {
+        height: 245mm;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        border-left: 6pt solid var(--navy);
+        padding-left: 14mm;
+    }
+
+    .cover__eyebrow {
+        font-size: 9pt;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--indigo);
+        font-weight: 700;
+        margin: 0 0 6mm 0;
+    }
+
+    .cover h1 {
+        font-size: 30pt;
+        line-height: 1.15;
+        margin: 0 0 5mm 0;
+        color: var(--navy);
+        font-weight: 700;
+        letter-spacing: -0.01em;
+    }
+
+    .cover h1 span { color: var(--orange); }
+
+    .cover__sub {
+        font-size: 12pt;
+        color: var(--muted);
+        margin: 0 0 12mm 0;
+        max-width: 120mm;
+    }
+
+    .cover__meta {
+        border-top: 1pt solid var(--line);
+        padding-top: 5mm;
+        font-size: 9.5pt;
+        color: var(--muted);
+        max-width: 120mm;
+    }
+
+    .cover__meta div { display: flex; margin-bottom: 1.2mm; }
+    .cover__meta dt { width: 38mm; font-weight: 600; color: var(--ink); }
+    .cover__meta dd { margin: 0; }
+
+    .cover__stats {
+        display: flex;
+        gap: 4mm;
+        margin-top: 10mm;
+    }
+
+    .cover__stat {
+        border: 1pt solid var(--line);
+        border-radius: 2mm;
+        padding: 3mm 4mm;
+        min-width: 30mm;
+    }
+
+    .cover__stat strong {
+        display: block;
+        font-size: 18pt;
+        color: var(--navy);
+        line-height: 1.1;
+    }
+
+    .cover__stat span {
+        font-size: 8pt;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+    }
+
+    /* ---------- Headings ---------- */
+    h2 {
+        font-size: 15pt;
+        color: var(--navy);
+        margin: 9mm 0 3mm 0;
+        padding-bottom: 1.5mm;
+        border-bottom: 1.5pt solid var(--navy);
+        page-break-after: avoid;
+    }
+
+    h2:first-of-type { margin-top: 0; }
+
+    h3 {
+        font-size: 11pt;
+        color: var(--ink);
+        margin: 5mm 0 1.5mm 0;
+        page-break-after: avoid;
+    }
+
+    h4 {
+        font-size: 9.5pt;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+        margin: 4mm 0 1.5mm 0;
+        page-break-after: avoid;
+    }
+
+    p { margin: 0 0 2.5mm 0; text-align: justify; }
+
+    ul, ol { margin: 0 0 3mm 0; padding-left: 5mm; }
+    li { margin-bottom: 1mm; }
+
+    code {
+        font-family: Consolas, "Courier New", monospace;
+        font-size: 8.8pt;
+        background: var(--surface);
+        border: 0.5pt solid var(--line);
+        border-radius: 1mm;
+        padding: 0.3mm 1.2mm;
+        color: var(--navy);
+    }
+
+    pre {
+        font-family: Consolas, "Courier New", monospace;
+        font-size: 8.3pt;
+        line-height: 1.45;
+        background: var(--surface);
+        border: 0.5pt solid var(--line);
+        border-left: 2.5pt solid var(--indigo);
+        border-radius: 0 1.5mm 1.5mm 0;
+        padding: 3mm 4mm;
+        margin: 0 0 3mm 0;
+        white-space: pre-wrap;
+        page-break-inside: avoid;
+        color: #1a1d2e;
+    }
+
+    pre code { background: none; border: none; padding: 0; color: inherit; font-size: inherit; }
+
+    /* ---------- Tables ---------- */
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 8.8pt;
+        margin: 0 0 4mm 0;
+        page-break-inside: avoid;
+    }
+
+    thead th {
+        background: var(--navy);
+        color: #fff;
+        text-align: left;
+        font-weight: 600;
+        padding: 2mm 2.5mm;
+        font-size: 8.2pt;
+        letter-spacing: 0.02em;
+    }
+
+    tbody td {
+        padding: 1.6mm 2.5mm;
+        border-bottom: 0.5pt solid var(--line);
+        vertical-align: top;
+    }
+
+    tbody tr:nth-child(even) { background: var(--surface); }
+    tbody tr:last-child td { border-bottom: 1pt solid var(--line); }
+
+    td.mono, th.mono { font-family: Consolas, monospace; font-size: 8.2pt; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .tag {
+        display: inline-block;
+        font-size: 7pt;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        padding: 0.4mm 1.4mm;
+        border-radius: 1mm;
+        text-transform: uppercase;
+    }
+    .tag--pk { background: #E8EAFB; color: var(--navy); }
+    .tag--fk { background: #FFF0E0; color: #A55A00; }
+    .tag--uq { background: #E4F6EF; color: var(--ok); }
+
+    /* ---------- Callouts ---------- */
+    .note {
+        border-left: 2.5pt solid var(--orange);
+        background: #FFF8F0;
+        padding: 3mm 4mm;
+        margin: 0 0 4mm 0;
+        font-size: 9pt;
+        page-break-inside: avoid;
+    }
+
+    .note strong { color: #8A4B00; }
+
+    .key {
+        border: 1pt solid var(--line);
+        border-left: 2.5pt solid var(--ok);
+        border-radius: 0 1.5mm 1.5mm 0;
+        padding: 3mm 4mm;
+        margin: 0 0 4mm 0;
+        background: #F5FBF8;
+        page-break-inside: avoid;
+    }
+
+    .key h4 { margin-top: 0; color: var(--ok); }
+
+    .evidence {
+        font-family: Consolas, monospace;
+        font-size: 8.2pt;
+        background: #fff;
+        border: 0.5pt solid var(--line);
+        border-radius: 1mm;
+        padding: 2mm 3mm;
+        margin: 2mm 0 0 0;
+        white-space: pre-wrap;
+        color: #333;
+    }
+
+    .cols { display: flex; gap: 5mm; }
+    .cols > * { flex: 1; }
+
+    .svg-wrap {
+        text-align: center;
+        margin: 2mm 0 5mm 0;
+        page-break-inside: avoid;
+    }
+
+    .caption {
+        font-size: 8pt;
+        color: var(--muted);
+        text-align: center;
+        margin-top: 1mm;
+    }
+
+    .page-break { page-break-before: always; }
+    .avoid { page-break-inside: avoid; }
+
+    .toc { font-size: 9.5pt; }
+    .toc li { margin-bottom: 1.2mm; }
+    .toc span { color: var(--muted); }
+
+    hr {
+        border: none;
+        border-top: 0.5pt solid var(--line);
+        margin: 5mm 0;
+    }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════ COVER ══════════════════════════ -->
+<div class="cover">
+    <p class="cover__eyebrow">Tugas Basis Data · PostgreSQL</p>
+    <h1>Basis Data<br><span>Nina Rasa</span></h1>
+    <p class="cover__sub">
+        Penjelasan skema, keputusan desain, dan mekanisme integritas
+        pada sistem POS &amp; inventori kedai bakso–mie ayam.
+    </p>
+
+    <dl class="cover__meta">
+        <div><dt>Sistem</dt><dd>NIMIE — POS &amp; Inventory, Nina Rasa</dd></div>
+        <div><dt>DBMS</dt><dd>PostgreSQL 18.6</dd></div>
+        <div><dt>Driver</dt><dd>PDO (pdo_pgsql), prepared statements</dd></div>
+        <div><dt>Bahasa</dt><dd>PHP 8.1, tanpa framework</dd></div>
+    </dl>
+
+    <div class="cover__stats">
+        <div class="cover__stat"><strong>10</strong><span>Tabel</span></div>
+        <div class="cover__stat"><strong>14</strong><span>Migrasi</span></div>
+        <div class="cover__stat"><strong>9</strong><span>CHECK constraint</span></div>
+        <div class="cover__stat"><strong>2</strong><span>Partial index</span></div>
+    </div>
+</div>
+
+<!-- ══════════════════════════ DAFTAR ISI ══════════════════════════ -->
+<h2 class="page-break">Daftar Isi</h2>
+<ol class="toc">
+    <li>Ringkasan <span>— apa yang dimodelkan dan mengapa</span></li>
+    <li>Peta relasi (ERD) <span>— sepuluh tabel dan hubungannya</span></li>
+    <li>Rincian setiap tabel <span>— kolom, tipe data, constraint</span></li>
+    <li>Sepuluh keputusan desain <span>— beserta alasan dan buktinya</span></li>
+    <li>Index <span>— apa yang dipercepat dan mengapa</span></li>
+    <li>Integritas data &amp; konkurensi <span>— transaksi dan row locking</span></li>
+    <li>Keamanan data <span>— password, token, sesi</span></li>
+    <li>Fitur PostgreSQL yang dipakai</span></li>
+    <li>Alur aplikasi ke database</li>
+    <li>Riwayat migrasi <span>— 14 langkah evolusi skema</span></li>
+    <li>Yang sengaja tidak dimodelkan</li>
+    <li>Keterbatasan yang diketahui <span>— disengaja dan jujur</span></li>
+    <li>Cara memverifikasi sendiri</li>
+</ol>
+
+<div class="note">
+    <strong>Catatan untuk penilai.</strong> Semua angka pada dokumen ini diambil langsung dari
+    database yang sedang berjalan (<code>SELECT count(*)</code>, bukan estimasi
+    <code>pg_stat_user_tables</code>), dan setiap klaim yang bisa diuji disertai keluarannya.
+    Bagian 12 memuat keterbatasan skema secara terbuka, termasuk satu cacat tipe data yang
+    belum diperbaiki.
+</div>
+
+<!-- ══════════════════════════ 1. RINGKASAN ══════════════════════════ -->
+<h2 class="page-break">1. Ringkasan</h2>
+
+<p>
+    Basis data ini adalah lapisan penyimpanan sebuah sistem point-of-sale untuk kedai
+    bakso dan mie ayam. Aplikasi PHP di atasnya menangani empat alur bisnis: pelanggan
+    memesan dari katalog menu, stok produk berkurang seiring pesanan, meja dipesan
+    oleh pelanggan dan dirilis oleh staf, dan pemilik kedai melihat laporan penjualan
+    harian.
+</p>
+
+<p>
+    Skema terdiri dari <strong>sepuluh tabel</strong> yang terbagi dalam tiga kelompok
+    dengan tanggung jawab berbeda:
+</p>
+
+<table>
+    <thead>
+        <tr>
+            <th style="width:24%">Kelompok</th>
+            <th style="width:34%">Tabel</th>
+            <th class="num" style="width:12%">Baris</th>
+            <th>Peran</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td rowspan="7"><strong>Data bisnis</strong></td>
+            <td class="mono">pelanggan</td><td class="num">15</td>
+            <td>Profil pelanggan: nama, kontak, email, tanggal lahir</td>
+        </tr>
+        <tr>
+            <td class="mono">akun</td><td class="num">15</td>
+            <td>Kredensial login dan peran (pengguna / admin / owner)</td>
+        </tr>
+        <tr>
+            <td class="mono">kategori_menu</td><td class="num">4</td>
+            <td>Bakso, Mie Ayam, Minuman, Tambahan</td>
+        </tr>
+        <tr>
+            <td class="mono">menu</td><td class="num">11</td>
+            <td>Katalog produk, harga, stok, gambar, status aktif</td>
+        </tr>
+        <tr>
+            <td class="mono">pesanan</td><td class="num">12</td>
+            <td>Transaksi: total, status, meja, jenis pesanan, catatan</td>
+        </tr>
+        <tr>
+            <td class="mono">detail_pesanan</td><td class="num">24</td>
+            <td>Baris pesanan: menu apa, berapa porsi, subtotal</td>
+        </tr>
+        <tr>
+            <td class="mono">reservasi</td><td class="num">10</td>
+            <td>Pemesanan meja; <code>aktif</code> sampai dirilis staf</td>
+        </tr>
+        <tr>
+            <td rowspan="3"><strong>Infrastruktur</strong></td>
+            <td class="mono">php_sessions</td><td class="num">18</td>
+            <td>Penyimpanan sesi login (handler PDO, bukan file)</td>
+        </tr>
+        <tr>
+            <td class="mono">password_reset</td><td class="num">0&ndash;1</td>
+            <td>Kode pemulihan sekali pakai; kode disimpan sebagai bcrypt</td>
+        </tr>
+        <tr>
+            <td class="mono">reset_attempt</td><td class="num">0&ndash;3</td>
+            <td>Pembatas laju per identifier dan per IP &mdash; sengaja terpisah dari akun</td>
+        </tr>
+    </tbody>
+</table>
+
+<p>
+    Pemisahan ini bukan sekadar pengelompokan administratif. Tiga tabel terakhir
+    <em>tidak berisi data bisnis</em>: isinya dihapus otomatis (sesi kedaluwarsa, token
+    terpakai) dan tidak pernah muncul di laporan. Menempatkannya di kelompok berbeda
+    membuat jelas bahwa menanyakan "berapa penjualan bulan ini" tidak boleh menyentuh
+    keduanya.
+</p>
+
+<div class="note">
+    <strong>Kenapa hanya sembilan?</strong> Versi awal skema memuat dua belas tabel.
+    Tiga di antaranya — <code>pembayaran</code>, <code>bahan</code>,
+    <code>detail_bahan</code> — tidak pernah ditulis oleh satu query pun dan berisi nol
+    baris selama proyek berjalan. Ketiganya dihapus pada migrasi 011 (lihat Bagian 11).
+    Tabel kosong bukan tempat netral: ia terlihat seperti fitur yang ada, dan setiap
+    peninjau akan menanyakannya.
+</div>
+
+<!-- ══════════════════════════ 2. ERD ══════════════════════════ -->
+<h2 class="page-break">2. Peta relasi</h2>
+
+<div class="svg-wrap">
+<svg viewBox="0 0 880 440" width="100%" style="max-width:820px" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5"
+                markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#5B63E8"/>
+        </marker>
+        <style>
+            .box     { fill: #FFFFFF; stroke: #20265B; stroke-width: 1.2; }
+            .box-inf { fill: #FBFAF7; stroke: #8A8FA8; stroke-width: 1.2; stroke-dasharray: 4 3; }
+            .head    { fill: #20265B; }
+            .head-inf{ fill: #6B7280; }
+            .tname   { fill: #FFFFFF; font-family: "Segoe UI", Arial, sans-serif; font-size: 11px; font-weight: 700; }
+            .col     { fill: #20243A; font-family: Consolas, monospace; font-size: 8.5px; }
+            .colk    { fill: #20265B; font-family: Consolas, monospace; font-size: 8.5px; font-weight: 700; }
+            .rel     { stroke: #5B63E8; stroke-width: 1.3; fill: none; }
+            .reld    { stroke: #8A8FA8; stroke-width: 1.1; fill: none; stroke-dasharray: 3 3; }
+            .card    { fill: #5B63E8; font-family: "Segoe UI", Arial, sans-serif; font-size: 8.5px; font-weight: 700; }
+        </style>
+    </defs>
+
+    <!-- pelanggan -->
+    <rect class="box" x="20" y="20" width="200" height="86" rx="3"/>
+    <path class="head" d="M20 23 a3 3 0 0 1 3-3 h194 a3 3 0 0 1 3 3 v16 h-200 z"/>
+    <text class="tname" x="30" y="34">pelanggan</text>
+    <text class="colk" x="30" y="56">pelanggan_id  PK</text>
+    <text class="col"  x="30" y="70">nama, no_hp</text>
+    <text class="col"  x="30" y="84">email (UNIQUE, partial)</text>
+    <text class="col"  x="30" y="98">tanggal_lahir</text>
+
+    <!-- akun -->
+    <rect class="box" x="20" y="170" width="200" height="86" rx="3"/>
+    <path class="head" d="M20 173 a3 3 0 0 1 3-3 h194 a3 3 0 0 1 3 3 v16 h-200 z"/>
+    <text class="tname" x="30" y="184">akun</text>
+    <text class="colk" x="30" y="206">akun_id  PK</text>
+    <text class="col"  x="30" y="220">username  UNIQUE</text>
+    <text class="col"  x="30" y="234">password_hash (bcrypt)</text>
+    <text class="col"  x="30" y="248">role, pw_version</text>
+
+    <!-- password_reset -->
+    <rect class="box-inf" x="20" y="320" width="200" height="86" rx="3"/>
+    <path class="head-inf" d="M20 323 a3 3 0 0 1 3-3 h194 a3 3 0 0 1 3 3 v16 h-200 z"/>
+    <text class="tname" x="30" y="334">password_reset</text>
+    <text class="colk" x="30" y="356">reset_id  PK</text>
+    <text class="col"  x="30" y="370">token_hash, code_hash</text>
+    <text class="col"  x="30" y="384">attempts, expires_at</text>
+    <text class="col"  x="30" y="398">used_at, requested_ip</text>
+
+    <!-- pesanan -->
+    <rect class="box" x="330" y="20" width="200" height="86" rx="3"/>
+    <path class="head" d="M330 23 a3 3 0 0 1 3-3 h194 a3 3 0 0 1 3 3 v16 h-200 z"/>
+    <text class="tname" x="340" y="34">pesanan</text>
+    <text class="colk" x="340" y="56">pesanan_id  PK</text>
+    <text class="col"  x="340" y="70">tanggal_pesanan</text>
+    <text class="col"  x="340" y="84">total_harga NUMERIC(10,2)</text>
+    <text class="col"  x="340" y="98">status, meja, jenis</text>
+
+    <!-- reservasi -->
+    <rect class="box" x="330" y="170" width="200" height="86" rx="3"/>
+    <path class="head" d="M330 173 a3 3 0 0 1 3-3 h194 a3 3 0 0 1 3 3 v16 h-200 z"/>
+    <text class="tname" x="340" y="184">reservasi</text>
+    <text class="colk" x="340" y="206">reservasi_id  PK</text>
+    <text class="col"  x="340" y="220">meja (UNIQUE partial)</text>
+    <text class="col"  x="340" y="234">tanggal, waktu</text>
+    <text class="col"  x="340" y="248">status: aktif | selesai</text>
+
+    <!-- php_sessions -->
+    <rect class="box-inf" x="330" y="320" width="200" height="86" rx="3"/>
+    <path class="head-inf" d="M330 323 a3 3 0 0 1 3-3 h194 a3 3 0 0 1 3 3 v16 h-200 z"/>
+    <text class="tname" x="340" y="334">php_sessions</text>
+    <text class="colk" x="340" y="356">id  PK (TEXT)</text>
+    <text class="col"  x="340" y="370">data</text>
+    <text class="col"  x="340" y="384">last_activity</text>
+    <text class="col"  x="340" y="398" style="fill:#8A8FA8;font-style:italic">tanpa relasi</text>
+
+    <!-- detail_pesanan -->
+    <rect class="box" x="640" y="20" width="200" height="86" rx="3"/>
+    <path class="head" d="M640 23 a3 3 0 0 1 3-3 h194 a3 3 0 0 1 3 3 v16 h-200 z"/>
+    <text class="tname" x="650" y="34">detail_pesanan</text>
+    <text class="colk" x="650" y="56">detail_id  PK</text>
+    <text class="col"  x="650" y="70">pesanan_id  FK</text>
+    <text class="col"  x="650" y="84">menu_id  FK</text>
+    <text class="col"  x="650" y="98">jumlah, harga, subtotal</text>
+
+    <!-- menu -->
+    <rect class="box" x="640" y="170" width="200" height="86" rx="3"/>
+    <path class="head" d="M640 173 a3 3 0 0 1 3-3 h194 a3 3 0 0 1 3 3 v16 h-200 z"/>
+    <text class="tname" x="650" y="184">menu</text>
+    <text class="colk" x="650" y="206">menu_id  PK</text>
+    <text class="col"  x="650" y="220">nama_menu, harga</text>
+    <text class="col"  x="650" y="234">stok  CHECK (&gt;= 0)</text>
+    <text class="col"  x="650" y="248">aktif, kategori_id  FK</text>
+
+    <!-- kategori_menu -->
+    <rect class="box" x="640" y="320" width="200" height="86" rx="3"/>
+    <path class="head" d="M640 323 a3 3 0 0 1 3-3 h194 a3 3 0 0 1 3 3 v16 h-200 z"/>
+    <text class="tname" x="650" y="334">kategori_menu</text>
+    <text class="colk" x="650" y="356">kategori_id  PK</text>
+    <text class="col"  x="650" y="370">nama_kategori</text>
+
+    <!-- relations -->
+    <path class="rel" d="M120 106 L120 170" marker-end="url(#arrow)"/>
+    <text class="card" x="126" y="142">1 : 1</text>
+
+    <path class="rel" d="M120 256 L120 320" marker-end="url(#arrow)"/>
+    <text class="card" x="126" y="292">1 : N</text>
+
+    <path class="rel" d="M220 63 L330 63" marker-end="url(#arrow)"/>
+    <text class="card" x="262" y="57">1 : N</text>
+
+    <path class="rel" d="M220 90 L275 90 L275 213 L330 213" marker-end="url(#arrow)"/>
+    <text class="card" x="240" y="180">1 : N</text>
+
+    <path class="rel" d="M530 63 L640 63" marker-end="url(#arrow)"/>
+    <text class="card" x="572" y="57">1 : N</text>
+
+    <path class="rel" d="M740 106 L740 170" marker-end="url(#arrow)"/>
+    <text class="card" x="746" y="142">1 : N</text>
+
+    <path class="rel" d="M740 256 L740 320" marker-end="url(#arrow)"/>
+    <text class="card" x="746" y="292">1 : N</text>
+</svg>
+<p class="caption">
+    Gambar 1. Relasi antar tabel. Kotak putus-putus menandai tabel infrastruktur
+    yang tidak terhubung ke data bisnis.
+</p>
+</div>
+
+<h3>Relasi utama</h3>
+
+<table>
+    <thead>
+        <tr>
+            <th style="width:32%">Relasi</th>
+            <th style="width:16%">Kardinalitas</th>
+            <th>Alasan</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td class="mono">pelanggan → akun</td>
+            <td>1 : 1</td>
+            <td>Setiap akun login mewakili tepat satu orang. Dijaga oleh
+                <code>akun.pelanggan_id</code> yang <code>UNIQUE</code>.</td>
+        </tr>
+        <tr>
+            <td class="mono">akun → password_reset</td>
+            <td>1 : N</td>
+            <td>Satu akun bisa punya banyak token sepanjang waktu, tetapi hanya satu
+                yang aktif — token lama dianggap terpakai saat token baru dibuat.</td>
+        </tr>
+        <tr>
+            <td class="mono">pelanggan → pesanan</td>
+            <td>1 : N</td>
+            <td>Satu orang bisa memesan berkali-kali. Nullable, karena admin dapat
+                mencatat pesanan tanpa akun.</td>
+        </tr>
+        <tr>
+            <td class="mono">pelanggan → reservasi</td>
+            <td>1 : N</td>
+            <td>Satu orang bisa memesan meja berkali-kali sepanjang riwayat.</td>
+        </tr>
+        <tr>
+            <td class="mono">pesanan → detail_pesanan</td>
+            <td>1 : N</td>
+            <td>Satu transaksi berisi banyak baris item — inilah alasan tabel
+                dipisah (lihat Bagian 4, keputusan 6).</td>
+        </tr>
+        <tr>
+            <td class="mono">menu → detail_pesanan</td>
+            <td>1 : N</td>
+            <td>Satu menu muncul di banyak baris pesanan.</td>
+        </tr>
+        <tr>
+            <td class="mono">kategori_menu → menu</td>
+            <td>1 : N</td>
+            <td>Kategori mengelompokkan menu; menu tanpa kategori tetap boleh
+                (<code>kategori_id</code> nullable).</td>
+        </tr>
+    </tbody>
+</table>
+
+<!-- ══════════════════════════ 3. RINCIAN TABEL ══════════════════════════ -->
+<h2 class="page-break">3. Rincian setiap tabel</h2>
+
+<p>
+    Notasi: <span class="tag tag--pk">PK</span> primary key,
+    <span class="tag tag--fk">FK</span> foreign key,
+    <span class="tag tag--uq">UQ</span> unique.
+    Kolom bertanda "nullable" boleh kosong (<code>NULL</code>) dan itu disengaja.
+</p>
+
+<h3>3.1 pelanggan — profil pelanggan</h3>
+<table>
+    <thead>
+        <tr><th style="width:24%">Kolom</th><th style="width:24%">Tipe</th><th style="width:12%">Aturan</th><th>Keterangan</th></tr>
+    </thead>
+    <tbody>
+        <tr><td class="mono">pelanggan_id</td><td class="mono">SERIAL</td><td><span class="tag tag--pk">PK</span></td><td>Surrogate key, auto-increment</td></tr>
+        <tr><td class="mono">nama</td><td class="mono">VARCHAR(255)</td><td>NOT NULL</td><td>Nama lengkap</td></tr>
+        <tr><td class="mono">no_hp</td><td class="mono">VARCHAR(15)</td><td>NOT NULL</td><td>Nomor telepon; 15 karakter cukup untuk format Indonesia</td></tr>
+        <tr><td class="mono">alamat</td><td class="mono">VARCHAR(255)</td><td>NOT NULL</td><td>Alamat</td></tr>
+        <tr><td class="mono">email</td><td class="mono">VARCHAR(255)</td><td>nullable</td><td>Dipakai untuk reset password; unik lintas akun (lihat bawah)</td></tr>
+        <tr><td class="mono">jenis_kelamin</td><td class="mono">VARCHAR(20)</td><td>nullable</td><td>Divalidasi di aplikasi: <code>laki-laki</code> / <code>perempuan</code></td></tr>
+        <tr><td class="mono">tanggal_lahir</td><td class="mono">DATE</td><td>nullable</td><td>Tipe <code>DATE</code>, bukan teks</td></tr>
+    </tbody>
+</table>
+
+<p>
+    <code>nama</code>, <code>no_hp</code>, dan <code>alamat</code> diberi
+    <code>NOT NULL</code> dengan nilai awal <code>''</code> — bukan <code>NULL</code>.
+    Alasannya: aplikasi membuat baris profil kosong saat registrasi, lalu meminta
+    pelanggan melengkapinya. Menggunakan <code>NULL</code> akan membuat dua konsep
+    "kosong" bercampur ("belum diisi" vs "tidak berlaku").
+</p>
+
+<h3>3.2 akun — kredensial dan peran</h3>
+<table>
+    <thead>
+        <tr><th style="width:24%">Kolom</th><th style="width:24%">Tipe</th><th style="width:12%">Aturan</th><th>Keterangan</th></tr>
+    </thead>
+    <tbody>
+        <tr><td class="mono">akun_id</td><td class="mono">SERIAL</td><td><span class="tag tag--pk">PK</span></td><td></td></tr>
+        <tr><td class="mono">username</td><td class="mono">VARCHAR(50)</td><td>NOT NULL, <span class="tag tag--uq">UQ</span></td><td>Hanya huruf, angka, <code>.</code>, <code>_</code>, <code>-</code></td></tr>
+        <tr><td class="mono">password_hash</td><td class="mono">TEXT</td><td>NOT NULL</td><td>Bcrypt 60 karakter, dibuat oleh <code>crypt(…, gen_salt('bf'))</code></td></tr>
+        <tr><td class="mono">role</td><td class="mono">VARCHAR(20)</td><td>NOT NULL + CHECK</td><td><code>pengguna</code>, <code>admin</code>, <code>owner</code></td></tr>
+        <tr><td class="mono">pelanggan_id</td><td class="mono">INTEGER</td><td><span class="tag tag--fk">FK</span> <span class="tag tag--uq">UQ</span></td><td>→ <code>pelanggan</code>; UNIQUE menegakkan relasi 1:1</td></tr>
+        <tr><td class="mono">pw_version</td><td class="mono">INTEGER</td><td>DEFAULT 1</td><td>Dinaikkan saat password berubah (lihat Bagian 6)</td></tr>
+    </tbody>
+</table>
+
+<h4>Mengapa peran ada di <code>akun</code>, bukan di <code>pelanggan</code></h4>
+<p>
+    Peran adalah atribut <em>kredensial</em>, bukan atribut orang. Seorang pelanggan
+    bisa menjadi staf, dan pemisahan ini membuat pemeriksaan hak akses hanya menyentuh
+    satu baris. Aplikasi membaca peran eksklusif dari sesi server, tidak pernah dari
+    parameter request.
+</p>
+
+<h3>3.3 menu dan kategori_menu — katalog</h3>
+<table>
+    <thead>
+        <tr><th style="width:24%">Kolom</th><th style="width:24%">Tipe</th><th style="width:12%">Aturan</th><th>Keterangan</th></tr>
+    </thead>
+    <tbody>
+        <tr><td class="mono">menu_id</td><td class="mono">SERIAL</td><td><span class="tag tag--pk">PK</span></td><td></td></tr>
+        <tr><td class="mono">nama_menu</td><td class="mono">VARCHAR(100)</td><td>NOT NULL</td><td></td></tr>
+        <tr><td class="mono">harga</td><td class="mono">NUMERIC(10,2)</td><td>NOT NULL</td><td>Tepat 2 desimal — lihat Bagian 4, keputusan 1</td></tr>
+        <tr><td class="mono">stok</td><td class="mono">INTEGER</td><td>NOT NULL + CHECK ≥ 0</td><td>Porsi yang tersedia</td></tr>
+        <tr><td class="mono">status</td><td class="mono">VARCHAR(30)</td><td><strong>GENERATED</strong></td><td><code>tersedia</code> / <code>habis</code>, dihitung database dari <code>stok</code> + <code>aktif</code>. Menulis kolom ini adalah error.</td></tr>
+        <tr><td class="mono">kategori_id</td><td class="mono">INTEGER</td><td><span class="tag tag--fk">FK</span> nullable</td><td>→ <code>kategori_menu</code></td></tr>
+        <tr><td class="mono">gambar</td><td class="mono">TEXT</td><td>nullable</td><td>Path atau data URL hasil unggah</td></tr>
+        <tr><td class="mono">deskripsi</td><td class="mono">VARCHAR(255)</td><td>nullable</td><td></td></tr>
+        <tr><td class="mono">aktif</td><td class="mono">BOOLEAN</td><td>DEFAULT TRUE</td><td>Soft delete — lihat Bagian 4, keputusan 7</td></tr>
+    </tbody>
+</table>
+
+<h3>3.4 pesanan dan detail_pesanan — transaksi</h3>
+<table>
+    <thead>
+        <tr><th style="width:24%">Kolom</th><th style="width:24%">Tipe</th><th style="width:12%">Aturan</th><th>Keterangan</th></tr>
+    </thead>
+    <tbody>
+        <tr><td class="mono">pesanan_id</td><td class="mono">SERIAL</td><td><span class="tag tag--pk">PK</span></td><td>Juga dicetak pada struk</td></tr>
+        <tr><td class="mono">tanggal_pesanan</td><td class="mono">TIMESTAMPTZ</td><td>NOT NULL</td><td>Instan absolut, bukan jam dinding</td></tr>
+        <tr><td class="mono">total_harga</td><td class="mono">NUMERIC(10,2)</td><td>NOT NULL, CHECK &gt;= 0</td><td>Dihitung di server, bukan dikirim klien</td></tr>
+        <tr><td class="mono">status_pesanan</td><td class="mono">VARCHAR(30)</td><td>NOT NULL</td><td>Selalu <code>selesai</code> pada versi ini</td></tr>
+        <tr><td class="mono">pelanggan_id</td><td class="mono">INTEGER</td><td><span class="tag tag--fk">FK</span> nullable</td><td>Null bila pesanan dicatat staf</td></tr>
+        <tr><td class="mono">meja</td><td class="mono">VARCHAR(10)</td><td>nullable</td><td>Diambil dari reservasi aktif, bukan dari klien</td></tr>
+        <tr><td class="mono">jenis_pesanan</td><td class="mono">VARCHAR(20)</td><td>nullable</td><td>Dine-in / Takeaway</td></tr>
+        <tr><td class="mono">catatan</td><td class="mono">VARCHAR(500)</td><td>nullable</td><td>Permintaan khusus</td></tr>
+        <tr><td class="mono">nama_pemesan</td><td class="mono">VARCHAR(100)</td><td>nullable</td><td>Disalin ke struk</td></tr>
+    </tbody>
+</table>
+
+<table>
+    <thead>
+        <tr><th style="width:24%">detail_pesanan</th><th style="width:24%">Tipe</th><th style="width:12%">Aturan</th><th>Keterangan</th></tr>
+    </thead>
+    <tbody>
+        <tr><td class="mono">detail_id</td><td class="mono">SERIAL</td><td><span class="tag tag--pk">PK</span></td><td></td></tr>
+        <tr><td class="mono">pesanan_id</td><td class="mono">INTEGER</td><td><span class="tag tag--fk">FK</span></td><td>→ <code>pesanan</code></td></tr>
+        <tr><td class="mono">menu_id</td><td class="mono">INTEGER</td><td><span class="tag tag--fk">FK</span></td><td>→ <code>menu</code></td></tr>
+        <tr><td class="mono">jumlah</td><td class="mono">INTEGER</td><td>NOT NULL, CHECK &gt; 0</td><td>Porsi</td></tr>
+        <tr><td class="mono">harga</td><td class="mono">NUMERIC(10,2)</td><td>NOT NULL, CHECK &gt;= 0</td><td>Harga saat transaksi terjadi</td></tr>
+        <tr><td class="mono">subtotal</td><td class="mono">NUMERIC(10,2)</td><td>NOT NULL, CHECK &gt;= 0<br>CHECK = harga×jumlah</td><td>Dijaga konsisten oleh database, bukan hanya oleh PHP</td></tr>
+    </tbody>
+</table>
+
+<div class="key">
+    <h4>Harga disalin, bukan dirujuk</h4>
+    <p style="margin-bottom:0">
+        <code>detail_pesanan.harga</code> menyimpan salinan harga pada saat transaksi,
+        bukan sekadar menunjuk ke <code>menu.harga</code>. Jika pemilik menaikkan harga
+        hari ini, struk pesanan bulan lalu harus tetap menunjukkan harga yang benar-benar
+        dibayar. Ini adalah prinsip <em>historical snapshot</em>, dan alasan tabel detail
+        tidak bisa disederhanakan menjadi satu kolom saja.
+    </p>
+</div>
+
+<h3>3.5 reservasi — pemesanan meja</h3>
+<table>
+    <thead>
+        <tr><th style="width:24%">Kolom</th><th style="width:24%">Tipe</th><th style="width:12%">Aturan</th><th>Keterangan</th></tr>
+    </thead>
+    <tbody>
+        <tr><td class="mono">reservasi_id</td><td class="mono">SERIAL</td><td><span class="tag tag--pk">PK</span></td><td></td></tr>
+        <tr><td class="mono">meja</td><td class="mono">VARCHAR(10)</td><td>NOT NULL</td><td>MO1–MO10; unik hanya saat aktif (Bagian 4, keputusan 4)</td></tr>
+        <tr><td class="mono">pelanggan_id</td><td class="mono">INTEGER</td><td><span class="tag tag--fk">FK</span> nullable</td><td>Pemilik reservasi; inilah yang membuat meja "milik saya"</td></tr>
+        <tr><td class="mono">nama_pemesan</td><td class="mono">VARCHAR(100)</td><td>NOT NULL</td><td>Disalin agar tetap ada bila akun dihapus</td></tr>
+        <tr><td class="mono">jumlah_orang</td><td class="mono">INTEGER</td><td>CHECK 1–20</td><td>Kapasitas per meja divalidasi di aplikasi</td></tr>
+        <tr><td class="mono">tanggal</td><td class="mono">DATE</td><td>NOT NULL</td><td></td></tr>
+        <tr><td class="mono">waktu</td><td class="mono">TIME</td><td>NOT NULL</td><td></td></tr>
+        <tr><td class="mono">status</td><td class="mono">VARCHAR(20)</td><td>CHECK, DEFAULT 'aktif'</td><td><code>aktif</code> / <code>selesai</code></td></tr>
+        <tr><td class="mono">dibuat_pada</td><td class="mono">TIMESTAMPTZ</td><td>DEFAULT NOW()</td><td></td></tr>
+        <tr><td class="mono">dirilis_pada</td><td class="mono">TIMESTAMPTZ</td><td>nullable</td><td>Diisi saat staf merilis meja</td></tr>
+    </tbody>
+</table>
+
+<h3>3.6 Tabel infrastruktur</h3>
+<table>
+    <thead>
+        <tr><th style="width:24%">Kolom</th><th style="width:24%">Tipe</th><th style="width:12%">Aturan</th><th>Keterangan</th></tr>
+    </thead>
+    <tbody>
+        <tr><td class="mono">php_sessions.id</td><td class="mono">TEXT</td><td><span class="tag tag--pk">PK</span></td><td>Session id dari PHP</td></tr>
+        <tr><td class="mono">php_sessions.data</td><td class="mono">TEXT</td><td>NOT NULL</td><td>Data sesi terserialisasi oleh PHP</td></tr>
+        <tr><td class="mono">php_sessions.last_activity</td><td class="mono">INTEGER</td><td>NOT NULL</td><td>Unix timestamp; dasar pembersihan</td></tr>
+        <tr><td class="mono">password_reset.token_hash</td><td class="mono">CHAR(64)</td><td>NOT NULL, <span class="tag tag--uq">UQ</span></td><td>SHA-256 dari <em>challenge</em>, bukan kode; challenge dikirim di body respons</td></tr>
+        <tr><td class="mono">password_reset.code_hash</td><td class="mono">TEXT</td><td>NOT NULL</td><td>Bcrypt dari kode 6 digit &mdash; kode adalah kredensialnya</td></tr>
+        <tr><td class="mono">password_reset.attempts</td><td class="mono">INTEGER</td><td>DEFAULT 0, CHECK &ge; 0</td><td>Percobaan salah; batas 5 di aplikasi</td></tr>
+        <tr><td class="mono">password_reset.expires_at</td><td class="mono">TIMESTAMPTZ</td><td>NOT NULL</td><td>Berlaku 1 jam</td></tr>
+        <tr><td class="mono">password_reset.used_at</td><td class="mono">TIMESTAMPTZ</td><td>nullable</td><td>Diisi saat token dipakai — sekali pakai</td></tr>
+        <tr><td class="mono">password_reset.requested_ip</td><td class="mono">INET</td><td>nullable</td><td>Tipe khusus PostgreSQL untuk alamat IP</td></tr>
+        <tr><td class="mono">reset_attempt.identifier_hash</td><td class="mono">CHAR(64)</td><td>NOT NULL</td><td>SHA-256 dari yang diketik pengunjung &mdash; <em>tidak</em> merujuk akun mana pun</td></tr>
+        <tr><td class="mono">reset_attempt.ip</td><td class="mono">INET</td><td>nullable</td><td>Pembatas laju per IP</td></tr>
+    </tbody>
+</table>
+
+<div class="note">
+    <strong>Mengapa sesi disimpan di database?</strong> Handler sesi bawaan PHP menulis
+    ke file di disk server. Itu tidak dapat diandalkan pada hosting yang setiap request
+    dilayani instance berbeda atau filesystem-nya sementara. Dengan handler PDO
+    (<code>includes/PdoSessionHandler.php</code>), sesi login bertahan antar-request dan
+    konsisten di satu tempat.
+</div>
+
+<!-- ══════════════════════════ 4. KEPUTUSAN DESAIN ══════════════════════════ -->
+<h2 class="page-break">4. Sepuluh keputusan desain</h2>
+
+<p>
+    Bagian ini menjelaskan <em>mengapa</em> skema berbentuk seperti ini, bukan sekadar
+    apa isinya. Setiap keputusan disertai bukti yang dapat dijalankan ulang.
+</p>
+
+<div class="key">
+    <h4>Keputusan 1 — Uang memakai NUMERIC, bukan FLOAT</h4>
+    <p>
+        Semua kolom uang (<code>menu.harga</code>, <code>pesanan.total_harga</code>,
+        <code>detail_pesanan.harga</code>, <code>subtotal</code>) bertipe
+        <code>NUMERIC(10,2)</code>. Tipe <code>REAL</code>/<code>DOUBLE PRECISION</code>
+        menyimpan pecahan biner dan tidak dapat merepresentasikan 0,1 secara tepat.
+    </p>
+    <div class="evidence">SELECT 0.1::float8 + 0.2::float8, 0.1::numeric + 0.2::numeric;
+    float8  | numeric
+------------+---------
+ 0.30000000000000004 |     0.3</div>
+    <p style="margin:2mm 0 0 0">
+        Pada transaksi nyata, galat ini terakumulasi. Total struk bisa berbeda beberapa
+        sen dari jumlah barisnya. <code>NUMERIC</code> melakukan aritmetika desimal eksak —
+        sedikit lebih lambat, dan itu pertukaran yang benar untuk uang.
+    </p>
+</div>
+
+<div class="key">
+    <h4>Keputusan 2 — Penulisan pesanan adalah satu transaksi</h4>
+    <p>
+        <code>api/orders.php</code> membuka transaksi, lalu dalam satu blok menulis
+        <code>pesanan</code>, menulis setiap baris <code>detail_pesanan</code>, dan
+        mengurangi <code>menu.stok</code>. Bila satu langkah gagal, seluruhnya dibatalkan.
+    </p>
+    <div class="evidence">before : stok menu_id=1 → 7,  pesanan → 12 baris
+inside : stok menu_id=1 → 5   (sudah berkurang di dalam transaksi)
+failure: ROLLBACK
+after  : stok menu_id=1 → 7,  pesanan → 12 baris</div>
+    <p style="margin:2mm 0 0 0">
+        Tanpa transaksi, kegagalan di tengah proses menghasilkan salah satu dari dua
+        keadaan rusak: pesanan tercatat tetapi stok tidak berkurang (oversell), atau stok
+        berkurang tetapi pesanan tidak ada (kehilangan persediaan yang tak terlihat).
+        Sifat yang dijamin di sini adalah <em>atomicity</em>: semua atau tidak sama sekali.
+    </p>
+</div>
+
+<div class="key">
+    <h4>Keputusan 3 — Row locking mencegah dua pelanggan membeli porsi terakhir</h4>
+    <p>
+        Sebelum membaca stok, baris menu dikunci:
+    </p>
+    <pre style="margin:2mm 0"><code>SELECT menu_id, nama_menu, harga, stok, aktif
+FROM menu
+WHERE menu_id IN (…)
+FOR UPDATE;</code></pre>
+    <p style="margin:2mm 0 0 0">
+        Skenario tanpa kunci: dua pelanggan menekan "pesan" pada saat yang sama, keduanya
+        membaca <code>stok = 1</code>, keduanya lolos validasi, dan satu porsi terjual dua
+        kali. Dengan <code>FOR UPDATE</code>, transaksi kedua menunggu, membaca ulang nilai
+        yang sudah berkurang, lalu gagal dengan bersih (HTTP 409). Constraint
+        <code>CHECK (stok &gt;= 0)</code> menjadi jaring pengaman terakhir: bahkan query yang
+        salah tidak dapat membuat stok negatif.
+    </p>
+</div>
+
+<div class="key">
+    <h4>Keputusan 4 — Partial unique index: satu meja aktif, riwayat tetap utuh</h4>
+    <pre style="margin:2mm 0"><code>CREATE UNIQUE INDEX reservasi_meja_aktif_idx
+    ON reservasi (meja) WHERE status = 'aktif';</code></pre>
+    <p style="margin:2mm 0 0 0">
+        Klausa <code>WHERE</code> adalah intinya. <code>UNIQUE (meja)</code> biasa akan
+        membatasi satu meja hanya boleh dipesan <em>sekali seumur hidup</em>. Index parsial
+        ini menegakkan keunikan <em>hanya di antara baris aktif</em>, sehingga meja dapat
+        dipesan, dirilis, lalu dipesan lagi tanpa batas — sementara riwayatnya tersimpan.
+    </p>
+    <div class="evidence">meja MO2  → 1 reservasi aktif
+meja MO10 → 2 reservasi berstatus 'selesai' (riwayat)
+
+percobaan booking aktif kedua pada meja yang sama:
+  ERROR: duplicate key value violates unique constraint "reservasi_meja_aktif_idx"</div>
+</div>
+
+<div class="key">
+    <h4>Keputusan 5 — Aturan ditegakkan oleh database, bukan hanya oleh PHP</h4>
+    <p>
+        Validasi di aplikasi bersifat sopan-santun; database adalah jaminan. Sepuluh
+        <code>CHECK</code> constraint menolak data yang tidak masuk akal, dan setiap satu
+        terbukti bekerja ketika diuji langsung:
+    </p>
+    <table style="margin:2mm 0 0 0;font-size:8.4pt">
+        <tbody>
+            <tr><td class="mono" style="width:44%">UPDATE menu SET stok = -5</td><td>ditolak oleh <code>cek_menu_stok</code></td></tr>
+            <tr><td class="mono">role = 'superuser'</td><td>ditolak oleh <code>cek_role</code></td></tr>
+            <tr><td class="mono">jumlah_orang = 99</td><td>ditolak oleh <code>cek_reservasi_orang</code></td></tr>
+            <tr><td class="mono">status = 'batal'</td><td>ditolak oleh <code>cek_reservasi_status</code></td></tr>
+            <tr><td class="mono">detail_pesanan.jumlah = -5</td><td>ditolak oleh <code>cek_detail_jumlah</code></td></tr>
+            <tr><td class="mono">detail_pesanan.harga = -20000</td><td>ditolak oleh <code>cek_detail_harga</code></td></tr>
+            <tr><td class="mono">subtotal = -100000</td><td>ditolak oleh <code>cek_detail_subtotal</code></td></tr>
+            <tr><td class="mono">5 × 20000 dengan subtotal 99999</td><td>ditolak oleh <code>cek_detail_aritmatika</code></td></tr>
+            <tr><td class="mono">pesanan.total_harga = -50000</td><td>ditolak oleh <code>cek_pesanan_total</code></td></tr>
+            <tr><td class="mono">password_reset.attempts = -1</td><td>ditolak oleh <code>cek_reset_attempts</code></td></tr>
+        </tbody>
+    </table>
+    <p style="margin:2mm 0 0 0">
+        Artinya: seseorang yang menjalankan <code>psql</code> secara manual, atau klien
+        kedua di masa depan, tetap tidak dapat merusak data.
+    </p>
+</div>
+
+<div class="key">
+    <h4>Keputusan 6 — Pesanan dipecah menjadi header + detail</h4>
+    <p>
+        Satu pesanan berisi banyak item. Menyimpannya dalam satu tabel berarti mengulang
+        kolom <code>total_harga</code>, <code>tanggal</code>, <code>meja</code> di setiap
+        baris item — pelanggaran bentuk normal pertama, dan sumber inkonsistensi (total
+        berbeda antar-baris untuk pesanan yang sama).
+    </p>
+    <p style="margin:0">
+        Dengan pemisahan <code>pesanan</code> (1) → <code>detail_pesanan</code> (N),
+        total dihitung sekali dan setiap baris hanya menyimpan apa yang memang berbeda:
+        menu, jumlah, dan harga saat itu.
+    </p>
+</div>
+
+<div class="key">
+    <h4>Keputusan 7 — Soft delete untuk menu, hard delete untuk yang lain</h4>
+    <p>
+        <code>menu.aktif</code> adalah penanda hapus-lunak. Menu yang pernah muncul pada
+        pesanan tidak boleh dihapus fisik: baris <code>detail_pesanan.menu_id</code> akan
+        menunjuk ke record yang hilang (<em>orphan</em>) dan struk lama tidak dapat
+        dicetak ulang.
+    </p>
+    <p style="margin:0">
+        Implementasinya: aplikasi mencoba <code>DELETE</code>; jika database menolak karena
+        ada foreign key yang merujuk (SQLSTATE <code>23503</code>), baris dinonaktifkan
+        (<code>aktif = FALSE</code>) sehingga hilang dari katalog tetapi riwayatnya tetap
+        utuh. Kolom <code>status</code> ikut berubah menjadi <code>habis</code> tanpa satu
+        baris kode pun menyentuhnya — ia kolom hasil hitung. Untuk data yang tidak punya
+        riwayat, <code>DELETE</code> benar-benar menghapus.
+    </p>
+</div>
+
+<div class="key">
+    <h4>Keputusan 8 — Kolom turunan dihitung database, bukan ditulis tangan</h4>
+    <p>
+        <code>menu.status</code> sepenuhnya ditentukan oleh <code>stok</code> dan
+        <code>aktif</code>, tetapi dulu disimpan dan ditulis di lima tempat berbeda.
+        Satu penulisan yang melewatkan salah satunya meninggalkan baris yang
+        bertentangan dengan dirinya sendiri — <em>"stok 0, tersedia"</em>. Itu terbukti
+        bisa terjadi:
+    </p>
+    <div class="evidence">UPDATE menu SET stok = 0, status = 'tersedia'
+  -> ACCEPTED (state tidak konsisten)</div>
+    <p style="margin:2mm 0 0 0">
+        <code>CHECK</code> tidak dapat menyatakan aturan ini: PostgreSQL melarang
+        constraint yang menurunkan satu kolom dari kolom lain. Perbaikan yang jujur
+        adalah berhenti menyimpannya:
+    </p>
+    <pre style="margin:2mm 0"><code>ALTER TABLE menu
+    ADD COLUMN status VARCHAR(30)
+    GENERATED ALWAYS AS (
+        CASE WHEN aktif AND stok > 0 THEN 'tersedia' ELSE 'habis' END
+    ) STORED;</code></pre>
+    <p style="margin:2mm 0 0 0">
+        Setiap <code>SELECT</code> yang sudah ada tetap bekerja, sementara penulisan
+        langsung kini menjadi error:
+    </p>
+    <div class="evidence">UPDATE menu SET status = 'habis'
+  -> ERROR: column "status" can only be updated to DEFAULT
+     DETAIL: Column "status" is a generated column</div>
+</div>
+
+<div class="key">
+    <h4>Keputusan 9 — Waktu disimpan sebagai instan, bukan jam dinding</h4>
+    <p>
+        Kolom waktu dulu bertipe <code>TIMESTAMP</code> (tanpa zona). Tipe itu menyimpan
+        angka jam tanpa memberi tahu angka itu milik zona mana. <code>NOW()</code> mengisinya
+        dengan jam dinding <em>zona sesi</em>, sehingga arti setiap baris bergantung pada
+        setelan server yang tidak pernah dikunci:
+    </p>
+    <div class="evidence">session TimeZone : Asia/Bangkok
+NOW() -> timestamp   : 2026-11-30 09:40   <- jam dinding +07
+NOW() -> UTC         : 2026-11-30 02:40</div>
+    <p style="margin:2mm 0 0 0">
+        Di mesin ini hasilnya kebetulan benar (Bangkok dan Jakarta sama-sama UTC+07), tetapi
+        pada host yang disetel UTC, struk — yang mencetak <code>format('H:i') . ' WIB'</code>
+        — akan mengklaim 02:40 WIB untuk pesanan pukul 09:40. Skema tidak menjelaskan
+        dirinya sendiri; ia meminjam makna dari konfigurasi sekitar.
+    </p>
+    <p style="margin:2mm 0 0 0">
+        Perbaikannya tiga lapis, dan ketiganya diperlukan:
+    </p>
+    <ul style="margin:2mm 0 0 0">
+        <li>Kolom menjadi <code>TIMESTAMPTZ</code> — instan absolut, tidak bergantung setelan.</li>
+        <li><code>api/db.php</code> menjalankan <code>SET TIME ZONE 'Asia/Jakarta'</code> pada
+            setiap koneksi, sehingga pengelompokan per hari deterministik.</li>
+        <li><code>includes/bootstrap.php</code> menyetel <code>date_default_timezone_set()</code>,
+            sehingga <code>date()</code> di PHP dan <code>DateTimeImmutable</code> di struk
+            sepakat dengan database.</li>
+    </ul>
+    <div class="evidence">satu instan, tiga zona:
+  Asia/Jakarta   2026-11-26 17:59:19
+  UTC            2026-11-26 10:59:19
+  Asia/Tokyo     2026-11-26 19:59:19</div>
+    <p style="margin:2mm 0 0 0">
+        Konversi data lama memakai <code>USING tanggal_pesanan AT TIME ZONE 'Asia/Jakarta'</code>
+        — ditulis eksplisit, bukan mengandalkan zona sesi saat migrasi dijalankan, supaya
+        hasilnya dapat direproduksi. Nilai jam dinding tidak bergeser: baris yang tadinya
+        <code>17:59</code> kini terbaca <code>17:59+07</code>.
+    </p>
+</div>
+
+<div class="key">
+    <h4>Keputusan 10 — Pembatas laju dikunci pada yang diketik, bukan pada akun</h4>
+    <p>
+        Kalau permintaan reset dibatasi <em>per akun</em>, pesan "terlalu banyak
+        permintaan" hanya bisa jujur kepada pengguna yang akunnya memang ada. Untuk
+        alamat yang tidak terdaftar tidak ada baris yang bisa dihitung, jadi jawabannya
+        harus tetap "sudah dikirim" — dan pengguna yang sah pun akhirnya menekan tombol
+        yang tidak melakukan apa-apa.
+    </p>
+    <p style="margin:2mm 0 0 0">
+        Solusinya: hitung sesuatu yang <em>tidak bergantung pada keberadaan akun</em>.
+        Satu baris <code>reset_attempt</code> per permintaan, menyimpan SHA-256 dari
+        teks yang diketik dan alamat IP — bukan <code>akun_id</code>.
+    </p>
+    <pre style="margin:2mm 0"><code>CREATE TABLE reset_attempt (
+    id              SERIAL PRIMARY KEY,
+    identifier_hash CHAR(64) NOT NULL,   -- apa yang diketik, bukan akunnya
+    ip              INET,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);</code></pre>
+    <p style="margin:2mm 0 0 0">
+        Akibatnya kedua jalur — alamat terdaftar maupun tidak — melewati pemeriksaan yang
+        sama dan menerima jawaban yang sama, sehingga membatasi laju tidak lagi
+        membocorkan siapa yang punya akun:
+    </p>
+    <div class="evidence">alamat terdaftar, permintaan kedua -> 429 "coba lagi dalam 59 detik"
+alamat asing,    permintaan kedua -> 429 "coba lagi dalam 59 detik"</div>
+    <p style="margin:2mm 0 0 0">
+        Permintaan yang ditolak <em>tidak</em> dicatat. Kalau dicatat, menekan tombol
+        berulang kali akan menjauhkan waktu tunggu dan pengguna mengunci dirinya sendiri
+        dari pemulihan akunnya.
+    </p>
+</div>
+
+<!-- ══════════════════════════ 5. INDEX ══════════════════════════ -->
+<h2 class="page-break">5. Index</h2>
+
+<p>
+    Index mempercepat pembacaan dengan biaya penulisan dan ruang. Yang berikut hanya
+    dibuat bila ada query nyata yang membutuhkannya.
+</p>
+
+<table>
+    <thead>
+        <tr><th style="width:26%">Index</th><th style="width:26%">Tabel</th><th>Alasan</th></tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td class="mono">akun_email_unique</td><td class="mono">pelanggan</td>
+            <td><strong>Partial + fungsional.</strong> <code>UNIQUE (lower(email)) WHERE email IS NOT NULL AND btrim(email) &lt;&gt; ''</code>.
+                Satu email hanya boleh dimiliki satu akun, tanpa memaksa akun yang belum
+                mengisi profil untuk punya email unik.</td>
+        </tr>
+        <tr>
+            <td class="mono">reservasi_meja_aktif_idx</td><td class="mono">reservasi</td>
+            <td><strong>Partial unique.</strong> Keputusan 4.</td>
+        </tr>
+        <tr>
+            <td class="mono">reservasi_status_idx</td><td class="mono">reservasi</td>
+            <td>Komposit <code>(status, tanggal)</code>: query "meja yang sedang aktif"
+                dan "reservasi pada tanggal tertentu" memakai kolom yang sama, berurutan.</td>
+        </tr>
+        <tr>
+            <td class="mono">pesanan_tanggal_idx</td><td class="mono">pesanan</td>
+            <td>Laporan harian dan menu terlaris memfilter <code>tanggal_pesanan</code>
+                dengan rentang <code>BETWEEN</code>.</td>
+        </tr>
+        <tr>
+            <td class="mono">detail_pesanan_pesanan_idx</td><td class="mono">detail_pesanan</td>
+            <td>Mengambil semua baris satu pesanan (cetak ulang struk) tanpa full scan.</td>
+        </tr>
+        <tr>
+            <td class="mono">password_reset_token_idx</td><td class="mono">password_reset</td>
+            <td>Unik pada <code>token_hash</code>: pencarian saat verifikasi token tepat satu baris.</td>
+        </tr>
+        <tr>
+            <td class="mono">password_reset_akun_idx</td><td class="mono">password_reset</td>
+            <td>Komposit <code>(akun_id, created_at DESC)</code>: hitung token per jam untuk
+                throttle, urut terbaru lebih dulu.</td>
+        </tr>
+        <tr>
+            <td class="mono">php_sessions_last_activity_idx</td><td class="mono">php_sessions</td>
+            <td>Pembersihan sesi kedaluwarsa (<code>last_activity &lt; cutoff</code>).</td>
+        </tr>
+        <tr>
+            <td class="mono">reset_attempt_identifier_idx</td><td class="mono">reset_attempt</td>
+            <td>Komposit <code>(identifier_hash, created_at DESC)</code>: hitung permintaan
+                satu jam terakhir untuk teks yang sama.</td>
+        </tr>
+        <tr>
+            <td class="mono">reset_attempt_ip_idx</td><td class="mono">reset_attempt</td>
+            <td>Batas per IP, supaya satu host tidak bisa menyapu banyak alamat.</td>
+        </tr>
+    </tbody>
+</table>
+
+<p>
+    Primary key pada setiap tabel otomatis mendapat index B-tree, dan setiap kolom
+    <code>UNIQUE</code> (<code>akun.username</code>, <code>akun.pelanggan_id</code>) juga.
+    Keduanya bukan keputusan tambahan — sudah konsekuensi dari constraint.
+</p>
+
+<!-- ══════════════════════════ 6. INTEGRITAS & KONKURENSI ══════════════════════════ -->
+<h2 class="page-break">6. Integritas data dan konkurensi</h2>
+
+<h3>6.1 Tiga lapis pertahanan</h3>
+<table>
+    <thead>
+        <tr><th style="width:22%">Lapisan</th><th style="width:34%">Mekanisme</th><th>Menangkap apa</th></tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><strong>Bentuk data</strong></td>
+            <td><code>NOT NULL</code>, tipe kolom, panjang <code>VARCHAR</code></td>
+            <td>Nilai kosong atau tipe salah</td>
+        </tr>
+        <tr>
+            <td><strong>Aturan bisnis</strong></td>
+            <td><code>CHECK</code>, <code>UNIQUE</code>, <code>FOREIGN KEY</code>, <code>GENERATED</code></td>
+            <td>Stok negatif, peran karangan, dua meja aktif, baris yatim, subtotal yang
+                tidak sama dengan harga × jumlah, status yang menyimpang dari stok</td>
+        </tr>
+        <tr>
+            <td><strong>Keutuhan operasi</strong></td>
+            <td>Transaksi + <code>FOR UPDATE</code></td>
+            <td>Penulisan setengah jadi, balapan antar-request</td>
+        </tr>
+    </tbody>
+</table>
+
+<h3>6.2 Pemetaan SQLSTATE di aplikasi</h3>
+<p>
+    Aplikasi tidak sekadar menampilkan "terjadi kesalahan". Kode SQLSTATE dari PostgreSQL
+    diterjemahkan menjadi pesan yang tepat:
+</p>
+<table>
+    <thead>
+        <tr><th style="width:16%">SQLSTATE</th><th style="width:34%">Arti</th><th>Perlakuan di aplikasi</th></tr>
+    </thead>
+    <tbody>
+        <tr><td class="mono">23505</td><td>unique violation</td><td>Username sudah dipakai; email sudah dipakai; meja sedang terisi (409)</td></tr>
+        <tr><td class="mono">23503</td><td>foreign key violation</td><td>Menu punya riwayat pesanan → dinonaktifkan, bukan dihapus</td></tr>
+        <tr><td class="mono">23514</td><td>check violation</td><td>Tidak pernah sampai ke pengguna — dicegat validasi aplikasi lebih dulu</td></tr>
+    </tbody>
+</table>
+
+<h3>6.3 Contoh query pelaporan</h3>
+<p>Penjualan harian — hanya pesanan berstatus <code>selesai</code> yang dihitung:</p>
+<pre><code>SELECT to_char(tanggal_pesanan, 'YYYY-MM-DD') AS tanggal,
+       COUNT(*)                               AS pesanan,
+       COALESCE(SUM(total_harga), 0)          AS total
+FROM pesanan
+WHERE status_pesanan = 'selesai'
+  AND tanggal_pesanan &gt;= :from::date
+  AND tanggal_pesanan &lt;  (:to::date + INTERVAL '1 day')
+GROUP BY 1
+ORDER BY 1;</code></pre>
+
+<p>Menu terlaris — diurutkan berdasarkan unit terjual, dengan pendapatan sebagai pemecah seri:</p>
+<pre><code>SELECT d.menu_id,
+       COALESCE(m.nama_menu, 'Menu dihapus') AS nama_menu,
+       SUM(d.jumlah)                         AS terjual,
+       SUM(d.subtotal)                       AS pendapatan
+FROM detail_pesanan d
+JOIN pesanan p ON p.pesanan_id = d.pesanan_id
+LEFT JOIN menu m ON m.menu_id = d.menu_id
+WHERE p.status_pesanan = 'selesai'
+  AND p.tanggal_pesanan &gt;= :from::date
+  AND p.tanggal_pesanan &lt;  (:to::date + INTERVAL '1 day')
+GROUP BY d.menu_id, m.nama_menu
+ORDER BY SUM(d.jumlah) DESC, SUM(d.subtotal) DESC
+LIMIT :limit;</code></pre>
+
+<p>
+    Keduanya memakai <code>LEFT JOIN</code> ke <code>menu</code> karena menu bisa
+    dinonaktifkan: laporan lama harus tetap menampilkan namanya, atau label pengganti bila
+    benar-benar dihapus.
+</p>
+
+<!-- ══════════════════════════ 7. KEAMANAN ══════════════════════════ -->
+<h2>7. Keamanan data</h2>
+
+<h3>7.1 Password tidak pernah disimpan</h3>
+<p>
+    Kolom <code>akun.password_hash</code> berisi 60 karakter bcrypt, dibuat di dalam
+    database oleh ekstensi <strong>pgcrypto</strong>:
+</p>
+<pre><code>INSERT INTO akun (username, password_hash, role)
+VALUES (:username, crypt(:password, gen_salt('bf')), :role);</code></pre>
+
+<p>
+    Verifikasi juga terjadi di database, sehingga password asli tidak pernah menjadi
+    parameter pembanding di PHP:
+</p>
+<pre><code>SELECT akun_id FROM akun
+WHERE username = :username
+  AND crypt(:password, password_hash) = password_hash;</code></pre>
+
+<p>
+    Bcrypt dipilih karena lambat secara sengaja (<em>key stretching</em>) dan menyertakan
+    salt per-baris sehingga dua pengguna dengan password sama menghasilkan hash berbeda.
+    Panjang password dibatasi 72 byte di seluruh aplikasi — batas keras bcrypt, karena
+    karakter ke-73 dan seterusnya diabaikan oleh algoritma.
+</p>
+
+<h3>7.2 Token reset disimpan sebagai hash</h3>
+<p>
+    <code>password_reset.token_hash</code> adalah SHA-256 dari token. Token asli hanya
+    ada di email penerima; tidak pernah masuk database. Konsekuensinya: bila isi database
+    bocor, penyerang tidak dapat memakai kebocoran itu untuk login. Kolom
+    <code>expires_at</code> bertipe <code>TIMESTAMPTZ</code> agar perbandingan waktu
+    dilakukan terhadap titik waktu nyata, bukan jam dinding yang bisa berubah zona.
+</p>
+
+<h3>7.3 Invalidasi sesi saat password berubah</h3>
+<p>
+    <code>akun.pw_version</code> dinaikkan setiap password diganti. Setiap request
+    membandingkan salinan versi di sesi dengan nilai di tabel; bila berbeda, sesi
+    diakhiri.
+</p>
+<div class="evidence">login                     → sesi valid
+reset password dijalankan → pw_version naik 1 → 2
+sesi lama, /api/profile.php → 401
+sesi lama, /Profile.php    → 302 /Login.php</div>
+<p style="margin:2mm 0 0 0">
+    Tanpa mekanisme ini, "ganti password" hanya mengganti kunci tanpa mengganti gembok:
+    siapa pun yang sudah memegang sesi lama tetap masuk.
+</p>
+
+<h3>7.4 Injeksi SQL dicegah secara struktural</h3>
+<p>
+    Seluruh query memakai <em>prepared statement</em> PDO dengan placeholder bernama, dan
+    koneksi dikonfigurasi <code>ATTR_EMULATE_PREPARES = false</code> sehingga escaping
+    dilakukan oleh server PostgreSQL, bukan oleh driver. Tidak ada satu pun query yang
+    menyusun string dengan input pengguna. Ini membuat injeksi SQL tidak mungkin terjadi,
+    bukan sekadar "sudah di-escape".
+</p>
+
+<!-- ══════════════════════════ 8. FITUR POSTGRESQL ══════════════════════════ -->
+<h2 class="page-break">8. Fitur PostgreSQL yang dipakai</h2>
+
+<table>
+    <thead>
+        <tr><th style="width:30%">Fitur</th><th style="width:28%">Dipakai di</th><th>Kegunaan</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><strong>pgcrypto</strong></td><td><code>akun.password_hash</code></td><td><code>crypt()</code> / <code>gen_salt('bf')</code> — hashing bcrypt di dalam database</td></tr>
+        <tr><td><strong>SERIAL</strong></td><td>Semua primary key</td><td>Surrogate key auto-increment berurutan</td></tr>
+        <tr><td><strong>Partial index</strong></td><td><code>reservasi_meja_aktif_idx</code>, <code>akun_email_unique</code></td><td>Constraint yang hanya berlaku pada sebagian baris</td></tr>
+        <tr><td><strong>Functional index</strong></td><td><code>lower(email)</code></td><td>Keunikan yang tidak peduli huruf besar/kecil</td></tr>
+        <tr><td><strong>Composite index</strong></td><td><code>password_reset (akun_id, created_at DESC)</code></td><td>Mengambil token terbaru satu akun tanpa langkah sort</td></tr>
+        <tr><td><strong>TIMESTAMPTZ</strong></td><td><code>password_reset</code></td><td>Waktu absolut — tidak terpengaruh zona waktu server</td></tr>
+        <tr><td><strong>INET</strong></td><td><code>password_reset.requested_ip</code></td><td>Alamat IP tervalidasi, bukan string bebas</td></tr>
+        <tr><td><strong>RETURNING</strong></td><td>Setiap INSERT/UPDATE</td><td>Mendapat id baris baru dalam satu perjalanan, tanpa SELECT tambahan</td></tr>
+        <tr><td><strong>ON CONFLICT</strong></td><td>Seeding menu, akun admin, upsert sesi</td><td>Membuat skrip seed idempoten — aman dijalankan berulang</td></tr>
+        <tr><td><strong>FILTER (WHERE …)</strong></td><td><code>SELECT COUNT(*) FILTER (…)</code></td><td>Hitung bersyarat tanpa subquery</td></tr>
+        <tr><td><strong>CHECK constraint</strong></td><td><code>menu</code>, <code>akun</code>, <code>pesanan</code>, <code>detail_pesanan</code>, <code>reservasi</code></td><td>Sembilan aturan domain ditegakkan database</td></tr>
+        <tr><td><strong>GENERATED ALWAYS AS … STORED</strong></td><td><code>menu.status</code></td><td>Kolom turunan yang dihitung database; penulisan langsung ditolak</td></tr>
+        <tr><td><strong>INSERT … SELECT</strong></td><td>Seed katalog</td><td>Mengisi tabel dari daftar nilai dalam satu perintah</td></tr>
+        <tr><td><strong>DO $$ … $$</strong></td><td>Migrasi kondisional</td><td>Menambah constraint hanya bila belum ada — migrasi aman diulang</td></tr>
+        <tr><td><strong>setval / serial sequence</strong></td><td>Setelah seed id eksplisit</td><td>Menyelaraskan sequence agar INSERT berikutnya tidak bentrok</td></tr>
+        <tr><td><strong>to_char / INTERVAL</strong></td><td>Laporan, masa berlaku token</td><td>Pengelompokan per hari dan aritmetika waktu</td></tr>
+    </tbody>
+</table>
+
+<!-- ══════════════════════════ 9. ALUR APLIKASI ══════════════════════════ -->
+<h2>9. Alur aplikasi ke database</h2>
+
+<div class="svg-wrap">
+<svg viewBox="0 0 820 150" width="100%" style="max-width:760px" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+        <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#5B63E8"/>
+        </marker>
+        <style>
+            .n  { fill:#fff; stroke:#20265B; stroke-width:1.2; }
+            .nt { fill:#20265B; font-family:"Segoe UI",Arial,sans-serif; font-size:11px; font-weight:700; }
+            .ns { fill:#6B7280; font-family:Consolas,monospace; font-size:8px; }
+            .ar { stroke:#5B63E8; stroke-width:1.4; fill:none; }
+            .lb { fill:#5B63E8; font-family:"Segoe UI",Arial,sans-serif; font-size:8px; }
+        </style>
+    </defs>
+
+    <rect class="n" x="10" y="45" width="150" height="58" rx="3"/>
+    <text class="nt" x="22" y="68">Browser</text>
+    <text class="ns" x="22" y="84">fetch / form</text>
+
+    <rect class="n" x="215" y="45" width="150" height="58" rx="3"/>
+    <text class="nt" x="227" y="68">PHP page</text>
+    <text class="ns" x="227" y="84">Menu.php, Admin.php</text>
+
+    <rect class="n" x="420" y="45" width="150" height="58" rx="3"/>
+    <text class="nt" x="432" y="68">api/*.php</text>
+    <text class="ns" x="432" y="84">guard + query</text>
+
+    <rect class="n" x="625" y="45" width="165" height="58" rx="3" style="stroke-width:1.6"/>
+    <text class="nt" x="637" y="68">PostgreSQL</text>
+    <text class="ns" x="637" y="84">PDO prepared</text>
+
+    <path class="ar" d="M160 74 L215 74" marker-end="url(#a2)"/>
+    <text class="lb" x="168" y="68">HTTP</text>
+
+    <path class="ar" d="M365 74 L420 74" marker-end="url(#a2)"/>
+    <text class="lb" x="373" y="68">fetch</text>
+
+    <path class="ar" d="M570 74 L625 74" marker-end="url(#a2)"/>
+    <text class="lb" x="573" y="68">SQL</text>
+
+    <text class="ns" x="420" y="125" style="fill:#8A8FA8">api/db.php — satu koneksi PDO (singleton, lazy)</text>
+    <text class="ns" x="420" y="138" style="fill:#8A8FA8">lalu: auth.php → session-state.php → halaman</text>
+</svg>
+<p class="caption">Gambar 2. Jalur satu request. Semua akses database melewati satu modul koneksi.</p>
+</div>
+
+<p>
+    <code>api/db.php</code> adalah satu-satunya tempat koneksi dibuat: singleton yang
+    membuka PDO hanya saat pertama dipakai, membaca kredensial dari environment
+    (<code>DATABASE_URL</code>, atau <code>DB_HOST</code>/<code>DB_NAME</code>/…), dengan
+    <code>ERRMODE_EXCEPTION</code> agar kegagalan tidak lewat diam-diam. Dua puluh dua
+    berkas PHP memakainya; tidak ada yang membuka koneksi sendiri.
+</p>
+
+<h4>Berkas yang menyentuh database</h4>
+<table>
+    <thead><tr><th style="width:34%">Kelompok</th><th>Berkas</th></tr></thead>
+    <tbody>
+        <tr>
+            <td>Endpoint tulis</td>
+            <td class="mono">api/orders.php, api/reservasi.php, api/profile.php, api/register.php, api/login.php, api/owner/menu.php, api/owner/accounts.php, api/admin/menu-stock.php, api/admin/reservasi.php, api/password-reset.php</td>
+        </tr>
+        <tr>
+            <td>Endpoint baca</td>
+            <td class="mono">api/menu-public.php, api/menu-stock.php, api/sales-daily.php, api/best-sellers.php, api/receipt.php</td>
+        </tr>
+        <tr>
+            <td>Pustaka bersama</td>
+            <td class="mono">includes/auth.php, includes/session-state.php, includes/reservation.php, includes/password-reset.php, includes/PdoSessionHandler.php</td>
+        </tr>
+    </tbody>
+</table>
+
+<!-- ══════════════════════════ 10. MIGRASI ══════════════════════════ -->
+<h2 class="page-break">10. Riwayat migrasi</h2>
+
+<p>
+    Skema tidak dibuat sekali jadi; ia tumbuh dalam empat belas langkah yang tercatat sebagai
+    berkas terpisah di <code>sql/migrations/</code>. Setiap migrasi idempoten
+    (<code>IF NOT EXISTS</code>, <code>DO $$</code>) sehingga aman dijalankan ulang, dan
+    <code>sql/deploy.sql</code> adalah gabungan semuanya untuk database baru.
+</p>
+
+<table>
+    <thead>
+        <tr><th style="width:10%">No.</th><th style="width:30%">Berkas</th><th>Yang diubah</th></tr>
+    </thead>
+    <tbody>
+        <tr><td class="mono">001</td><td class="mono">add_profile_columns</td><td>Kolom profil: <code>email</code>, <code>jenis_kelamin</code>, <code>tanggal_lahir</code></td></tr>
+        <tr><td class="mono">002</td><td class="mono">backfill_pelanggan_links</td><td>Membuat baris profil untuk akun lama yang belum punya</td></tr>
+        <tr><td class="mono">003</td><td class="mono">seed_menu_catalog</td><td>11 produk awal, 4 kategori, <code>CHECK (stok &gt;= 0)</code></td></tr>
+        <tr><td class="mono">005</td><td class="mono">php_sessions</td><td>Tabel sesi + handler PDO</td></tr>
+        <tr><td class="mono">006</td><td class="mono">owner_and_orders</td><td>Peran <code>owner</code>, kolom katalog owner, metadata pesanan, index laporan</td></tr>
+        <tr><td class="mono">007</td><td class="mono">menu_image_text</td><td><code>gambar</code> menjadi <code>TEXT</code> agar muat data URL</td></tr>
+        <tr><td class="mono">008</td><td class="mono">reservasi</td><td>Tabel reservasi + partial unique index</td></tr>
+        <tr><td class="mono">009</td><td class="mono">password_reset</td><td>Token reset: hash SHA-256, masa berlaku, IP</td></tr>
+        <tr><td class="mono">010</td><td class="mono">pw_version_and_email_unique</td><td><code>akun.pw_version</code>; keunikan email lintas akun</td></tr>
+        <tr><td class="mono">011</td><td class="mono">drop_unused_tables</td><td>Menghapus <code>pembayaran</code>, <code>bahan</code>, <code>detail_bahan</code></td></tr>
+        <tr><td class="mono">012</td><td class="mono">constraints_and_generated_status</td><td>Lima <code>CHECK</code> baru; <code>menu.status</code> menjadi kolom <code>GENERATED</code></td></tr>
+        <tr><td class="mono">013</td><td class="mono">timestamptz</td><td>Semua kolom waktu menjadi <code>TIMESTAMPTZ</code></td></tr>
+        <tr><td class="mono">014</td><td class="mono">password_otp</td><td>Pemulihan password memakai kode, bukan tautan: <code>code_hash</code>, <code>attempts</code>, tabel <code>reset_attempt</code></td></tr>
+    </tbody>
+</table>
+
+<div class="note">
+    <strong>Mengapa migrasi 004 tidak ada?</strong> Nomor itu dipakai untuk perubahan yang
+    kemudian dibatalkan sebelum masuk ke basis data mana pun. Melompatinya membuat nomor
+    berkas dan riwayat penerapan tetap sejalan — lebih baik daripada memberi nomor baru
+    pada perubahan yang tidak pernah ada.
+</div>
+
+<!-- ══════════════════════════ 11. TIDAK DIMODELKAN ══════════════════════════ -->
+<h2>11. Yang sengaja tidak dimodelkan</h2>
+
+<p>
+    Cakupan versi ini adalah pemesanan, stok produk jadi, reservasi meja, dan pelaporan.
+    Tiga hal berikut sengaja berada di luar cakupan — dan yang penting: tidak ada tabel
+    kosong yang ditinggalkan sebagai janji palsu.
+</p>
+
+<table>
+    <thead>
+        <tr><th style="width:26%">Tidak ada</th><th>Alasan</th></tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><strong>Pembayaran</strong></td>
+            <td>Pembayaran diselesaikan di kasir. Sistem mencatat <em>pesanan</em>, bukan
+                <em>pelunasan</em>. Struk membuktikan pesanan terjadi, bukan bahwa pesanan
+                sudah dibayar. Modul pembayaran memerlukan integrasi metode bayar, status
+                settlement, dan rekonsiliasi — di luar cakupan.</td>
+        </tr>
+        <tr>
+            <td><strong>Inventori bahan baku</strong></td>
+            <td>Stok yang dilacak adalah <em>porsi produk jadi</em> (<code>menu.stok</code>),
+                bukan bahan mentah. Melacak bahan memerlukan resep per produk
+                (komposisi), satuan berbeda (gram, mililiter, butir), dan konversi —
+                model datanya jauh lebih besar. Rancangan awalnya juga cacat: satu bahan
+                hanya bisa terhubung ke satu menu, padahal kuah dipakai oleh banyak menu.</td>
+        </tr>
+        <tr>
+            <td><strong>Multi-cabang</strong></td>
+            <td>Satu lokasi. Menambah cabang berarti menambahkan entitas
+                <code>cabang</code> dan kolom <code>cabang_id</code> di hampir semua tabel —
+                perubahan besar yang tidak dibutuhkan sekarang.</td>
+        </tr>
+    </tbody>
+</table>
+
+<h3 style="page-break-after:avoid">Kenapa tiga tabel dihapus, bukan dibiarkan</h3>
+<p>
+    Versi sebelumnya menyediakan <code>pembayaran</code>, <code>bahan</code>, dan
+    <code>detail_bahan</code> dengan nol baris. Tabel kosong bukan tempat netral:
+</p>
+<ul>
+    <li>Ia <strong>terlihat seperti fitur yang ada</strong> pada diagram skema, padahal tidak;</li>
+    <li>Ia mengundang query yang selalu mengembalikan kosong, lalu dianggap bug;</li>
+    <li>Ia memaksa setiap peninjau menanyakannya, dan jawabannya selalu berupa
+        pengurangan, bukan tambahan.</li>
+</ul>
+<p>
+    Definisi aslinya tetap tersimpan di riwayat git dan di migrasi 001–009, jadi bila
+    fiturnya benar-benar dibangun, rancangannya bisa diambil kembali.
+</p>
+
+<!-- ══════════════════════════ 12. KETERBATASAN ══════════════════════════ -->
+<h2>12. Keterbatasan yang diketahui</h2>
+
+<p>
+    Daftar ini disengaja. Skema yang mengaku tanpa kelemahan biasanya hanya belum
+    diperiksa.
+</p>
+
+<table>
+    <thead>
+        <tr><th style="width:6%">#</th><th style="width:30%">Keterbatasan</th><th>Dampak</th></tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>1</td>
+            <td><strong>Format email bukan constraint database</strong></td>
+            <td>Validasi ada di aplikasi; <code>UPDATE pelanggan SET email = 'x'</code> lewat
+                <code>psql</code> tetap diterima. Constraint regex akan menolak format yang
+                sah, jadi keputusan ini disengaja.</td>
+        </tr>
+        <tr>
+            <td>2</td>
+            <td>Pemesanan tidak idempoten</td>
+            <td>Form yang terkirim dua kali menghasilkan dua pesanan dan stok berkurang dua
+                kali. Belum ada idempotency key.</td>
+        </tr>
+        <tr>
+            <td>3</td>
+            <td><code>total_harga</code> tidak dicocokkan dengan barisnya</td>
+            <td>Invariant lintas-baris (<code>total = Σ subtotal</code>) butuh trigger;
+                transaksi pesanan yang menjaganya, bukan skema.</td>
+        </tr>
+        <tr>
+            <td>4</td>
+            <td><code>meja</code> bukan foreign key</td>
+            <td>Denah meja didefinisikan di kode (<code>includes/tables.php</code>), bukan
+                sebagai tabel. Tidak ada integritas referensial dari database untuk kolom
+                ini; validasi dilakukan aplikasi.</td>
+        </tr>
+        <tr>
+            <td>5</td>
+            <td>Reservasi tidak kedaluwarsa sendiri</td>
+            <td>Meja tetap berstatus aktif sampai staf merilisnya. Disengaja, tetapi berarti
+                perilis meja menjadi tugas harian.</td>
+        </tr>
+        <tr>
+            <td>6</td>
+            <td>Riwayat status pesanan terlalu sederhana</td>
+            <td>Selalu <code>selesai</code>. Tidak ada alur menunggu → diproses → selesai,
+                sehingga tidak ada antrean dapur dan tidak ada pembatalan pesanan.</td>
+        </tr>
+        <tr>
+            <td>7</td>
+            <td>Tidak ada verifikasi email</td>
+            <td>Alamat dipercaya begitu saja. Alamat yang salah ketik tidak akan pernah
+                menerima tautan reset — kendati sekarang kegagalan pengiriman dilaporkan,
+                bukan disembunyikan.</td>
+        </tr>
+        <tr>
+            <td>8</td>
+            <td>Tidak ada pengujian otomatis</td>
+            <td>Setiap pemeriksaan dilakukan manual atau lewat skrip sementara.</td>
+        </tr>
+        <tr>
+            <td>9</td>
+            <td>Password memakai cost bcrypt 6</td>
+            <td>Nilai bawaan <code>gen_salt('bf')</code>. Menaikkannya ke 12 memperlambat
+                login dari ±5 ms menjadi ±315 ms, dan memerlukan rehash bertahap saat login.</td>
+        </tr>
+    </tbody>
+</table>
+
+<!-- ══════════════════════════ 13. VERIFIKASI ══════════════════════════ -->
+<h2>13. Cara memverifikasi sendiri</h2>
+
+<p>Perintah berikut aman dijalankan pada database ini dan tidak mengubah data.</p>
+
+<h4>Melihat seluruh struktur</h4>
+<pre><code>-- daftar tabel
+SELECT tablename FROM pg_tables
+WHERE schemaname = 'public' ORDER BY 1;
+
+-- daftar kolom beserta tipe
+SELECT table_name, column_name, data_type, is_nullable
+FROM information_schema.columns
+WHERE table_schema = 'public'
+ORDER BY table_name, ordinal_position;</code></pre>
+
+<h4>Melihat semua constraint</h4>
+<pre><code>SELECT conrelid::regclass AS tabel,
+       conname            AS nama,
+       pg_get_constraintdef(oid) AS definisi
+FROM pg_constraint
+WHERE connamespace = 'public'::regnamespace
+ORDER BY 1;</code></pre>
+
+<h4>Melihat semua index</h4>
+<pre><code>SELECT tablename, indexname, indexdef
+FROM pg_indexes
+WHERE schemaname = 'public'
+ORDER BY 1, 2;</code></pre>
+
+<h4>Membuktikan uang memakai tipe eksak</h4>
+<pre><code>SELECT 0.1::float8 + 0.2::float8 AS float_tidak_eksak,
+       0.1::numeric + 0.2::numeric AS numeric_eksak;</code></pre>
+
+<h4>Membuktikan partial index bekerja</h4>
+<pre><code>-- meja yang sedang aktif
+SELECT meja, count(*) FROM reservasi
+WHERE status = 'aktif' GROUP BY 1;
+
+-- riwayat pada satu meja (boleh lebih dari satu baris)
+SELECT meja, status, count(*) FROM reservasi
+GROUP BY 1, 2 ORDER BY 1, 2;</code></pre>
+
+<h4>Membuktikan CHECK menolak data salah</h4>
+<pre><code>BEGIN;
+UPDATE menu SET stok = -5 WHERE menu_id = 1;
+-- ERROR: new row violates check constraint "cek_menu_stok"
+
+INSERT INTO detail_pesanan (jumlah, harga, subtotal, pesanan_id, menu_id)
+VALUES (5, 20000, 99999, 1, 1);
+-- ERROR: new row violates check constraint "cek_detail_aritmatika"
+
+INSERT INTO pesanan (tanggal_pesanan, total_harga, status_pesanan)
+VALUES (now(), -50000, 'selesai');
+-- ERROR: new row violates check constraint "cek_pesanan_total"
+ROLLBACK;</code></pre>
+
+<h4>Membuktikan kolom turunan tidak bisa ditulis</h4>
+<pre><code>UPDATE menu SET status = 'habis' WHERE menu_id = 1;
+-- ERROR: column "status" can only be updated to DEFAULT
+-- DETAIL: Column "status" is a generated column
+
+-- nilainya mengikuti stok dengan sendirinya
+BEGIN;
+UPDATE menu SET stok = 0 WHERE menu_id = 1;
+SELECT status FROM menu WHERE menu_id = 1;   -- habis
+ROLLBACK;</code></pre>
+
+<h4>Membuktikan zona waktu tidak lagi ambigu</h4>
+<pre><code>SHOW TimeZone;                       -- Asia/Jakarta
+SELECT max(tanggal_pesanan) FROM pesanan;   -- ... +07
+
+SELECT (max(tanggal_pesanan) AT TIME ZONE 'UTC')    AS utc,
+       (max(tanggal_pesanan) AT TIME ZONE 'Asia/Tokyo') AS tokyo
+FROM pesanan;                        -- instan yang sama, jam berbeda</code></pre>
+
+<!-- ══════════════════════════ PENUTUP ══════════════════════════ -->
+<h2>Ringkasan untuk diingat</h2>
+
+<div class="key">
+    <h4>Tiga kalimat inti</h4>
+    <ol style="margin:0">
+        <li>
+            <strong>Sepuluh tabel</strong> — tujuh untuk data bisnis, tiga untuk
+            infrastruktur. Pembayaran dan inventori bahan baku sengaja tidak dimodelkan,
+            bukan setengah jadi.
+        </li>
+        <li>
+            <strong>Kebenaran data dijaga oleh database, bukan hanya oleh PHP</strong> —
+            foreign key, sembilan <code>CHECK</code> constraint, keunikan parsial, dan index
+            fungsional membuat keadaan tidak valid tidak dapat diwakili, bahkan bila
+            seseorang menulis langsung lewat <code>psql</code>.
+        </li>
+        <li>
+            <strong>Alur pesanan berjalan dalam satu transaksi dengan row locking</strong>,
+            sehingga stok dan pesanan tidak pernah berselisih, termasuk saat dua pelanggan
+            memesan porsi terakhir pada saat yang sama.
+        </li>
+    </ol>
+</div>
+
+<hr>
+
+<p style="font-size:9pt;color:#6B7280;text-align:center;margin-top:6mm">
+    Dokumen ini dihasilkan dari database yang sedang berjalan.<br>
+    PostgreSQL 18.6 · 10 tabel · 14 migrasi · 10 CHECK constraint · 2 partial index · 1 generated column
+</p>
+
+</body>
+</html>

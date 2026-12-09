@@ -1,0 +1,28 @@
+# Files that never need to reach the deployment.
+#
+# pbl/ is a duplicate copy of the project, tai.java is unrelated, and the
+# documentation video is 25 MB of unused payload.
+
+pbl/
+tai.java
+
+# Database scripts are run manually against the database, never served.
+sql/
+*.sql
+
+# Documentation.
+*.md
+readme.md
+
+# Tooling / editor / CI state.
+.git/
+.gitignore
+.vercel/
+.vscode/
+**/.vscode/
+
+# Local development helper that only Vercel substitutes for.
+router.php
+
+# Unused media.
+assets/documentasi/*.mp4
