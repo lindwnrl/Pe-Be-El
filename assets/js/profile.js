@@ -60,6 +60,19 @@ profileForm.addEventListener("submit", function (event) {
         return;
     }
 
+    // Same rule the server enforces; checked here so the field is highlighted
+    // instead of the form round-tripping an error.
+    var today = new Date();
+    var todayIso = today.getFullYear() + "-" +
+        String(today.getMonth() + 1).padStart(2, "0") + "-" +
+        String(today.getDate()).padStart(2, "0");
+
+    if (tanggal_lahir > todayIso) {
+        showErrorMessage("Tanggal lahir tidak boleh melewati hari ini.");
+        document.getElementById("tanggal-lahir").focus();
+        return;
+    }
+
     if (!nama || !email || !no_hp || !jenis_kelamin) {
         showErrorMessage("Semua data wajib diisi, termasuk tanggal lahir.");
         return;

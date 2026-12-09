@@ -81,7 +81,10 @@ foreach ($items as $row) {
 $pdo  = db();
 $seat = nina_active_reservation($pdo, (int) ($_SESSION['pelanggan_id'] ?? 0));
 
-if ($seat === null) {
+// A table is only needed when eating in. Takeaway carries no table, and a
+// takeaway order must never be attached to one even if the customer happens to
+// hold a reservation — the two describe different things.
+if ($jenis === 'Dine-in' && $seat === null) {
     json_response(
         ['ok' => false, 'error' => 'Pilih meja terlebih dahulu sebelum memesan.', 'code' => 'seat_required'],
         409
@@ -89,7 +92,7 @@ if ($seat === null) {
 }
 
 // Server-owned table: a request body can no longer claim an occupied one.
-$meja = $seat['table_id'];
+$meja = $jenis === 'Dine-in' ? $seat['table_id'] : null;
 
 try {
     $pdo->beginTransaction();

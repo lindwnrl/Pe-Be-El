@@ -47,6 +47,38 @@
         if (!toIn.value)   toIn.value   = isoToday(0);
     }
 
+    /**
+     * Keep the two pickers from describing an impossible range.
+     *
+     * The native date picker refuses dates outside min/max, so the range is
+     * corrected before it can be submitted. The server still validates, because
+     * a browser is not a trust boundary.
+     */
+    function syncRangeBounds() {
+        if (!fromIn || !toIn) return;
+
+        toIn.min   = fromIn.value || '';
+        fromIn.max = toIn.value || '';
+    }
+
+    /** Error text for an inverted range, or null when it is fine. */
+    function rangeError() {
+        if (!fromIn || !toIn) return null;
+        if (!fromIn.value || !toIn.value) return null;
+
+        return fromIn.value > toIn.value
+            ? 'Tanggal akhir tidak boleh lebih awal dari tanggal awal.'
+            : null;
+    }
+
+    function showChartError(message) {
+        chart.replaceChildren();
+        var err = document.createElement('p');
+        err.className = 'chart-empty';
+        err.textContent = message;
+        chart.appendChild(err);
+    }
+
     function render(days) {
         chart.replaceChildren();
 
@@ -90,6 +122,14 @@
 
     function load() {
         setDefaults();
+        syncRangeBounds();
+
+        var invalid = rangeError();
+
+        if (invalid !== null) {
+            showChartError(invalid);
+            return;
+        }
 
         var url = '/api/sales-daily.php?from=' + encodeURIComponent(fromIn.value) +
                   '&to=' + encodeURIComponent(toIn.value);
@@ -132,9 +172,20 @@
             });
     }
 
+    if (fromIn) fromIn.addEventListener('change', syncRangeBounds);
+    if (toIn)   toIn.addEventListener('change', syncRangeBounds);
+
     if (apply) apply.addEventListener('click', load);
     if (fromIn) fromIn.addEventListener('change', load);
     if (toIn) toIn.addEventListener('change', load);
 
+    // best-sellers.js shares these two inputs; it needs the same rule, and the
+    // chart script is the one that owns them.
+    window.ninaSalesRange = {
+        error: rangeError,
+        sync: syncRangeBounds
+    };
+
+    syncRangeBounds();
     load();
 })();

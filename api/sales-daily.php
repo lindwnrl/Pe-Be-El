@@ -32,7 +32,12 @@ if ($from === '' || !$isDate($from)) {
 }
 
 if ($from > $to) {
-    json_response(['ok' => false, 'error' => 'Rentang tanggal tidak valid.'], 400);
+    // Specific, because the browser also refuses this: if the message ever
+    // reaches a user it should explain the actual problem.
+    json_response([
+        'ok'    => false,
+        'error' => 'Tanggal akhir tidak boleh lebih awal dari tanggal awal.',
+    ], 400);
 }
 
 try {

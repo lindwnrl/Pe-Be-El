@@ -259,6 +259,7 @@ const NINA_RASA_MAPS_EMBED =
                 <a href="#menu">Menu</a>
                 <a href="#location">Location</a>
                 <a href="/Login.php">Login</a>
+                <a href="/TheDev.html">TheDevs</a>
             </nav>
         </div>
     </footer>

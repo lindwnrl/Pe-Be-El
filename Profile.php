@@ -88,7 +88,9 @@ $h = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES, '
                 <div class="field">
                     <label for="tanggal-lahir">Tanggal lahir <span class="req">*</span></label>
                     <span class="tanggal-field">
-                        <input type="date" name="tanggal-lahir" id="tanggal-lahir" value="<?= $h($profile['tanggal_lahir']) ?>" required>
+                        <input type="date" name="tanggal-lahir" id="tanggal-lahir"
+                               value="<?= $h($profile['tanggal_lahir']) ?>"
+                               max="<?= date('Y-m-d') ?>" required>
                     </span>
                     <button type="submit" id="simpan-profil" class="button">Simpan Profil</button>
                 </div>

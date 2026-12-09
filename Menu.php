@@ -186,12 +186,16 @@ $rupiah = static fn (float $value): string => 'Rp ' . number_format($value, 0, '
                     >
                 </div>
 
+                <!-- Fixed by the choice made before checkout, so it cannot
+                     drift away from whether a table is attached to the order. -->
                 <div class="order-field">
-                    <label for="order-type">Jenis Pesanan</label>
-                    <select id="order-type" name="orderType" required>
-                        <option value="Dine-in">Makan di tempat</option>
-                        <option value="Takeaway">Bawa pulang</option>
-                    </select>
+                    <span class="order-field__label" id="order-type-label">Jenis Pesanan</span>
+
+                    <p class="order-type-fixed" aria-labelledby="order-type-label">
+                        <span id="order-type-display">Makan di tempat</span>
+                    </p>
+
+                    <input type="hidden" id="order-type" name="orderType" value="Dine-in">
                 </div>
 
                 <div class="order-field">
@@ -234,6 +238,31 @@ $rupiah = static fn (float $value): string => 'Rp ' . number_format($value, 0, '
     </footer> -->
 
     <?php nina_session_state_script($state); ?>
+    <!-- Order type chooser: shown when the customer starts checkout. -->
+    <div class="order-type-modal" id="order-type-modal" hidden>
+        <div class="order-type-modal__box" role="dialog" aria-modal="true"
+             aria-labelledby="order-type-title">
+            <h2 id="order-type-title">Mau makan di sini atau dibawa pulang?</h2>
+            <p>Pilih dulu supaya pesananmu tercatat dengan benar.</p>
+
+            <div class="order-type-modal__options">
+                <button type="button" class="order-type__option" data-type="Dine-in">
+                    <span class="order-type__icon" aria-hidden="true">🍜</span>
+                    <strong>Makan di tempat</strong>
+                    <small>Pilih meja dulu, lalu pesan</small>
+                </button>
+
+                <button type="button" class="order-type__option" data-type="Takeaway">
+                    <span class="order-type__icon" aria-hidden="true">🥡</span>
+                    <strong>Bawa pulang</strong>
+                    <small>Langsung lanjut ke pesanan</small>
+                </button>
+            </div>
+
+            <button type="button" class="button--link" id="order-type-cancel">Batal</button>
+        </div>
+    </div>
+
     <script src="/assets/js/session.js"></script>
     <script src="/assets/js/nav.js"></script>
     <script src="/assets/js/menu.js"></script>

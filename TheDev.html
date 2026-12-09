@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Orang-orang yang membangun sistem Nina Rasa.">
+    <title>The Devs — Nina Rasa</title>
+    <link rel="stylesheet" href="/assets/css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header class="site-header">
+        <div class="container site-header__inner">
+            <a href="/Dashboard.php" class="logo">
+                <span class="logo__mark" aria-hidden="true">N</span>
+                <span class="logo__text">
+                    <strong>NINA RASA</strong>
+                    <small>NIMIE &middot; POS &amp; INVENTORY</small>
+                </span>
+            </a>
+
+            <nav class="site-nav" aria-label="Navigasi halaman">
+                <ul>
+                    <li><a href="/Dashboard.php">Home</a></li>
+                    <li><a href="/TheDev.html" aria-current="page">The Devs</a></li>
+                    <li><a href="/Login.php">Login</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main class="thedev">
+        <div class="thedev__intro">
+            <h1>The <em>Devs</em></h1>
+            <p>Orang-orang yang berkontribusi di balik project ini.</p>
+        </div>
+
+        <!--
+          Empat pengembang. Foto adalah kartunya: ia tampil buram saat diam dan
+          tajam saat di-hover, jadi tidak ada kartu kedua. Hanya teks yang perlu
+          alas, dan itu .dev__plate.
+
+          Untuk mengganti isinya:
+            · .dev--navy / --indigo / --orange / --green  -> warna pedestal + veil
+            · <img src>                                    -> foto asli (1:1, persegi)
+            · .dev__initial                                -> huruf selama foto belum ada
+            · .dev__name / .dev__role                      -> nama dan peran
+            · .dev__tag                                    -> label pada pedestal
+
+          tabindex="0" membuat efeknya juga jalan lewat keyboard dan sentuhan.
+        -->
+        <div class="Orang-orang">
+
+            <article class="dev dev--navy" tabindex="0" aria-label="Developer 1">
+                <div class="dev__stage">
+                    <div class="dev__photo">
+                        <span class="dev__initial" aria-hidden="true">A</span>
+                        <img src="/assets/devs/WhatsApp Image 2026-11-04 at 7.24.54 AM.jpeg" alt="Foto Developer 1" onerror="this.remove()">
+                    </div>
+                    <span class="dev__veil" aria-hidden="true"></span>
+                    <div class="dev__plate">
+                        <p class="dev__name">Lindhu Nuril R</p>
+                        <p class="dev__role">Programmer</p>
+                    </div>
+                </div>
+                <!-- <div class="dev__base"> -->
+                    <span class="dev__tag">Developer 1</span>
+                <!-- </div> -->
+            </article>
+
+            <article class="dev dev--indigo" tabindex="0" aria-label="Developer 2">
+                <div class="dev__stage">
+                    <div class="dev__photo">
+                        <span class="dev__initial" aria-hidden="true">B</span>
+                        <img src="/assets/devs/dev-2.jpg" alt="Foto Developer 2" onerror="this.remove()">
+                    </div>
+                    <span class="dev__veil" aria-hidden="true"></span>
+                    <div class="dev__plate">
+                        <p class="dev__name">Hafidza Tsamara Z</p>
+                        <p class="dev__role">UI/UX Designer</p>
+                    </div>
+                </div>
+                <!-- <div class="dev__base"> -->
+                    <span class="dev__tag">Developer 2</span>
+                <!-- </div> -->
+            </article>
+
+            <article class="dev dev--orange" tabindex="0" aria-label="Developer 3">
+                <div class="dev__stage">
+                    <div class="dev__photo">
+                        <span class="dev__initial" aria-hidden="true">C</span>
+                        <img src="/assets/devs/dev-3.jpg" alt="Foto Developer 3" onerror="this.remove()">
+                    </div>
+                    <span class="dev__veil" aria-hidden="true"></span>
+                    <div class="dev__plate">
+                        <p class="dev__name">Alden Dzakwan</p>
+                        <p class="dev__role">Database Engineer</p>
+                    </div>
+                </div>
+                <!-- <div class="dev__base"> -->
+                    <span class="dev__tag">Developer 3</span>
+                <!-- </div> -->
+            </article>
+
+            <article class="dev dev--green" tabindex="0" aria-label="Developer 4">
+                <div class="dev__stage">
+                    <div class="dev__photo">
+                        <span class="dev__initial" aria-hidden="true">D</span>
+                        <img src="/assets/devs/WhatsApp Image 2026-12-07 at 8.25.26 AM.jpeg" alt="Foto Developer 4" onerror="this.remove()">
+                    </div>
+                    <span class="dev__veil" aria-hidden="true"></span>
+                    <div class="dev__plate">
+                        <p class="dev__name">Yudhistira Andhika</p>
+                        <p class="dev__role">Project Manager</p>
+                    </div>
+                </div>
+                <!-- <div class="dev__base"> -->
+                    <span class="dev__tag">Developer 4</span>
+                <!-- </div> -->
+            </article>
+
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container site-footer__inner">
+            <p class="site-footer__brand">Nina Rasa</p>
+            <p>Bakso &amp; Mie Ayam · Buka 10.00–20.00</p>
+            <nav aria-label="Navigasi footer">
+                <a href="/Dashboard.php">Home</a>
+                <a href="/Menu.php">Menu</a>
+                <a href="/Kursi.php">Kursi</a>
+                <a href="/Login.php">Login</a>
+                <a href="/TheDev.html" aria-current="page">The Devs</a>
+            </nav>
+        </div>
+    </footer>
+</body>
+</html>

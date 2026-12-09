@@ -71,6 +71,18 @@ function validate_profile(array $input): array
         $errors[] = 'Tanggal lahir wajib diisi.';
     } elseif (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal_lahir)) {
         $errors[] = 'Format tanggal lahir tidak valid (YYYY-MM-DD).';
+    } else {
+        // The regex alone accepts impossible dates such as 2026-02-31, which the
+        // DATE column then rejects with SQLSTATE 22008 — a 500 instead of a 400.
+        [$tahun, $bulan, $hari] = array_map('intval', explode('-', $tanggal_lahir));
+
+        if (!checkdate($bulan, $hari, $tahun)) {
+            $errors[] = 'Tanggal lahir tidak ada pada kalender.';
+        } elseif ($tanggal_lahir > date('Y-m-d')) {
+            // "Lahir" cannot be in the future. Compared as Y-m-d strings, which
+            // sorts correctly for this fixed-width format.
+            $errors[] = 'Tanggal lahir tidak boleh melewati hari ini.';
+        }
     }
 
     return [

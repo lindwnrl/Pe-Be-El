@@ -243,12 +243,23 @@ confirmButton.addEventListener("click", function () {
             // The server returns the row it wrote; that is now the seat.
             setSeat(result.data.seat);
 
-            return loadOccupancy().then(function () {
-                say(
-                    "✔ Meja " + seatData.tableId + " berhasil dipesan. " +
-                    "Meja tetap terisi sampai admin mengaktifkannya kembali."
-                );
-            });
+            say(
+                "✔ Meja " + seatData.tableId + " berhasil dipesan. " +
+                "Mengarahkan ke menu..."
+            );
+
+            // Booking is done, so the next step is always the menu. A short pause
+            // lets the confirmation register before the page changes; the menu
+            // then shows the seat banner, which is the durable confirmation.
+            confirmButton.disabled = true;
+            confirmButton.classList.add("is-confirmed");
+            confirmButton.textContent = "Reservasi Tersimpan ✔";
+
+            window.setTimeout(function () {
+                window.location.href = "/Menu.php";
+            }, 800);
+
+            return null;
         })
         .catch(function () {
             say("Reservasi gagal disimpan. Silakan coba lagi.");

@@ -83,6 +83,20 @@
     }
 
     function load() {
+        // Same rule as the chart: an inverted range is rejected here so the two
+        // panels never disagree about which dates they are showing.
+        var guard = window.ninaSalesRange;
+
+        if (guard) {
+            guard.sync();
+
+            var invalid = guard.error();
+            if (invalid !== null) {
+                emptyState(invalid);
+                return;
+            }
+        }
+
         var params = [];
 
         if (fromIn && fromIn.value) params.push('from=' + encodeURIComponent(fromIn.value));

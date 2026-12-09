@@ -324,33 +324,113 @@ function renderOrderReview() {
     }
 }
 
-// Open the confirmation section.
-checkoutButton.addEventListener("click", function () {
-    if (checkoutButton.disabled) return;
+// ── Order type chooser ────────────────────────────────────────────────────
 
-    // Guard: guests cannot check out.
-    if (!requireLoginModal()) return;
+const ORDER_TYPE_KEY = "ninaRasaOrderType";
+const orderTypeModal  = document.getElementById("order-type-modal");
+const orderTypeInput  = document.getElementById("order-type");
+const orderTypeLabel  = document.getElementById("order-type-display");
 
-    // Guard 1: a table is required.
-    if (!hasSeat()) {
-        window.location.href = "/Kursi.php?need_seat=1";
-        return;
+/** Human text for the two stored values. */
+const ORDER_TYPE_LABEL = {
+    "Dine-in":  "Makan di tempat",
+    "Takeaway": "Bawa pulang"
+};
+
+/** Apply the chosen type to the hidden field and the read-only display. */
+function applyOrderType(type) {
+    if (orderTypeInput) orderTypeInput.value = type;
+    if (orderTypeLabel) orderTypeLabel.textContent = ORDER_TYPE_LABEL[type] || type;
+}
+
+/** Show or hide the "dine in or takeaway?" dialog. */
+function showOrderTypeModal(open) {
+    if (!orderTypeModal) return;
+
+    orderTypeModal.hidden = !open;
+
+    if (open) {
+        const first = orderTypeModal.querySelector(".order-type__option");
+        if (first) first.focus();
+    } else {
+        checkoutButton.focus({ preventScroll: true });
     }
+}
 
-    // Guard 2: the profile must be complete before finalising.
-    if (!isProfileComplete()) {
-        window.location.href = "/Profile.php";
-        return;
-    }
+/** Open the confirmation panel, pre-filled with the chosen type. */
+function openConfirmation(type) {
+    applyOrderType(type);
 
-    orderResult.hidden    = true;
+    orderResult.hidden      = true;
     orderResult.textContent = "";
 
     confirmationSection.hidden = false;
     renderOrderReview();
 
     confirmationSection.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/**
+ * Checkout: ask how the order is being taken, then act on the answer.
+ *
+ * Dine-in needs a table, so it goes to the floor plan. Takeaway does not, so it
+ * goes straight to confirmation with the type already selected.
+ */
+checkoutButton.addEventListener("click", function () {
+    if (checkoutButton.disabled) return;
+
+    // Guard: guests cannot check out.
+    if (!requireLoginModal()) return;
+
+    // The profile is needed for either type.
+    if (!isProfileComplete()) {
+        window.location.href = "/Profile.php";
+        return;
+    }
+
+    // Always asked, even when a table is already held: the customer may want to
+    // switch to takeaway, and the order type must follow their choice, not the
+    // seat they happen to occupy.
+    showOrderTypeModal(true);
 });
+
+if (orderTypeModal) {
+    orderTypeModal.addEventListener("click", function (event) {
+        const option = event.target.closest(".order-type__option");
+
+        if (option) {
+            const type = option.dataset.type;
+
+            // Remembered so a reload, or a trip to the profile page, keeps it.
+            sessionStorage.setItem(ORDER_TYPE_KEY, type);
+            showOrderTypeModal(false);
+
+            if (type === "Dine-in") {
+                // Already holding a table? Nothing to pick, go straight on.
+                if (hasSeat()) {
+                    openConfirmation("Dine-in");
+                } else {
+                    window.location.href = "/Kursi.php";
+                }
+                return;
+            }
+
+            openConfirmation("Takeaway");
+            return;
+        }
+
+        // Clicking the backdrop, or the cancel link, closes it.
+        if (event.target === orderTypeModal || event.target.id === "order-type-cancel") {
+            showOrderTypeModal(false);
+        }
+    });
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && !orderTypeModal.hidden) {
+            showOrderTypeModal(false);
+        }
+    });
+}
 
 /**
  * Download the PDF receipt for one order.
@@ -500,6 +580,16 @@ orderForm.addEventListener("submit", function (event) {
 });
 
 // ── Initial render ─────────────────────────────────────────────────────────
+
+// Restore the type the customer already chose, so coming back to the menu does
+// not silently reset it to Dine-in.
+(function restoreOrderType() {
+    const saved = sessionStorage.getItem(ORDER_TYPE_KEY);
+
+    if (saved) {
+        applyOrderType(saved);
+    }
+})();
 
 filterMenu();
 updateCart();
