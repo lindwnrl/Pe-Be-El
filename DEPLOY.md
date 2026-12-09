@@ -12,7 +12,54 @@ both are already handled in this repo:
 
 ---
 
-## 1. Create the database
+## 1. Check the PHP runtime first
+
+The application needs three extensions beyond a bare PHP build. Two are
+required; without them a request dies as a fatal error and the browser sees a
+blank 500:
+
+| Extension | Needed for | Missing means |
+|---|---|---|
+| `pdo_pgsql` | every database call | `could not find driver` |
+| `mbstring` | `mb_strlen()` in registration, checkout, owner console, password reset | **empty 500** on every write |
+| `curl` | the HTTPS mail transport only | mail falls back; nothing else breaks |
+
+`openssl` is needed for SMTP over TLS, which the mailer uses directly.
+
+Check the binary that actually serves the site — the CLI and the FPM pool are
+configured separately, and having it in one does not imply the other:
+
+```bash
+php -m | grep -iE 'pdo_pgsql|mbstring|curl|openssl'
+php-fpm8.x -m 2>/dev/null | grep -i mbstring    # when PHP-FPM serves requests
+```
+
+Or ask the application itself:
+
+```bash
+php Preflight.php
+```
+
+which prints every check as `OK`, `WARN` or `FAIL` and exits non-zero when a
+required one fails.
+
+Install what is missing:
+
+```bash
+sudo apt install php8.3-mbstring          # Debian / Ubuntu
+sudo systemctl restart php8.3-fpm
+docker-php-ext-install mbstring           # Alpine / official Docker images
+```
+
+On cPanel or Plesk, enable it under the PHP version's extensions.
+
+A host may also leave the extension installed but strip its functions with
+`disable_functions`. That fails identically, and `extension_loaded()` alone will
+not reveal it — `Preflight.php` checks `function_exists()` as well.
+
+---
+
+## 2. Create the database
 
 Vercel's function filesystem is ephemeral — a local PostgreSQL will not work.
 Use a managed provider: **Neon**, **Supabase**, or **Vercel Postgres**.
@@ -39,7 +86,7 @@ WHERE username = 'admin';
 
 ---
 
-## 2. Set the environment variable
+## 3. Set the environment variable
 
 Copy `.env.example` to `.env` and fill it in. `includes/env.php` reads that file;
 a real environment variable always wins, so the same code works on a host that
@@ -73,7 +120,7 @@ when the host is not localhost.
 
 ---
 
-## 2b. Email — making reset links actually arrive
+## 3b. Email — making reset links actually arrive
 
 Three transports, picked by whichever variables are set:
 
@@ -139,7 +186,7 @@ directly.
 
 ---
 
-## 3. Deploy
+## 4. Deploy
 
 ```bash
 npm i -g vercel
@@ -155,7 +202,19 @@ No build step, no `composer.json`, no Node dependencies. The runtime is
 
 ---
 
-## 4. Verify the deployment
+## 5. Verify the deployment
+
+Start with the self-check. It exercises the runtime, the schema, a real
+`INSERT`, the session table and the mail transport in one pass:
+
+```bash
+php Preflight.php                        # on the server
+curl -s -o /dev/null -w "%{http_code}\n" $BASE/Preflight.php   # 302 without an admin session
+```
+
+Every line must read `OK`; `FAIL` names the missing piece and how to install it.
+
+Then the pages, and — the part that is easy to skip — one write:
 
 ```bash
 BASE=https://your-project.vercel.app
@@ -164,7 +223,16 @@ curl -s -o /dev/null -w "%{http_code}\n" $BASE/                 # 302 -> Dashboa
 curl -s -o /dev/null -w "%{http_code}\n" $BASE/Dashboard.php    # 200 (landing)
 curl -s $BASE/api/menu-public.php | head -c 200                 # {"ok":true,"items":[...]
 curl -s -o /dev/null -w "%{http_code}\n" $BASE/Admin.php        # 302 -> Login.php
+
+# a read-only deployment passes every check above and fails here
+curl -s -X POST $BASE/api/register.php \
+     -H 'Content-Type: application/json' \
+     -d '{"username":"probe_001","password":"rahasia123","confirm_password":"rahasia123"}'
+# {"ok":true}
 ```
+
+An empty body with `Content-Type: text/html` and status 500 is a PHP fatal, not
+an application error — see **Troubleshooting**.
 
 Then in a browser: register, log in, save a profile, reload — the profile must
 still be there. That round trip is what proves the session table is working.
@@ -249,7 +317,7 @@ directory listing).
 ```nginx
 location ~ ^/(sql|pbl|includes|tools)/ { return 404; }
 location ~ /\.(?!well-known)          { return 404; }
-location ~* \.(md|pdf|docx|zip|sql|log|ini|yml|yaml|json|lock|bak)$ { return 404; }
+location ~* \.(md|txt|pdf|docx|zip|sql|log|ini|yml|yaml|json|lock|bak)$ { return 404; }
 ```
 
 Both assume the app is served from the repository root. If it lives in a
@@ -282,6 +350,30 @@ controller, static files are served as-is.
 ---
 
 ## Troubleshooting
+
+**500 with an empty body, and only on actions that write**
+That is a PHP fatal, not an application error. The two are distinguishable by
+the response:
+
+| Response | Cause |
+|---|---|
+| `500` + `application/json` + `{"ok":false,"error":"..."}` | the application caught a database error and reported it |
+| `500` + `text/html` + **no body** | PHP died before it could answer |
+
+`includes/bootstrap.php` now installs a shutdown handler, so a fatal answers in
+JSON for `/api/` requests and with a short HTML page otherwise, and writes the
+real message — file, line, exception — to the PHP error log as
+`nina: fatal ...`. Read that line first; it names the cause exactly.
+
+The most common cause is a missing `mbstring`, because every write path
+validates text with `mb_strlen()`:
+
+```bash
+php Preflight.php           # FAIL extension: mbstring
+php -m | grep mbstring
+```
+
+See **1. Check the PHP runtime first**.
 
 **Every request 500s with "could not find driver"**
 The runtime ships `pdo_pgsql`. If you see this, the DSN is wrong — usually a

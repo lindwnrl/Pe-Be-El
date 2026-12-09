@@ -15,7 +15,7 @@
 RedirectMatch 404 ^/(sql|pbl|includes|tools)(/|$)
 
 # --- Never serve these file types --------------------------------------------
-<FilesMatch "\.(md|pdf|docx|zip|sql|log|ini|yml|yaml|json|lock|bak|dist|example)$">
+<FilesMatch "\.(md|txt|pdf|docx|zip|sql|log|ini|yml|yaml|json|lock|bak|dist|example)$">
     Require all denied
 </FilesMatch>
 

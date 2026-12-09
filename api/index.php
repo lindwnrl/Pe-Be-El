@@ -29,6 +29,7 @@ $routes = [
     '/Admin.php'              => '/Admin.php',
     '/Owner.php'              => '/Owner.php',
     '/User.php'               => '/User.php',
+    '/Preflight.php'          => '/Preflight.php',
 
     '/api/login.php'          => '/api/login.php',
     '/api/logout.php'         => '/api/logout.php',
