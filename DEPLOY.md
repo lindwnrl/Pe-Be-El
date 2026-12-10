@@ -335,26 +335,49 @@ There is no build. Deploying means: put the files in place, configure nginx,
 and make `.env` readable by PHP-FPM only.
 
 ```bash
-# 1. Files
-sudo rsync -a --delete \
-     --exclude '.git' --exclude '.env' --exclude 'pbl' \
-     ./ /var/www/ninarasa/
-sudo chown -R www-data:www-data /var/www/ninarasa
+# 1. One checkout, and it is the one being served. Never a second copy.
+sudo mkdir -p /var/www
+sudo git clone https://github.com/lindwnrl/Pe-Be-El.git /var/www/nina-rasa
+sudo chown -R www-data:www-data /var/www/nina-rasa
 
 # 2. Configuration
-sudo cp deploy/nginx.conf /etc/nginx/sites-available/ninarasa
-sudo ln -sf /etc/nginx/sites-available/ninarasa /etc/nginx/sites-enabled/ninarasa
+sudo cp deploy/nginx.conf /etc/nginx/sites-available/nina-rasa
+sudo ln -sf /etc/nginx/sites-available/nina-rasa /etc/nginx/sites-enabled/nina-rasa
 sudo rm -f /etc/nginx/sites-enabled/default
 
 # 3. Secrets: owner root, group www-data, no world read
-sudo install -m 640 -g www-data .env /var/www/ninarasa/.env
+sudo install -m 640 -g www-data .env /var/www/nina-rasa/.env
 
 # 4. Reload
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-`deploy/nginx.conf` assumes `/var/www/ninarasa`, PHP 8.3 and the domain
-`ninarasa.lindhu.dev`. Change those three things if yours differ.
+`deploy/nginx.conf` assumes `/var/www/nina-rasa`, PHP 8.3 and the domain
+`ninarasa.lindhu.dev`. Change those if yours differ — in particular, `root` must
+name the directory that holds `Dashboard.php`, and `fastcgi_pass` must name a
+socket that exists in `/run/php/`.
+
+### One directory, or none of it works
+
+The site directory must be the git checkout itself. Two failure modes come from
+splitting them:
+
+| Symptom | Cause |
+|---|---|
+| `git pull` says "Already up to date" but the site runs old code | you pulled in a second clone that nginx does not serve |
+| `Permission denied` on `includes/` when run as `www-data` | the checkout lives under `/home/<user>`, which is mode `750` and unreadable by the web user |
+
+If you already have a copy elsewhere, remove it after confirming the served
+directory is the checkout:
+
+```bash
+grep -r "root " /etc/nginx/sites-enabled/     # the directory that matters
+cd /var/www/nina-rasa && git status           # must say "On branch main"
+```
+
+Update the site with `sudo -u www-data git -C /var/www/nina-rasa pull`, not by
+copying files into it. `git status` there is the only reliable answer to "is the
+live site up to date?".
 
 The certificate comes from Let's Encrypt, which needs port 80 reachable first:
 
