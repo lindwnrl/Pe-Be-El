@@ -46,7 +46,7 @@ try {
         . 'COUNT(*) AS pesanan, '
         . 'COALESCE(SUM(total_harga), 0) AS total '
         . 'FROM pesanan '
-        . "WHERE status_pesanan = 'selesai' "
+        . "WHERE status_pesanan IN ('dibayar', 'selesai') "
         . 'AND tanggal_pesanan >= :from::date '
         . 'AND tanggal_pesanan < (:to::date + INTERVAL \'1 day\') '
         . 'GROUP BY 1 ORDER BY 1'

@@ -1,0 +1,516 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Midtrans Snap.
+ *
+ * Two halves that never meet:
+ *
+ *   - The browser asks this application for a Snap token, receives it together
+ *     with the public client key, and hands it to snap.js. The Server Key never
+ *     leaves the host.
+ *   - Midtrans posts a notification to `api/midtrans-webhook.php` once the
+ *     customer has paid (or the transaction expired). That endpoint verifies the
+ *     SHA-512 signature before believing a single field of it.
+ *
+ * Nothing here trusts the browser: the amount comes from the database row, and
+ * the order status changes only from a signed notification.
+ *
+ * Configuration, all optional so a host without a Midtrans account still runs:
+ *
+ *   MIDTRANS_SERVER_KEY         secret; Snap API calls and signature checks
+ *   MIDTRANS_CLIENT_KEY         public; embedded in the page
+ *   MIDTRANS_IS_PRODUCTION      `true` for real money, anything else is sandbox
+ *   MIDTRANS_NOTIFICATION_URL   where Midtrans should post; defaults to APP_URL
+ */
+
+require_once __DIR__ . '/bootstrap.php';
+
+/** Payment states this application recognises. */
+const NINA_MIDTRANS_PAID_STATUSES = ['capture', 'settlement'];
+
+/** States that end an attempt badly; the reserved stock is returned. */
+const NINA_MIDTRANS_DEAD_STATUSES = ['deny', 'cancel', 'expire', 'failure'];
+
+/** Read an env var, treating empty as unset. */
+function nina_midtrans_env(string $key): ?string
+{
+    $value = getenv($key);
+
+    return $value === false || trim($value) === '' ? null : trim($value);
+}
+
+/** True when the configured keys belong to a production account. */
+function nina_midtrans_is_production(): bool
+{
+    return strtolower(nina_midtrans_env('MIDTRANS_IS_PRODUCTION') ?? '') === 'true';
+}
+
+/**
+ * Everything needed to talk to Midtrans, or null when it is not set up.
+ *
+ * @return array{server_key:string, client_key:string, production:bool, notification_url:?string}|null
+ */
+function nina_midtrans_config(): ?array
+{
+    static $resolved = false;
+    static $config = null;
+
+    if ($resolved) {
+        return $config;
+    }
+
+    $resolved = true;
+
+    $server = nina_midtrans_env('MIDTRANS_SERVER_KEY');
+    $client = nina_midtrans_env('MIDTRANS_CLIENT_KEY');
+
+    // Half-configured is worse than absent: the page would render a payment
+    // button that cannot work. Treat it as off.
+    if ($server === null || $client === null) {
+        return $config = null;
+    }
+
+    $notification = nina_midtrans_env('MIDTRANS_NOTIFICATION_URL');
+    $appUrl       = nina_midtrans_env('APP_URL');
+
+    if ($notification === null && $appUrl !== null) {
+        $notification = rtrim($appUrl, '/') . '/api/midtrans-webhook.php';
+    }
+
+    return $config = [
+        'server_key'       => $server,
+        'client_key'       => $client,
+        'production'       => nina_midtrans_is_production(),
+        'notification_url' => $notification,
+    ];
+}
+
+/** True when online payment is available on this host. */
+function nina_midtrans_enabled(): bool
+{
+    return nina_midtrans_config() !== null;
+}
+
+/** Snap's transaction endpoint for the configured environment. */
+function nina_midtrans_snap_url(): string
+{
+    $config = nina_midtrans_config();
+
+    if ($config !== null && $config['production']) {
+        return 'https://app.midtrans.com/snap/v1/transactions';
+    }
+
+    return 'https://app.sandbox.midtrans.com/snap/v1/transactions';
+}
+
+/** What the browser is allowed to know. */
+function nina_midtrans_public_config(): ?array
+{
+    $config = nina_midtrans_config();
+
+    if ($config === null) {
+        return null;
+    }
+
+    return [
+        'client_key' => $config['client_key'],
+        'production' => $config['production'],
+        'snap_js'    => $config['production']
+            ? 'https://app.midtrans.com/snap/snap.js'
+            : 'https://app.sandbox.midtrans.com/snap/snap.js',
+    ];
+}
+
+/**
+ * One payment attempt's identifier.
+ *
+ * Unique per attempt, because Midtrans rejects a reused order_id. Retrying an
+ * unpaid order therefore opens a new attempt rather than reusing its row.
+ */
+function nina_midtrans_order_id(int $pesananId): string
+{
+    return sprintf('NR-%d-%s', $pesananId, strtoupper(bin2hex(random_bytes(4))));
+}
+
+/**
+ * Signature over the fields Midtrans signed.
+ *
+ * SHA-512 of order_id + status_code + gross_amount + Server Key, compared with
+ * a constant-time function so a wrong answer cannot be timed out of us.
+ */
+function nina_midtrans_signature(string $orderId, string $statusCode, string $grossAmount, string $serverKey): string
+{
+    return hash('sha512', $orderId . $statusCode . $grossAmount . $serverKey);
+}
+
+/** True when a notification really came from Midtrans. */
+function nina_midtrans_signature_valid(array $notification): bool
+{
+    $config = nina_midtrans_config();
+
+    if ($config === null) {
+        return false;
+    }
+
+    $required = ['order_id', 'status_code', 'gross_amount', 'signature_key'];
+
+    foreach ($required as $field) {
+        if (!isset($notification[$field]) || !is_scalar($notification[$field])) {
+            return false;
+        }
+    }
+
+    $expected = nina_midtrans_signature(
+        (string) $notification['order_id'],
+        (string) $notification['status_code'],
+        (string) $notification['gross_amount'],
+        $config['server_key']
+    );
+
+    return hash_equals($expected, (string) $notification['signature_key']);
+}
+
+/**
+ * Collapse Midtrans' vocabulary into one we can store.
+ *
+ * `capture` arrives before a fraud review finishes, so a challenge is not yet
+ * money: it stays pending until the review passes.
+ */
+function nina_midtrans_payment_status(string $transactionStatus, ?string $fraudStatus): ?string
+{
+    switch ($transactionStatus) {
+        case 'capture':
+            return $fraudStatus === 'challenge' ? 'pending' : 'capture';
+        case 'settlement':
+            return 'settlement';
+        case 'pending':
+            return 'pending';
+        case 'deny':
+            return 'deny';
+        case 'cancel':
+            return 'cancel';
+        case 'expire':
+            return 'expire';
+        case 'failure':
+            return 'failure';
+        case 'refund':
+        case 'partial_refund':
+            return 'refund';
+        default:
+            return null;
+    }
+}
+
+/** The order state implied by a payment state. */
+function nina_midtrans_order_status(string $paymentStatus): string
+{
+    if (in_array($paymentStatus, NINA_MIDTRANS_PAID_STATUSES, true)) {
+        return 'dibayar';
+    }
+
+    if (in_array($paymentStatus, NINA_MIDTRANS_DEAD_STATUSES, true)) {
+        return 'gagal';
+    }
+
+    if ($paymentStatus === 'refund') {
+        return 'dibatalkan';
+    }
+
+    return 'menunggu_pembayaran';
+}
+
+/**
+ * Create a Snap transaction and record the attempt.
+ *
+ * The order row is already committed when this runs, so a network failure here
+ * leaves a pending order that can be paid later from "Pesanan Saya" — never a
+ * half-written order inside a transaction that also holds row locks.
+ *
+ * @param  array<int,array{nama:string,jumlah:int,harga:float}> $lines
+ * @return array{ok:bool, token?:string, redirect_url?:string, order_id?:string, error?:string}
+ */
+function nina_midtrans_start_payment(PDO $pdo, int $pesananId, float $total, ?string $email, ?string $nama): array
+{
+    $config = nina_midtrans_config();
+
+    if ($config === null) {
+        return ['ok' => false, 'error' => 'Pembayaran daring belum dikonfigurasi.'];
+    }
+
+    $orderId  = nina_midtrans_order_id($pesananId);
+    $amount   = (int) round($total);
+    $snapBody = [
+        'transaction_details' => [
+            'order_id'     => $orderId,
+            'gross_amount' => $amount,
+        ],
+    ];
+
+    // Where Snap sends the browser once it closes. Built from APP_URL, never
+    // from the request's Host header, which the visitor controls.
+    $appUrl = nina_midtrans_env('APP_URL');
+
+    if ($appUrl !== null) {
+        $snapBody['callbacks'] = ['finish' => rtrim($appUrl, '/') . '/PesananSaya.php'];
+    }
+
+    if ($email !== null && $email !== '') {
+        $snapBody['customer_details'] = [
+            'first_name' => $nama !== null && $nama !== '' ? $nama : 'Pelanggan',
+            'email'      => $email,
+        ];
+    }
+
+    try {
+        $stmt = $pdo->prepare(
+            'INSERT INTO pembayaran (pesanan_id, order_id, status, jumlah) '
+            . "VALUES (:pesanan, :order_id, 'pending', :jumlah) "
+            . 'RETURNING pembayaran_id'
+        );
+        $stmt->execute([
+            ':pesanan'  => $pesananId,
+            ':order_id' => $orderId,
+            ':jumlah'   => $total,
+        ]);
+        $pembayaranId = (int) $stmt->fetchColumn();
+    } catch (PDOException $e) {
+        error_log('midtrans: could not record the attempt: ' . $e->getMessage());
+
+        return ['ok' => false, 'error' => 'Pembayaran gagal disiapkan.'];
+    }
+
+    $response = nina_midtrans_snap_request($config, $snapBody);
+
+    if (!$response['ok']) {
+        error_log('midtrans: snap rejected the transaction: ' . $response['error']);
+
+        return ['ok' => false, 'order_id' => $orderId, 'error' => $response['error']];
+    }
+
+    try {
+        $stmt = $pdo->prepare(
+            'UPDATE pembayaran SET snap_token = :token, redirect_url = :url, updated_at = now() '
+            . 'WHERE pembayaran_id = :id'
+        );
+        $stmt->execute([
+            ':token' => $response['token'],
+            ':url'   => $response['redirect_url'],
+            ':id'    => $pembayaranId,
+        ]);
+    } catch (PDOException $e) {
+        error_log('midtrans: could not store the token: ' . $e->getMessage());
+    }
+
+    return [
+        'ok'           => true,
+        'token'        => $response['token'],
+        'redirect_url' => $response['redirect_url'],
+        'order_id'     => $orderId,
+    ];
+}
+
+/**
+ * POST to Snap.
+ *
+ * @return array{ok:bool, token?:string, redirect_url?:string, error?:string}
+ */
+function nina_midtrans_snap_request(array $config, array $payload): array
+{
+    if (!function_exists('curl_init')) {
+        return ['ok' => false, 'error' => 'Ekstensi curl tidak tersedia.'];
+    }
+
+    $body = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+    if ($body === false) {
+        return ['ok' => false, 'error' => 'Permintaan pembayaran tidak dapat disusun.'];
+    }
+
+    $ch = curl_init(nina_midtrans_snap_url());
+
+    curl_setopt_array($ch, [
+        CURLOPT_POST           => true,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_TIMEOUT        => 20,
+        CURLOPT_HTTPHEADER     => [
+            'Accept: application/json',
+            'Content-Type: application/json',
+            'Authorization: Basic ' . base64_encode($config['server_key'] . ':'),
+        ],
+        CURLOPT_POSTFIELDS     => $body,
+    ]);
+
+    $raw    = curl_exec($ch);
+    $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $error  = curl_error($ch);
+
+    curl_close($ch);
+
+    if ($raw === false) {
+        return ['ok' => false, 'error' => 'Tidak dapat menghubungi Midtrans: ' . $error];
+    }
+
+    $decoded = json_decode((string) $raw, true);
+
+    if ($status < 200 || $status >= 300 || !is_array($decoded)) {
+        $message = is_array($decoded)
+            ? (string) ($decoded['error_messages'][0] ?? $decoded['status_message'] ?? 'ditolak')
+            : 'HTTP ' . $status;
+
+        return ['ok' => false, 'error' => 'Midtrans menolak permintaan: ' . $message];
+    }
+
+    if (empty($decoded['token'])) {
+        return ['ok' => false, 'error' => 'Midtrans tidak mengembalikan token.'];
+    }
+
+    return [
+        'ok'           => true,
+        'token'        => (string) $decoded['token'],
+        'redirect_url' => (string) ($decoded['redirect_url'] ?? ''),
+    ];
+}
+
+/**
+ * Apply a signed notification.
+ *
+ * Idempotent: Midtrans retries until it receives a 2xx, so one body may arrive
+ * several times. Rather than trusting a single row, the order's state is
+ * recomputed from *every* attempt on that order. That matters because a retry
+ * creates a second row: an old attempt expiring must not cancel an order whose
+ * newer attempt is still waiting for the customer to finish paying.
+ *
+ * @return array{handled:bool, status?:string, reason?:string}
+ */
+function nina_midtrans_apply(PDO $pdo, array $notification): array
+{
+    $orderId = (string) ($notification['order_id'] ?? '');
+
+    if ($orderId === '') {
+        return ['handled' => false, 'reason' => 'order_id missing'];
+    }
+
+    $paymentStatus = nina_midtrans_payment_status(
+        (string) ($notification['transaction_status'] ?? ''),
+        isset($notification['fraud_status']) ? (string) $notification['fraud_status'] : null
+    );
+
+    if ($paymentStatus === null) {
+        return ['handled' => false, 'reason' => 'unknown transaction_status'];
+    }
+
+    $pdo->beginTransaction();
+
+    try {
+        $stmt = $pdo->prepare(
+            'SELECT pembayaran_id, pesanan_id, status '
+            . 'FROM pembayaran WHERE order_id = :order_id FOR UPDATE'
+        );
+        $stmt->execute([':order_id' => $orderId]);
+        $payment = $stmt->fetch();
+
+        if ($payment === false) {
+            $pdo->rollBack();
+
+            return ['handled' => false, 'reason' => 'unknown order_id'];
+        }
+
+        $pesananId = (int) $payment['pesanan_id'];
+
+        // Lock the order too, so two notifications for the same order cannot
+        // interleave their recomputation.
+        $stmt = $pdo->prepare('SELECT status_pesanan FROM pesanan WHERE pesanan_id = :id FOR UPDATE');
+        $stmt->execute([':id' => $pesananId]);
+        $orderStatus = (string) $stmt->fetchColumn();
+
+        // A late duplicate must not walk money back. Keep the settled state on
+        // the row, but still record the fields it carries: an earlier
+        // notification may have arrived without settlement_time or payment_type.
+        $effective = $paymentStatus;
+
+        if (in_array((string) $payment['status'], NINA_MIDTRANS_PAID_STATUSES, true) && $paymentStatus !== 'refund') {
+            $effective = (string) $payment['status'];
+        }
+
+        $paidAt = in_array($effective, NINA_MIDTRANS_PAID_STATUSES, true)
+            ? ($notification['settlement_time'] ?? $notification['transaction_time'] ?? null)
+            : null;
+
+        $pdo->prepare(
+            'UPDATE pembayaran SET '
+            . 'status = :status, metode = :metode, transaction_id = :transaction_id, '
+            . 'fraud_status = :fraud, raw = :raw, updated_at = now(), '
+            . 'paid_at = COALESCE(CAST(:paid_at AS timestamptz), paid_at) '
+            . 'WHERE pembayaran_id = :id'
+        )->execute([
+            ':status'         => $effective,
+            ':metode'         => isset($notification['payment_type']) ? (string) $notification['payment_type'] : null,
+            ':transaction_id' => isset($notification['transaction_id']) ? (string) $notification['transaction_id'] : null,
+            ':fraud'          => isset($notification['fraud_status']) ? (string) $notification['fraud_status'] : null,
+            ':raw'            => json_encode($notification, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            ':paid_at'        => $paidAt,
+            ':id'             => (int) $payment['pembayaran_id'],
+        ]);
+
+        // The order may already be paid; the row update above was still worth
+        // doing, so stop here rather than re-deriving the order state.
+        if (in_array($orderStatus, ['dibayar', 'selesai'], true) && $paymentStatus !== 'refund') {
+            $pdo->commit();
+
+            return ['handled' => true, 'status' => $effective, 'reason' => 'already paid'];
+        }
+
+        // Recompute from every attempt, newest state wins.
+        $stmt = $pdo->prepare('SELECT status FROM pembayaran WHERE pesanan_id = :id');
+        $stmt->execute([':id' => $pesananId]);
+        $statuses = array_map('strval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+
+        if (in_array('refund', $statuses, true)) {
+            $resolved = 'dibatalkan';
+        } elseif (array_intersect($statuses, NINA_MIDTRANS_PAID_STATUSES) !== []) {
+            $resolved = 'dibayar';
+        } elseif (in_array('pending', $statuses, true)) {
+            $resolved = 'menunggu_pembayaran';
+        } else {
+            $resolved = 'gagal';
+        }
+
+        $pdo->prepare('UPDATE pesanan SET status_pesanan = :status WHERE pesanan_id = :id')
+            ->execute([':status' => $resolved, ':id' => $pesananId]);
+
+        // Stock goes back only when the order is finally dead and nothing was
+        // ever returned for it. The order keeps its rows so the receipt and the
+        // report still explain what happened.
+        if ($resolved === 'gagal') {
+            $stmt = $pdo->prepare(
+                'SELECT 1 FROM pembayaran WHERE pesanan_id = :id AND stock_returned = true LIMIT 1'
+            );
+            $stmt->execute([':id' => $pesananId]);
+
+            if ($stmt->fetchColumn() === false) {
+                $pdo->prepare(
+                    'UPDATE menu m SET stok = m.stok + d.jumlah '
+                    . 'FROM detail_pesanan d '
+                    . 'WHERE d.pesanan_id = :pesanan AND d.menu_id = m.menu_id'
+                )->execute([':pesanan' => $pesananId]);
+
+                $pdo->prepare('UPDATE pembayaran SET stock_returned = true WHERE pesanan_id = :id')
+                    ->execute([':id' => $pesananId]);
+            }
+        }
+
+        $pdo->commit();
+
+        return ['handled' => true, 'status' => $effective, 'order_status' => $resolved];
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+
+        error_log('midtrans: notification could not be applied: ' . $e->getMessage());
+
+        return ['handled' => false, 'reason' => 'storage failure'];
+    }
+}

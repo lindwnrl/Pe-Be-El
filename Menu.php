@@ -1,6 +1,11 @@
 <?php
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/session-state.php';
+require_once __DIR__ . '/includes/midtrans.php';
+
+// Public half of the Midtrans config: the client key goes into the page, the
+// server key stays on the host.
+$midtrans = nina_midtrans_public_config();
 
 $isStaff = auth_is_staff();
 $state   = nina_session_state();
@@ -265,6 +270,11 @@ $rupiah = static fn (float $value): string => 'Rp ' . number_format($value, 0, '
 
     <script src="/assets/js/session.js"></script>
     <script src="/assets/js/nav.js"></script>
+    <?php if ($midtrans !== null): ?>
+        <script
+            src="<?= htmlspecialchars($midtrans['snap_js'], ENT_QUOTES) ?>"
+            data-client-key="<?= htmlspecialchars($midtrans['client_key'], ENT_QUOTES) ?>"></script>
+    <?php endif; ?>
     <script src="/assets/js/menu.js"></script>
 </body>
 </html>

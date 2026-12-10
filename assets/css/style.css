@@ -3998,3 +3998,101 @@ input[type="radio"] {
     .dev__plate { opacity: 1; transform: translateY(0); bottom: 18px; }
     .dev__stage { cursor: default; }
 }
+
+/* --- Pesanan Saya ------------------------------------------------------- */
+/* One order per card. The badge carries the state colour so the list can be
+   scanned without reading each line. */
+
+.order-page__head {
+    margin-bottom: var(--sp-5);
+}
+
+.order-page__head h1 {
+    font-size: var(--text-2xl, 1.5rem);
+    color: var(--navy);
+    margin: 0 0 var(--sp-1) 0;
+}
+
+.order-page__head p {
+    margin: 0;
+    color: var(--ink-500);
+    font-size: var(--text-sm);
+}
+
+.order-list {
+    display: grid;
+    gap: var(--sp-3);
+}
+
+.order-empty {
+    color: var(--ink-500);
+    font-size: var(--text-sm);
+    padding: var(--sp-5);
+    text-align: center;
+    border: 1px dashed var(--line-300);
+    border-radius: var(--r-lg);
+}
+
+.order-card {
+    border: 1px solid var(--line-200);
+    border-radius: var(--r-lg);
+    padding: var(--sp-4);
+    background: #fff;
+    display: grid;
+    gap: var(--sp-2);
+}
+
+.order-card__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+}
+
+.order-card__id {
+    color: var(--navy);
+    font-size: var(--text-base, 1rem);
+}
+
+.order-card__meta {
+    margin: 0;
+    color: var(--ink-500);
+    font-size: var(--text-sm);
+}
+
+.order-card__total {
+    margin: 0;
+    font-weight: 700;
+    color: var(--ink-900);
+}
+
+.order-card__actions {
+    display: flex;
+    gap: var(--sp-2);
+    flex-wrap: wrap;
+    margin-top: var(--sp-1);
+}
+
+.order-badge {
+    font-size: var(--text-xs, 0.75rem);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    padding: 0.25rem 0.6rem;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.order-badge--pending {
+    background: var(--orange-100);
+    color: var(--orange-ink);
+}
+
+.order-badge--paid {
+    background: var(--ok-100);
+    color: var(--ok-700);
+}
+
+.order-badge--dead {
+    background: var(--danger-100);
+    color: var(--danger-700);
+}

@@ -182,6 +182,7 @@
 
         // Guests have no profile to open and nothing to log out of.
         if (loggedIn) {
+            items.push({ label: 'Pesanan', href: '/PesananSaya.php', id: 'nav-orders', icon: '▦' });
             items.push({ label: 'Profile', href: '/Profile.php', id: 'nav-profile', icon: '◉' });
         }
 

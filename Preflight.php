@@ -34,6 +34,7 @@ if ($isCli) {
 }
 
 require_once __DIR__ . '/includes/mailer.php';
+require_once __DIR__ . '/includes/midtrans.php';
 
 /** @var list<array{check:string, status:string, detail:string}> $rows */
 $rows = [];
@@ -105,6 +106,55 @@ pf(
         ? 'log file only — no email leaves the server'
         : $transport
 );
+
+// --- Payment -----------------------------------------------------------------
+//
+// Absent keys are a warning, not a failure: the application runs without a
+// gateway, it just cannot take orders. Half-configured is the case worth
+// catching — a Client Key without a Server Key renders a button that cannot
+// work.
+
+$midtrans = nina_midtrans_config();
+
+if ($midtrans === null) {
+    pf(
+        'midtrans',
+        'warn',
+        'not configured — online payment is off and api/orders.php answers 503'
+    );
+} else {
+    pf(
+        'midtrans keys',
+        'ok',
+        ($midtrans['production'] ? 'production' : 'sandbox') . ' · client key ' . substr($midtrans['client_key'], 0, 12) . '…'
+    );
+
+    pf(
+        'midtrans notification URL',
+        $midtrans['notification_url'] === null ? 'warn' : 'ok',
+        $midtrans['notification_url'] ?? 'unset — set APP_URL or MIDTRANS_NOTIFICATION_URL'
+    );
+
+    pf_try('midtrans snap reachable', static function (): string {
+        $config = nina_midtrans_config();
+        $ch = curl_init(nina_midtrans_snap_url());
+        curl_setopt_array($ch, [
+            CURLOPT_NOBODY => true,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 8,
+        ]);
+        curl_exec($ch);
+        $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $error = curl_error($ch);
+        curl_close($ch);
+
+        if ($status === 0) {
+            throw new RuntimeException('cannot reach ' . parse_url(nina_midtrans_snap_url(), PHP_URL_HOST) . ': ' . $error);
+        }
+
+        return 'reachable — ' . parse_url(nina_midtrans_snap_url(), PHP_URL_HOST) . ' answered HTTP ' . $status . ' (a HEAD on a POST-only endpoint is expected to 404)';
+    });
+}
 
 // --- Database ----------------------------------------------------------------
 

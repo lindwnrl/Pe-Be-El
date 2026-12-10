@@ -212,6 +212,98 @@ directly.
 
 ---
 
+## 3c. Payment — Midtrans Snap
+
+Orders are settled online. Without keys the application still runs: it refuses
+new orders with a `503` rather than creating one nobody can pay for.
+
+### Get the keys
+
+1. Sign in at <https://dashboard.sandbox.midtrans.com> for testing, or
+   <https://dashboard.midtrans.com> for real money.
+2. **Settings → Access Keys** lists **Server Key** and **Client Key**.
+3. Put them in `.env`:
+
+```ini
+MIDTRANS_SERVER_KEY=SB-Mid-server-xxxxxxxxxxxxxxxx
+MIDTRANS_CLIENT_KEY=SB-Mid-client-xxxxxxxxxxxxxxxx
+MIDTRANS_IS_PRODUCTION=false
+```
+
+`MIDTRANS_IS_PRODUCTION` must be exactly `true` to charge real money. Unset,
+empty, or anything else uses the sandbox.
+
+### Point Midtrans at the webhook
+
+**Settings → Configuration → Payment Notification URL:**
+
+```text
+https://your-domain/api/midtrans-webhook.php
+```
+
+It must be reachable from the public internet over HTTPS. The application does
+not need to reach Midtrans for this direction — Midtrans calls in.
+
+The endpoint verifies `signature_key` (SHA-512 of order id, status code, gross
+amount and the Server Key) before reading any field. A body that fails is
+answered `401` and discarded.
+
+### How an order moves
+
+```text
+POST /api/orders.php
+  → order committed, stock reserved, status menunggu_pembayaran
+  → Snap token returned, snap.js opens the payment sheet
+
+Midtrans → POST /api/midtrans-webhook.php
+  settlement / capture  → status dibayar
+  pending               → status menunggu_pembayaran
+  expire / deny / cancel / failure → status gagal, stock returned
+  refund                → status dibatalkan
+```
+
+The order status is recomputed from **all** payment attempts on that order, not
+just the one in the notification. That is what makes a retry safe: an old
+attempt expiring cannot cancel an order whose newer attempt is still waiting.
+
+`POST /api/payment.php` reopens a pending order. It is what the "Bayar sekarang"
+button on `/PesananSaya.php` calls, and the recovery path for a customer who
+closed the popup.
+
+### Test it in the sandbox
+
+1. `php Preflight.php` — `midtrans keys`, `midtrans notification URL` and
+   `midtrans snap reachable` must all read `OK`.
+2. Register as a customer, add something to the cart, check out.
+3. In the Snap sheet pick **BCA VA** or **QRIS**. Sandbox gives you a fake
+   number; a "simulator" link next to it marks the payment as paid.
+4. Within a few seconds the order flips to **Dibayar** on `/PesananSaya.php`.
+
+Card testing uses `4811 1111 1111 1114`, any future expiry, CVV `123`, OTP
+`112233`.
+
+### If nothing arrives
+
+| Symptom | Cause |
+|---|---|
+| order stays `menunggu_pembayaran` | webhook URL wrong, or nginx/Cloudflare blocking the POST |
+| `401` in the Midtrans dashboard | `MIDTRANS_SERVER_KEY` in `.env` differs from the account that sent it |
+| `503` on checkout | keys missing — `php Preflight.php` names which |
+| Snap sheet never opens | snap.js blocked by the CSP in `deploy/nginx.conf`; it allows `app.sandbox.midtrans.com` and `app.midtrans.com` |
+
+Check the application log for `midtrans-webhook: rejected a notification` and
+`midtrans: snap rejected the transaction`.
+
+### Going live
+
+1. Switch the dashboard to production, copy the **production** keys.
+2. Set `MIDTRANS_IS_PRODUCTION=true` and replace both keys.
+3. Set the production Payment Notification URL.
+4. Enable the payment methods you actually want under
+   **Settings → Snap Preferences**. The application does not choose them.
+
+---
+
 ## 4. Deploy
 
 There is no build. Deploying means: put the files in place, configure nginx,

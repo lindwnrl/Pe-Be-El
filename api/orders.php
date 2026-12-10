@@ -16,6 +16,7 @@ declare(strict_types=1);
 require __DIR__ . '/db.php';
 require __DIR__ . '/../includes/session-boot.php';
 require __DIR__ . '/../includes/auth.php';
+require __DIR__ . '/../includes/midtrans.php';
 require __DIR__ . '/../includes/reservation.php';
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
@@ -62,6 +63,15 @@ if (mb_strlen($catatan) > 500) {
 
 if (!is_array($items) || $items === []) {
     json_response(['ok' => false, 'error' => 'Pesanan harus memiliki minimal satu item.'], 400);
+}
+
+// Every order is settled online, so a host without Midtrans must refuse the
+// order rather than create one nobody can pay for.
+if (!nina_midtrans_enabled()) {
+    json_response([
+        'ok'    => false,
+        'error' => 'Pembayaran daring belum tersedia. Silakan hubungi admin kedai.',
+    ], 503);
 }
 
 // Normalise the basket into menu_id => jumlah.
@@ -154,7 +164,7 @@ try {
     );
     $stmt->execute([
         ':total'     => $total,
-        ':status'    => 'selesai',
+        ':status'    => 'menunggu_pembayaran',
         ':pelanggan' => $pelangganId > 0 ? $pelangganId : null,
         ':meja'      => $meja,
         ':jenis'     => $jenis === '' ? null : $jenis,
@@ -209,11 +219,26 @@ try {
     json_response(['ok' => false, 'error' => 'Pesanan gagal disimpan. Silakan coba lagi.'], 500);
 }
 
+// The order exists and its stock is reserved. The Snap call happens outside
+// that transaction on purpose: a slow gateway must never hold menu rows locked.
+// If it fails, the order stays pending and can be paid from "Pesanan Saya".
+$payment = nina_midtrans_start_payment(
+    $pdo,
+    $pesananId,
+    $total,
+    isset($_SESSION['email']) ? (string) $_SESSION['email'] : null,
+    isset($_SESSION['nama']) ? (string) $_SESSION['nama'] : null
+);
+
 json_response([
     'ok'    => true,
     'order' => [
         'pesanan_id' => $pesananId,
         'total'      => $total,
         'items'      => $lines,
+        'status'     => 'menunggu_pembayaran',
     ],
+    'payment' => $payment['ok']
+        ? ['token' => $payment['token'], 'redirect_url' => $payment['redirect_url'] ?? '']
+        : ['error' => $payment['error'] ?? 'Pembayaran gagal disiapkan.'],
 ]);

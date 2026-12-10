@@ -58,10 +58,10 @@ CREATE TABLE IF NOT EXISTS detail_pesanan (
     menu_id INTEGER REFERENCES menu(menu_id)
 );
 
--- No payment table: settlement happens at the counter, so nothing is recorded
--- here. No ingredient tables either: raw-material inventory is out of scope for
--- v1.0. Both were modelled once and dropped in migration 011 — an empty table is
--- not a neutral placeholder, it is a claim that the feature exists.
+-- Payment lives in `pembayaran`, created in section 7c below. Ingredient tables
+-- remain out of scope for v1.0: raw-material inventory was modelled once and
+-- dropped in migration 011 — an empty table is not a neutral placeholder, it is
+-- a claim that the feature exists.
 
 -- 3. Accounts ----------------------------------------------------------------
 -- pelanggan_id is nullable and unconstrained here: the app links a profile row
@@ -269,6 +269,44 @@ CREATE INDEX IF NOT EXISTS reservasi_status_idx
 
 CREATE INDEX IF NOT EXISTS pesanan_tanggal_idx ON pesanan (tanggal_pesanan);
 CREATE INDEX IF NOT EXISTS detail_pesanan_pesanan_idx ON detail_pesanan (pesanan_id);
+
+-- 7c. Payments (Midtrans) ----------------------------------------------------
+-- One row per payment attempt. A retry inserts another row, because Midtrans
+-- refuses a reused order_id; `pembayaran_paid_idx` is what stops two attempts
+-- from settling the same order.
+
+CREATE TABLE IF NOT EXISTS pembayaran (
+    pembayaran_id  SERIAL PRIMARY KEY,
+    pesanan_id     INTEGER NOT NULL REFERENCES pesanan(pesanan_id) ON DELETE CASCADE,
+    order_id       VARCHAR(64) NOT NULL UNIQUE,
+    status         VARCHAR(30) NOT NULL DEFAULT 'pending',
+    jumlah         NUMERIC(12,2) NOT NULL,
+    metode         VARCHAR(40),
+    snap_token     TEXT,
+    redirect_url   TEXT,
+    transaction_id VARCHAR(64),
+    fraud_status   VARCHAR(20),
+    raw            JSONB,
+    stock_returned BOOLEAN NOT NULL DEFAULT false,
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    paid_at        TIMESTAMPTZ,
+    CONSTRAINT cek_pembayaran_status CHECK (status IN (
+        'pending', 'capture', 'settlement',
+        'deny', 'cancel', 'expire', 'failure', 'refund'
+    )),
+    CONSTRAINT cek_pembayaran_jumlah CHECK (jumlah >= 0)
+);
+
+CREATE INDEX IF NOT EXISTS pembayaran_pesanan_idx
+    ON pembayaran (pesanan_id, created_at DESC);
+
+CREATE UNIQUE INDEX IF NOT EXISTS pembayaran_paid_idx
+    ON pembayaran (pesanan_id)
+    WHERE status IN ('capture', 'settlement');
+
+CREATE INDEX IF NOT EXISTS pesanan_status_idx
+    ON pesanan (status_pesanan, tanggal_pesanan DESC);
 
 -- 8. Admin account -----------------------------------------------------------
 -- CHANGE THE PASSWORD before running this in production.

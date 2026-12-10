@@ -116,7 +116,17 @@ $pdf->gap(6);
 $pdf->rule();
 $pdf->gap(4);
 
-$pdf->drawText('Status: ' . ucfirst((string) $order['status_pesanan']), 9, false, 14);
+// The raw value is a machine identifier; the receipt is read by a person.
+$statusLabels = [
+    'menunggu_pembayaran' => 'Menunggu pembayaran',
+    'dibayar'             => 'Dibayar',
+    'selesai'             => 'Selesai',
+    'gagal'               => 'Pembayaran gagal',
+    'dibatalkan'          => 'Dibatalkan',
+];
+$statusLabel = $statusLabels[(string) $order['status_pesanan']] ?? ucfirst((string) $order['status_pesanan']);
+
+$pdf->drawText('Status: ' . $statusLabel, 9, false, 14);
 $pdf->gap(8);
 $pdf->drawText('Terima kasih telah makan di Nina Rasa.', 9, false, 14);
 

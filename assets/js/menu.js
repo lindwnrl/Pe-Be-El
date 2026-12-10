@@ -432,50 +432,6 @@ if (orderTypeModal) {
     });
 }
 
-/**
- * Download the PDF receipt for one order.
- *
- * The PDF arrives base64-encoded inside JSON. Fetching the binary directly
- * fails in Chromium: it hands fetch() an empty body for PDF responses, which
- * is what produced zero-byte receipts. Decoding here and building the blob
- * client-side avoids that path entirely.
- */
-function downloadReceipt(pesananId) {
-    fetch("/api/receipt.php?id=" + encodeURIComponent(pesananId) + "&format=json", {
-        credentials: "same-origin"
-    })
-        .then(function (res) {
-            if (!res.ok) throw new Error("HTTP " + res.status);
-            return res.json();
-        })
-        .then(function (data) {
-            if (!data || !data.ok || !data.data) throw new Error("empty");
-
-            const binary = atob(data.data);
-            const bytes = new Uint8Array(binary.length);
-
-            for (let i = 0; i < binary.length; i += 1) {
-                bytes[i] = binary.charCodeAt(i);
-            }
-
-            const blob = new Blob([bytes], { type: data.mime || "application/pdf" });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement("a");
-
-            link.href = url;
-            link.download = data.filename || ("struk-nina-rasa-" + pesananId + ".pdf");
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-
-            setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
-        })
-        .catch(function () {
-            orderResult.textContent +=
-                " Struk gagal diunduh. Silakan coba lagi.";
-        });
-}
-
 // Return to the menu.
 backToMenuButton.addEventListener("click", function () {
     confirmationSection.hidden = true;
@@ -566,13 +522,41 @@ orderForm.addEventListener("submit", function (event) {
                 "✔ Pesanan #" + data.order.pesanan_id + " tersimpan untuk " + customerName +
                 ". Jenis: " + orderType +
                 ". Meja: " + (seat && seat.table_id ? seat.table_id : "-") +
-                ". Total: " + total + ". Struk sedang diunduh.";
+                ". Total: " + total + ". Menyiapkan pembayaran...";
             confirmationSection.hidden = true;
 
             orderResult.scrollIntoView({ behavior: "smooth", block: "nearest" });
 
-            // Receipt download starts immediately, without leaving the page.
-            downloadReceipt(data.order.pesanan_id);
+            // The order is committed and its stock reserved. Payment is what
+            // decides whether it survives, so every outcome lands on the page
+            // that can retry it.
+            const payment = data.payment || {};
+
+            function toOrdersPage(state) {
+                window.location.href = "/PesananSaya.php?" + state + "=" + encodeURIComponent(data.order.pesanan_id);
+            }
+
+            if (!payment.token) {
+                // Snap could not be opened; the order is safe and payable later.
+                toOrdersPage("unpaid");
+                return;
+            }
+
+            if (typeof window.snap === "undefined") {
+                if (payment.redirect_url) {
+                    window.location.href = payment.redirect_url;
+                    return;
+                }
+                toOrdersPage("unpaid");
+                return;
+            }
+
+            window.snap.pay(payment.token, {
+                onSuccess: function () { toOrdersPage("paid"); },
+                onPending: function () { toOrdersPage("pending"); },
+                onError:   function () { toOrdersPage("failed"); },
+                onClose:   function () { toOrdersPage("unpaid"); }
+            });
         })
         .catch(function () {
             orderResult.textContent = "Pesanan gagal disimpan. Silakan coba lagi.";

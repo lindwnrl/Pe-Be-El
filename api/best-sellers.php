@@ -60,7 +60,7 @@ try {
         . 'FROM detail_pesanan d '
         . 'JOIN pesanan p ON p.pesanan_id = d.pesanan_id '
         . 'LEFT JOIN menu m ON m.menu_id = d.menu_id '
-        . "WHERE p.status_pesanan = 'selesai' "
+        . "WHERE p.status_pesanan IN ('dibayar', 'selesai') "
         . 'AND p.tanggal_pesanan >= :from::date '
         . 'AND p.tanggal_pesanan < (:to::date + INTERVAL \'1 day\') '
         . 'GROUP BY d.menu_id, m.nama_menu, m.gambar '
