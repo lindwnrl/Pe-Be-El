@@ -241,11 +241,19 @@ new orders with a `503` rather than creating one nobody can pay for.
 3. Put them in `.env`:
 
 ```ini
-MIDTRANS_SERVER_KEY=SB-Mid-server-xxxxxxxxxxxxxxxx
-MIDTRANS_CLIENT_KEY=SB-Mid-client-xxxxxxxxxxxxxxxx
+MIDTRANS_SERVER_KEY=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+MIDTRANS_CLIENT_KEY=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 MIDTRANS_SIGNATURE_KEY=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 MIDTRANS_IS_PRODUCTION=false
 ```
+
+Keys carry no environment prefix. The dashboard shows the keys belonging to
+whichever environment is selected in the dropdown; which endpoint is called is
+decided by `MIDTRANS_IS_PRODUCTION`, not by the key's shape.
+
+A **Server Key is shown only once**, at generation. The details panel for an
+existing key never reveals the value again — if it was not copied, generate a
+new one, deploy it, then revoke the old.
 
 `MIDTRANS_IS_PRODUCTION` must be exactly `true` to charge real money. Unset,
 empty, or anything else uses the sandbox.
