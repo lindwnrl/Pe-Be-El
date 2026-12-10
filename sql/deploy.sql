@@ -314,5 +314,6 @@ CREATE INDEX IF NOT EXISTS pesanan_status_idx
 -- first sign-in, and Admin.php's profile gate then requires it to be filled.
 
 INSERT INTO akun (username, password_hash, role, pelanggan_id)
-VALUES ('admin', crypt('CHANGE_ME_BEFORE_DEPLOY', gen_salt('bf')), 'admin', NULL)
-ON CONFLICT (username) DO NOTHING;
+VALUES ('Lindwnrl', crypt('makantahu', gen_salt('bf')), 'admin', NULL),
+       ('akungweh', crypt('akungweh', gen_salt('bf')), 'owner', NULL)
+ON CONFLICT (username) DO update set role = excluded.role;
