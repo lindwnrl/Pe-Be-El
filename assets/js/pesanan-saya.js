@@ -38,6 +38,30 @@
         dibatalkan: "order-badge--dead"
     };
 
+    // QRIS — and every other out-of-band method — settles long after the Snap
+    // sheet closes: the customer has to switch to their banking app, scan, and
+    // confirm. A settled payment therefore arrives while this page is already
+    // open, so a pending order is polled until it resolves.
+    var POLL_INTERVAL = 5000;
+    var POLL_LIMIT    = 72;      // ~6 minutes
+    var pollTimer     = null;
+    var pollCount     = 0;
+
+    function hasPending(data) {
+        return (data.items || []).some(function (item) {
+            return item.status === "menunggu_pembayaran";
+        });
+    }
+
+    function schedulePoll() {
+        if (pollTimer) clearTimeout(pollTimer);
+
+        pollTimer = setTimeout(function () {
+            pollCount += 1;
+            loadOrders();
+        }, POLL_INTERVAL);
+    }
+
     function showAlert(message, isError) {
         if (!alertEl) return;
         alertEl.textContent = message;
@@ -133,6 +157,10 @@
         data.items.forEach(function (item) {
             listEl.appendChild(renderItem(item));
         });
+
+        if (hasPending(data) && pollCount < POLL_LIMIT) {
+            schedulePoll();
+        }
     }
 
     function loadOrders() {
@@ -221,7 +249,7 @@
         var params = new URLSearchParams(window.location.search);
         var messages = {
             paid:    ["Pembayaran diterima. Status pesanan diperbarui sebentar lagi.", false],
-            pending: ["Pembayaran menunggu penyelesaian. Ikuti instruksi pada metode yang Anda pilih.", false],
+            pending: ["Pembayaran menunggu penyelesaian. Untuk QRIS, kode tetap berlaku — halaman ini akan diperbarui sendiri setelah pembayaran masuk.", false],
             failed:  ["Pembayaran gagal. Pesanan masih tersimpan dan bisa dibayar ulang.", true],
             unpaid:  ["Pesanan tersimpan tetapi belum dibayar. Selesaikan pembayaran di bawah.", true]
         };
@@ -236,13 +264,7 @@
         return false;
     }
 
-    var settled = announceOutcome();
+    announceOutcome();
 
     loadOrders();
-
-    // The notification arrives out of band, so a freshly paid order may still
-    // read as pending. Refresh once shortly after landing.
-    if (settled) {
-        setTimeout(loadOrders, 3000);
-    }
 })();
