@@ -221,12 +221,29 @@ new orders with a `503` rather than creating one nobody can pay for.
 
 1. Sign in at <https://dashboard.sandbox.midtrans.com> for testing, or
    <https://dashboard.midtrans.com> for real money.
-2. **Settings → Access Keys** lists **Server Key** and **Client Key**.
+2. **Settings → Access Keys → General Credentials**. Recent dashboards show
+   three values, and all three are needed:
+
+   | On screen | Goes to | Purpose |
+   |---|---|---|
+   | **Signature Secret Key** | `MIDTRANS_SIGNATURE_KEY` | signs notifications |
+   | **Client Key** | `MIDTRANS_CLIENT_KEY` | embedded in the page |
+   | **Server Key** (named, under *Server Keys*) | `MIDTRANS_SERVER_KEY` | authenticates API calls |
+
+   The named Server Key is created with **Generate server key**; give it
+   **Snap Checkout → Write** and nothing else. Click its name in the table to
+   reveal the value.
+
+   Older accounts have a single Server Key that serves both roles. In that case
+   leave `MIDTRANS_SIGNATURE_KEY` unset — the webhook accepts a notification
+   signed by either value.
+
 3. Put them in `.env`:
 
 ```ini
 MIDTRANS_SERVER_KEY=SB-Mid-server-xxxxxxxxxxxxxxxx
 MIDTRANS_CLIENT_KEY=SB-Mid-client-xxxxxxxxxxxxxxxx
+MIDTRANS_SIGNATURE_KEY=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 MIDTRANS_IS_PRODUCTION=false
 ```
 

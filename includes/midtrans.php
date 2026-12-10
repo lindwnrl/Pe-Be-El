@@ -18,10 +18,11 @@ declare(strict_types=1);
  *
  * Configuration, all optional so a host without a Midtrans account still runs:
  *
- *   MIDTRANS_SERVER_KEY         secret; Snap API calls and signature checks
+ *   MIDTRANS_SERVER_KEY         secret; Basic auth on Snap API calls
  *   MIDTRANS_CLIENT_KEY         public; embedded in the page
  *   MIDTRANS_IS_PRODUCTION      `true` for real money, anything else is sandbox
  *   MIDTRANS_NOTIFICATION_URL   where Midtrans should post; defaults to APP_URL
+ *   MIDTRANS_SIGNATURE_KEY      optional; see nina_midtrans_signature_secrets()
  */
 
 require_once __DIR__ . '/bootstrap.php';
@@ -83,6 +84,7 @@ function nina_midtrans_config(): ?array
         'client_key'       => $client,
         'production'       => nina_midtrans_is_production(),
         'notification_url' => $notification,
+        'signature_key'    => nina_midtrans_env('MIDTRANS_SIGNATURE_KEY'),
     ];
 }
 
@@ -144,12 +146,43 @@ function nina_midtrans_signature(string $orderId, string $statusCode, string $gr
     return hash('sha512', $orderId . $statusCode . $grossAmount . $serverKey);
 }
 
-/** True when a notification really came from Midtrans. */
-function nina_midtrans_signature_valid(array $notification): bool
+/**
+ * Secrets a notification signature may be computed from.
+ *
+ * Midtrans once had a single "Server Key" used for both API authentication and
+ * notification signatures. The dashboard now separates them: a
+ * **Signature Secret Key** signs notifications, and named **Server Keys** are
+ * issued per integration for API authentication. On older accounts the two
+ * values are identical.
+ *
+ * Rather than guess which account shape a host has, a notification is accepted
+ * when it verifies against any configured secret. That is not a weakening:
+ * every candidate is a secret, and an attacker who knows none of them cannot
+ * produce any of the hashes.
+ *
+ * @return list<string>
+ */
+function nina_midtrans_signature_secrets(): array
 {
     $config = nina_midtrans_config();
 
     if ($config === null) {
+        return [];
+    }
+
+    $secrets = [$config['server_key']];
+
+    if ($config['signature_key'] !== null && $config['signature_key'] !== '') {
+        $secrets[] = $config['signature_key'];
+    }
+
+    return array_values(array_unique($secrets));
+}
+
+/** True when a notification really came from Midtrans. */
+function nina_midtrans_signature_valid(array $notification): bool
+{
+    if (nina_midtrans_config() === null) {
         return false;
     }
 
@@ -161,14 +194,22 @@ function nina_midtrans_signature_valid(array $notification): bool
         }
     }
 
-    $expected = nina_midtrans_signature(
-        (string) $notification['order_id'],
-        (string) $notification['status_code'],
-        (string) $notification['gross_amount'],
-        $config['server_key']
-    );
+    $given = (string) $notification['signature_key'];
 
-    return hash_equals($expected, (string) $notification['signature_key']);
+    foreach (nina_midtrans_signature_secrets() as $secret) {
+        $expected = nina_midtrans_signature(
+            (string) $notification['order_id'],
+            (string) $notification['status_code'],
+            (string) $notification['gross_amount'],
+            $secret
+        );
+
+        if (hash_equals($expected, $given)) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 /**
