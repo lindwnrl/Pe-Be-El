@@ -129,6 +129,21 @@ if ($midtrans === null) {
         ($midtrans['production'] ? 'production' : 'sandbox') . ' · client key ' . substr($midtrans['client_key'], 0, 12) . '…'
     );
 
+    // A key from one environment talking to the other's endpoint is rejected
+    // with a bare "ditolak", which looks like a permissions bug. Catch it here.
+    $keyEnv    = nina_midtrans_key_environment($midtrans['server_key']);
+    $wantedEnv = $midtrans['production'] ? 'production' : 'sandbox';
+
+    pf(
+        'midtrans environment',
+        $keyEnv === null || $keyEnv === $wantedEnv ? 'ok' : 'fail',
+        $keyEnv === null
+            ? 'key has no environment prefix — assuming ' . $wantedEnv
+            : ($keyEnv === $wantedEnv
+                ? $wantedEnv . ' keys against the ' . $wantedEnv . ' endpoint'
+                : 'MISMATCH: ' . $keyEnv . ' keys but MIDTRANS_IS_PRODUCTION says ' . $wantedEnv)
+    );
+
     pf(
         'midtrans notification URL',
         $midtrans['notification_url'] === null ? 'warn' : 'ok',

@@ -88,6 +88,32 @@ function nina_midtrans_config(): ?array
     ];
 }
 
+/**
+ * Which environment a key appears to belong to, from its prefix.
+ *
+ * Older Midtrans accounts prefix keys with the environment — `SB-Mid-server-…`
+ * for sandbox, `Mid-server-…` for production. Current accounts use no prefix at
+ * all, so this returns null when the shape is unrecognised. It is a hint for
+ * diagnostics only; the endpoint actually called is decided by
+ * `MIDTRANS_IS_PRODUCTION`, never by the key.
+ *
+ * The mismatch it detects is real and quiet: a production key sent to the
+ * sandbox API is rejected with a bare `ditolak`, which reads like a permissions
+ * problem and is easy to chase for an hour.
+ */
+function nina_midtrans_key_environment(string $key): ?string
+{
+    if (str_starts_with($key, 'SB-Mid-')) {
+        return 'sandbox';
+    }
+
+    if (str_starts_with($key, 'Mid-')) {
+        return 'production';
+    }
+
+    return null;
+}
+
 /** True when online payment is available on this host. */
 function nina_midtrans_enabled(): bool
 {
