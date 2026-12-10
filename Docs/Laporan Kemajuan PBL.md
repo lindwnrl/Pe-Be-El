@@ -6,7 +6,6 @@
 **NIMIE: Sistem Informasi Berbasis Web untuk Pengelolaan Inventaris pada warung Mie Ayam Nina Rasa.** 
 
 **Kelompok 6 · Kelas TI 2G · Semester 3 · Tahun Akademik 2026/2027**  
-**Dosen Pengampu: Dr. Indra Dharma Wijaya, S.T., M.MT.**
 
 | No | Nama Mahasiswa | NIM | Peran dalam Proyek |
 | :---- | :---- | :---- | :---- |
