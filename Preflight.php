@@ -214,6 +214,9 @@ if ($pdo !== null) {
     $expected = [
         'pelanggan', 'akun', 'kategori_menu', 'menu', 'pesanan', 'detail_pesanan',
         'reservasi', 'php_sessions', 'password_reset', 'reset_attempt',
+        // Added by migration 015. Without it every checkout reserves stock and
+        // then fails to open a payment, and the order list answers 500.
+        'pembayaran',
     ];
 
     $present = [];
