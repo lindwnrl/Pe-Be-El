@@ -414,6 +414,67 @@ function nina_midtrans_extract_qr_url(array $response): ?string
     return null;
 }
 
+/**
+ * The QR image URL for a transaction, when Midtrans did not list it.
+ *
+ * A Snap transaction's status response carries no `actions` array — that is
+ * only present on a Core API charge. The QR image still exists at the
+ * documented path:
+ *
+ *     {api}/v2/qris/{transaction_id}/qr-code
+ *
+ * so the URL can be derived from the transaction id, which the status response
+ * always includes. Deriving it is not a guess about the format: it is the same
+ * URL Midtrans itself puts in `actions` for a charge response.
+ */
+function nina_midtrans_derived_qr_url(array $response): ?string
+{
+    $transactionId = $response['transaction_id'] ?? null;
+
+    if (!is_string($transactionId) || $transactionId === '') {
+        return null;
+    }
+
+    return nina_midtrans_api_base() . '/v2/qris/' . rawurlencode($transactionId) . '/qr-code';
+}
+
+/**
+ * True when a URL answers with an image.
+ *
+ * The derived URL is only useful if Midtrans actually serves a QR there, which
+ * depends on the acquirer and the transaction's age. Checking the content type
+ * turns a dead link into a clear answer instead of a broken simulator screen.
+ */
+function nina_midtrans_url_is_image(string $url): bool
+{
+    if (!function_exists('curl_init')) {
+        return false;
+    }
+
+    $config = nina_midtrans_config();
+
+    $ch = curl_init($url);
+
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_TIMEOUT        => 15,
+        CURLOPT_NOBODY         => false,
+        CURLOPT_USERPWD        => $config !== null ? $config['server_key'] . ':' : '',
+    ]);
+
+    $body = curl_exec($ch);
+    $type = (string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
+    $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+
+    curl_close($ch);
+
+    return $code === 200
+        && $body !== false
+        && $body !== ''
+        && str_starts_with(strtolower($type), 'image/');
+}
+
 /** Base URL of the Midtrans transaction API for the configured environment. */
 function nina_midtrans_api_base(): string
 {

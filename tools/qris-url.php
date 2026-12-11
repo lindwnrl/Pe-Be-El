@@ -95,6 +95,24 @@ if ($status !== 'pending') {
 }
 
 $qrUrl = nina_midtrans_extract_qr_url($data);
+$derived = false;
+
+// A Snap transaction has no `actions` array; derive the documented path from
+// the transaction id and only offer it if Midtrans actually serves an image.
+if ($qrUrl === null && $status === 'pending') {
+    $candidate = nina_midtrans_derived_qr_url($data);
+
+    if ($candidate !== null) {
+        echo "\n  No actions in the response (Snap transaction). Probing the derived URL…\n";
+
+        if (nina_midtrans_url_is_image($candidate)) {
+            $qrUrl = $candidate;
+            $derived = true;
+        } else {
+            echo "  That URL did not return an image.\n";
+        }
+    }
+}
 
 if ($qrUrl === null) {
     echo "\n  No QR action in the response. The transaction is not a QRIS charge,\n";
@@ -113,7 +131,7 @@ if ($qrUrl === null) {
     exit(1);
 }
 
-echo "\n  QR image URL:\n";
+echo "\n  QR image URL" . ($derived ? ' (derived from transaction_id)' : '') . ":\n";
 echo '  ' . $qrUrl . "\n\n";
 echo "  Paste that into the simulator's \"QR Code Image Url\" field:\n";
 echo "  https://simulator.sandbox.midtrans.com/v2/qris/index\n\n";
