@@ -378,6 +378,115 @@ function nina_midtrans_start_payment(PDO $pdo, int $pesananId, float $total, ?st
 }
 
 /**
+ * Pull the QR image URL out of a Midtrans status or charge response.
+ *
+ * A QRIS transaction carries an `actions` array; the entry named
+ * `generate-qr-code` (or `-v2`) holds a URL that returns the QR as an image.
+ * That URL is what Midtrans' sandbox simulator wants — it asks for a "QR Code
+ * Image Url", not the QR string itself.
+ *
+ * Pure: no I/O, so it can be tested against a captured response.
+ */
+function nina_midtrans_extract_qr_url(array $response): ?string
+{
+    $actions = $response['actions'] ?? null;
+
+    if (!is_array($actions)) {
+        return null;
+    }
+
+    // v2 first: the newer form encodes the acquirer reference, and the old one
+    // is kept for compatibility rather than because it is preferred.
+    foreach (['generate-qr-code-v2', 'generate-qr-code'] as $wanted) {
+        foreach ($actions as $action) {
+            if (!is_array($action) || ($action['name'] ?? null) !== $wanted) {
+                continue;
+            }
+
+            $url = $action['url'] ?? null;
+
+            if (is_string($url) && $url !== '') {
+                return $url;
+            }
+        }
+    }
+
+    return null;
+}
+
+/** Base URL of the Midtrans transaction API for the configured environment. */
+function nina_midtrans_api_base(): string
+{
+    $config = nina_midtrans_config();
+
+    return $config !== null && $config['production']
+        ? 'https://api.midtrans.com'
+        : 'https://api.sandbox.midtrans.com';
+}
+
+/**
+ * Fetch one transaction's status.
+ *
+ * @return array{ok:bool, data?:array, error?:string}
+ */
+function nina_midtrans_transaction_status(string $orderId): array
+{
+    $config = nina_midtrans_config();
+
+    if ($config === null) {
+        return ['ok' => false, 'error' => 'Pembayaran daring belum dikonfigurasi.'];
+    }
+
+    if (!function_exists('curl_init')) {
+        return ['ok' => false, 'error' => 'Ekstensi curl tidak tersedia.'];
+    }
+
+    $url = nina_midtrans_api_base() . '/v2/' . rawurlencode($orderId) . '/status';
+
+    $ch = curl_init($url);
+
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_TIMEOUT        => 15,
+        CURLOPT_HTTPHEADER     => ['Accept: application/json'],
+        CURLOPT_USERPWD        => $config['server_key'] . ':',
+    ]);
+
+    $raw    = curl_exec($ch);
+    $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $error  = curl_error($ch);
+
+    curl_close($ch);
+
+    if ($raw === false) {
+        return ['ok' => false, 'error' => 'Tidak dapat menghubungi Midtrans: ' . $error];
+    }
+
+    $decoded = json_decode((string) $raw, true);
+
+    if (!is_array($decoded)) {
+        return ['ok' => false, 'error' => 'Jawaban Midtrans tidak dapat dibaca.'];
+    }
+
+    if ($status === 404) {
+        return ['ok' => false, 'error' => 'Transaksi tidak ditemukan di Midtrans.'];
+    }
+
+    if ($status === 401 || $status === 403) {
+        return ['ok' => false, 'error' => 'Server Key ditolak Midtrans (HTTP ' . $status . ').'];
+    }
+
+    if ($status < 200 || $status >= 300) {
+        $message = (string) ($decoded['status_message'] ?? 'HTTP ' . $status);
+
+        return ['ok' => false, 'error' => 'Midtrans menolak permintaan: ' . $message];
+    }
+
+    return ['ok' => true, 'data' => $decoded];
+}
+
+/**
  * POST to Snap.
  *
  * @return array{ok:bool, token?:string, redirect_url?:string, error?:string}
