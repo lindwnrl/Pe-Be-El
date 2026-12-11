@@ -473,8 +473,20 @@ function nina_midtrans_transaction_status(string $orderId): array
         return ['ok' => false, 'error' => 'Transaksi tidak ditemukan di Midtrans.'];
     }
 
-    if ($status === 401 || $status === 403) {
-        return ['ok' => false, 'error' => 'Server Key ditolak Midtrans (HTTP ' . $status . ').'];
+    if ($status === 401) {
+        return ['ok' => false, 'error' => 'Server Key ditolak Midtrans (HTTP 401): kunci salah atau milik environment lain.'];
+    }
+
+    if ($status === 403) {
+        // Not a bad key — a key without the permission. The status endpoint is
+        // Core API, so a key generated for Snap Checkout alone is refused here
+        // while Snap itself keeps working. That split is easy to miss.
+        return [
+            'ok'    => false,
+            'error' => 'Server Key tidak punya izin Core API (HTTP 403). '
+                . 'Endpoint status termasuk Core API; Snap Checkout tidak cukup. '
+                . 'Buat Server Key baru dengan Core API = Read dan Snap Checkout = Write.',
+        ];
     }
 
     if ($status < 200 || $status >= 300) {
