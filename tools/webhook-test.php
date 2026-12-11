@@ -26,7 +26,10 @@ require_once __DIR__ . '/../includes/bootstrap.php';
 require_once __DIR__ . '/../includes/env.php';
 require_once __DIR__ . '/../includes/midtrans.php';
 
-$options = getopt('', ['order::', 'status::', 'bad-signature', 'url::']);
+// `:` not `::`. An optional option (`order::`) is only recognised as
+// `--order=12`; with a space PHP stores `false` and the value is lost, which is
+// what made `--order 12` report "must be a positive integer".
+$options = getopt('', ['order:', 'status:', 'bad-signature', 'url:']);
 
 $config = nina_midtrans_config();
 
@@ -76,11 +79,10 @@ if (isset($options['order'])) {
     $gross   = number_format((float) $row['total_harga'], 2, '.', '');
 }
 
-$signature = hash('sha512', $orderId . '200' . $gross . $secret);
-
-if (isset($options['bad-signature'])) {
-    $signature = str_repeat('0', 128);
-}
+$deliberatelyBad = isset($options['bad-signature']);
+$signature = $deliberatelyBad
+    ? str_repeat('0', 128)
+    : hash('sha512', $orderId . '200' . $gross . $secret);
 
 $body = json_encode([
     'order_id'           => $orderId,
@@ -102,7 +104,7 @@ echo "  endpoint   {$url}\n";
 echo "  order_id   {$orderId}\n";
 echo "  amount     {$gross}\n";
 echo "  status     {$status}\n";
-echo '  signature  ' . ($signature === str_repeat('0', 128) ? 'DELIBERATELY INVALID' : 'valid') . "\n";
+echo '  signature  ' . ($deliberatelyBad ? 'DELIBERATELY INVALID' : 'valid') . "\n";
 echo "  signing with " . count($secrets) . " secret(s)\n\n";
 
 if (!function_exists('curl_init')) {
@@ -135,6 +137,24 @@ echo "  HTTP {$code}\n";
 echo "  {$response}\n\n";
 
 $decoded = json_decode((string) $response, true);
+
+// With --bad-signature the expected answer is 401, so the verdict inverts:
+// a rejection proves the check works, an acceptance proves it does not.
+if ($deliberatelyBad) {
+    if ($code === 401) {
+        echo "  PASS — an invalid signature was rejected, as it must be\n";
+        exit(0);
+    }
+
+    if ($code === 200) {
+        echo "  FAIL — an invalid signature was ACCEPTED.\n";
+        echo "  Anyone could mark orders paid. Check nina_midtrans_signature_valid().\n";
+        exit(1);
+    }
+
+    echo "  FAIL — expected 401, got {$code}\n";
+    exit(1);
+}
 
 if ($code === 200 && is_array($decoded) && ($decoded['ok'] ?? false) === true) {
     echo "  PASS — signature verified and the notification was applied\n";
