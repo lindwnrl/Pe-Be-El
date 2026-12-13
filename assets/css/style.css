@@ -4129,3 +4129,99 @@ input[type="radio"] {
     color: var(--ok-700);
     font-weight: 600;
 }
+
+/* --- Admin: order history ------------------------------------------------ */
+/* A dense table for scanning, plus a row that expands in place. The detail is
+   never a separate page: the question is always about the row you are on. */
+
+.history-filters {
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--sp-2);
+    margin-bottom: var(--sp-3);
+}
+
+.history-table tbody tr.history-row:hover {
+    background: var(--line-200);
+}
+
+.history-table td.dead {
+    color: var(--danger-700);
+}
+
+.history-detail-row > td {
+    background: #fbfbfd;
+    border-top: 1px solid var(--line-200);
+    border-bottom: 1px solid var(--line-200);
+    padding: var(--sp-3) var(--sp-4);
+}
+
+.history-detail {
+    display: grid;
+    gap: var(--sp-2);
+    font-size: var(--text-sm);
+}
+
+.history-detail__lines {
+    border-collapse: collapse;
+    min-width: 18rem;
+}
+
+.history-detail__lines td {
+    padding: 0.15rem 0;
+    border: none;
+}
+
+.history-detail__lines td.num {
+    text-align: right;
+    padding-left: var(--sp-4);
+    font-variant-numeric: tabular-nums;
+}
+
+.history-detail__label {
+    margin: var(--sp-2) 0 0;
+    font-size: var(--text-xs, 0.75rem);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-500);
+    font-weight: 700;
+}
+
+.history-detail__payment {
+    margin: 0;
+    font-family: Consolas, ui-monospace, monospace;
+    font-size: var(--text-xs, 0.75rem);
+    color: var(--ink-700);
+}
+
+.history-detail__payment.is-ok {
+    color: var(--ok-700);
+}
+
+.history-detail__payment.is-dead {
+    color: var(--danger-700);
+}
+
+.history-detail__muted {
+    margin: 0;
+    color: var(--ink-500);
+    font-size: var(--text-xs, 0.75rem);
+}
+
+.history-pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sp-3);
+    margin-top: var(--sp-3);
+}
+
+.history-pager__label {
+    font-size: var(--text-sm);
+    color: var(--ink-500);
+}
+
+/* The detail is a grid, so a bare <a> stretches to the column width. */
+.history-detail > .button {
+    justify-self: start;
+}

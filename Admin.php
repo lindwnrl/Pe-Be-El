@@ -107,6 +107,68 @@ $admin = auth_user();
                 </details>
             </section>
 
+            <section class="panel" id="riwayat" aria-labelledby="history-title">
+                <div class="panel__head">
+                    <div>
+                        <h2 id="history-title">Riwayat pesanan</h2>
+                        <p>Semua pesanan, termasuk yang gagal. Klik satu baris untuk melihat rinciannya.</p>
+                    </div>
+                    <span id="history-summary" class="panel__meta">Memuat&hellip;</span>
+                </div>
+
+                <div class="panel__actions history-filters">
+                    <div class="field">
+                        <label for="history-from">Dari</label>
+                        <input type="date" id="history-from">
+                    </div>
+                    <div class="field">
+                        <label for="history-to">Sampai</label>
+                        <input type="date" id="history-to">
+                    </div>
+                    <div class="field">
+                        <label for="history-status">Status</label>
+                        <select id="history-status">
+                            <option value="semua">Semua</option>
+                            <option value="menunggu_pembayaran">Menunggu bayar</option>
+                            <option value="dibayar">Dibayar</option>
+                            <option value="selesai">Selesai</option>
+                            <option value="gagal">Gagal</option>
+                            <option value="dibatalkan">Dibatalkan</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="history-q">Cari</label>
+                        <input type="search" id="history-q" placeholder="No. pesanan, nama, atau NR-…">
+                    </div>
+                    <button type="button" id="history-apply" class="button button--sm">Terapkan</button>
+                    <button type="button" id="history-reset" class="button button--ghost button--sm">Reset</button>
+                </div>
+
+                <p id="history-note" class="form-alert" role="status" aria-live="polite"></p>
+
+                <div class="admin-table-wrap">
+                    <table class="admin-stock-table history-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">#</th>
+                                <th scope="col">Waktu</th>
+                                <th scope="col">Pemesan</th>
+                                <th scope="col">Jenis</th>
+                                <th scope="col">Pesanan</th>
+                                <th scope="col">Total</th>
+                                <th scope="col">Status</th>
+                                <th scope="col">Bayar</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-body">
+                            <tr><td colspan="8" class="admin-loading">Memuat riwayat&hellip;</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="history-pager" class="history-pager"></div>
+            </section>
+
             <section class="panel" aria-labelledby="admin-meja-title">
                 <div class="panel__head">
                     <div>
@@ -217,6 +279,7 @@ $admin = auth_user();
     <script src="/assets/js/best-sellers.js"></script>
     <script src="/assets/js/admin-reservasi.js"></script>
     <script src="/assets/js/admin-orders.js"></script>
+    <script src="/assets/js/admin-history.js"></script>
     <script>
         // Show the message the server queued (e.g. from a redirect).
         showFlashMessage();
