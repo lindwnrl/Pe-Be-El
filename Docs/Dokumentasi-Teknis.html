@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>NIMIE — Dokumentasi Teknis &amp; Panduan Presentasi</title>
+<style>
+@page { size: A4; margin: 18mm 16mm 20mm 16mm; }
+@page { @bottom-center { content: counter(page); } }
+
+:root {
+    --navy: #20265B;
+    --indigo: #5B63E8;
+    --orange: #F28C28;
+    --ink: #20243A;
+    --muted: #6B7280;
+    --line: #D8DCE6;
+    --surface: #F7F8FC;
+    --ok: #1E9B70;
+    --danger: #D94B4B;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-size: 10pt;
+    line-height: 1.6;
+    color: var(--ink);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+h1 {
+    font-size: 19pt;
+    color: var(--navy);
+    margin: 0 0 4mm 0;
+    padding-bottom: 2mm;
+    border-bottom: 2pt solid var(--navy);
+    page-break-after: avoid;
+}
+
+h2 {
+    font-size: 14pt;
+    color: var(--navy);
+    margin: 8mm 0 3mm 0;
+    page-break-after: avoid;
+}
+
+h3 {
+    font-size: 11.5pt;
+    color: var(--ink);
+    margin: 6mm 0 2mm 0;
+    page-break-after: avoid;
+}
+
+h4 { font-size: 10pt; margin: 4mm 0 1.5mm 0; page-break-after: avoid; }
+
+p { margin: 0 0 2.5mm 0; text-align: justify; }
+
+ul, ol { margin: 0 0 3mm 0; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+
+code {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 8.6pt;
+    background: var(--surface);
+    border: 0.5pt solid var(--line);
+    border-radius: 1mm;
+    padding: 0.2mm 1mm;
+    color: var(--navy);
+}
+
+pre.code {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 8pt;
+    line-height: 1.45;
+    background: var(--surface);
+    border: 0.5pt solid var(--line);
+    border-left: 2.5pt solid var(--indigo);
+    border-radius: 0 1.5mm 1.5mm 0;
+    padding: 3mm 4mm;
+    margin: 0 0 3mm 0;
+    white-space: pre-wrap;
+    page-break-inside: avoid;
+    color: #1a1d2e;
+}
+
+pre.code code { background: none; border: none; padding: 0; font-size: inherit; color: inherit; }
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.6pt;
+    margin: 0 0 4mm 0;
+    page-break-inside: avoid;
+}
+
+thead th {
+    background: var(--navy);
+    color: #fff;
+    text-align: left;
+    font-weight: 600;
+    padding: 1.8mm 2.2mm;
+    font-size: 8.2pt;
+}
+
+tbody td {
+    padding: 1.5mm 2.2mm;
+    border-bottom: 0.5pt solid var(--line);
+    vertical-align: top;
+}
+
+tbody tr:nth-child(even) { background: var(--surface); }
+
+blockquote {
+    margin: 0 0 3mm 0;
+    padding: 2mm 4mm;
+    border-left: 2.5pt solid var(--orange);
+    background: #FFF8F0;
+    font-size: 9pt;
+}
+
+hr { border: none; border-top: 0.5pt solid var(--line); margin: 5mm 0; }
+
+.page-break { page-break-before: always; }
+
+svg { display: block; margin: 2mm auto 4mm auto; max-width: 100%; }
+
+.cover-meta {
+    margin: 10mm 0 0 0;
+    padding: 5mm;
+    border: 0.8pt solid var(--line);
+    border-left: 4pt solid var(--navy);
+    background: var(--surface);
+    font-size: 9pt;
+    line-height: 1.9;
+}
+
+.cover-meta p { margin: 0; text-align: left; }
+
+.cover-note {
+    margin: 6mm 0 0 0;
+    padding: 4mm 5mm;
+    background: #FFF8F0;
+    border-left: 3pt solid var(--orange);
+    font-size: 9pt;
+}
+
+.cover-note p { margin: 0; text-align: left; }
+
+.closing {
+    padding: 5mm;
+    border: 0.8pt solid var(--line);
+    border-left: 4pt solid var(--ok);
+    background: #F5FBF8;
+}
+
+.closing h2 { margin-top: 0; }
+</style>
+</head>
+<body>
+<h1>NIMIE — Nina Rasa</h1>
+<h2>Dokumentasi Teknis &amp; Panduan Presentasi</h2>
+<div class="cover-meta">
+
+<strong>Sistem</strong> — POS &amp; Inventory untuk kedai bakso–mie ayam
+<strong>Stack</strong> — PHP 8.4 · PostgreSQL 17 · nginx · Midtrans Snap
+<strong>Tanpa framework</strong> — tanpa Composer, tanpa Node, tanpa build step
+<strong>Skala kode</strong> — 54 berkas PHP (9.455 baris) · 14 modul JS (3.711 baris) · 4.227 baris CSS
+<strong>Basis data</strong> — 11 tabel · 9 CHECK constraint · 15 index
+
+</div>
+<div class="cover-note">
+
+Dokumen ini ditulis untuk empat orang yang harus memahami seluruh sistem
+sebelum presentasi. Setiap bagian menyebutkan <strong>berkas dan baris</strong> tempat
+sesuatu terjadi, supaya klaim apa pun bisa diperiksa langsung di kode.
+
+Angka pada dokumen ini diambil dari repositori dan dari basis data yang
+berjalan, bukan perkiraan.
+
+</div>
+<div class="page-break"></div>
+<h2>Daftar Isi</h2>
+<ol><li>Ringkasan Sistem</li><li>Arsitektur</li><li>Basis Data</li><li>Backend PHP</li><li>Frontend JavaScript</li><li>Integrasi Server</li><li>Alur Pembayaran Midtrans</li><li>Keamanan</li><li>Deployment &amp; Operasional</li><li>Keterbatasan yang Diketahui</li><li>Panduan Presentasi (4 Orang)</li><li>Glosarium</li></ol>
+<div class="page-break"></div>
+<h1>1. Ringkasan Sistem</h1>
+<h2>1.1 Apa yang dibangun</h2>
+<p>NIMIE adalah sistem point-of-sale untuk satu kedai bakso dan mie ayam. Sistem ini menangani empat alur bisnis:</p>
+<table><thead><tr><th>Alur</th><th>Siapa</th><th>Hasil</th></tr></thead><tbody><tr><td>Melihat &amp; memesan menu</td><td>Pelanggan</td><td>Pesanan + stok berkurang</td></tr><tr><td>Memesan meja</td><td>Pelanggan</td><td>Baris <code>reservasi</code> aktif</td></tr><tr><td>Membayar daring</td><td>Pelanggan</td><td>Status pesanan <code>dibayar</code></td></tr><tr><td>Menyajikan &amp; melaporkan</td><td>Staf</td><td>Status <code>selesai</code> + laporan</td></tr></tbody></table>
+<h2>1.2 Empat peran</h2>
+<p>Peran disimpan di kolom <code>akun.role</code>, dibatasi <code>CHECK (role IN (&#x27;pengguna&#x27;,&#x27;admin&#x27;,&#x27;owner&#x27;))</code>.</p>
+<table><thead><tr><th>Peran</th><th>Bisa apa</th><th>Halaman</th></tr></thead><tbody><tr><td><code>pengguna</code></td><td>Pesan menu, pesan meja, bayar, lihat riwayat sendiri</td><td><code>Menu.php</code>, <code>Kursi.php</code>, <code>PesananSaya.php</code></td></tr><tr><td><code>admin</code></td><td>Semua di atas + stok produk, meja terisi, riwayat pesanan, tandai selesai</td><td><code>Admin.php</code></td></tr><tr><td><code>owner</code></td><td>Semua di atas + katalog menu &amp; harga, akun staf</td><td><code>Owner.php</code></td></tr><tr><td><em>(tamu)</em></td><td>Lihat menu &amp; denah meja saja</td><td><code>Dashboard.php</code>, <code>Menu.php</code></td></tr></tbody></table>
+<p>Peran <strong>tidak pernah</strong> dibaca dari parameter request. Sumbernya hanya sesi server, yang diisi <code>api/login.php</code> setelah kredensial diverifikasi (<code>includes/auth.php:1-8</code>).</p>
+<h2>1.3 Yang sengaja tidak dibangun</h2>
+<p>Keputusan ini penting untuk dijawab kalau ditanya &quot;kenapa tidak ada X?&quot;.</p>
+<table><thead><tr><th>Tidak ada</th><th>Alasan</th></tr></thead><tbody><tr><td>Inventori bahan mentah</td><td>Butuh resep per produk, satuan berbeda (gram/ml/butir), dan konversi. Model datanya jauh lebih besar.</td></tr><tr><td>Multi-cabang</td><td>Satu lokasi. Menambah cabang berarti kolom <code>cabang_id</code> di hampir semua tabel.</td></tr><tr><td>Refund otomatis</td><td>Butuh kebijakan: siapa boleh, dan apakah stok kembali. Belum diputuskan.</td></tr><tr><td>Pengujian otomatis</td><td>Setiap pemeriksaan dilakukan manual atau lewat skrip sementara. Ini keterbatasan, bukan kebanggaan.</td></tr></tbody></table>
+<p>Tabel <code>pembayaran</code>, <code>bahan</code>, dan <code>detail_bahan</code> <strong>pernah</strong> ada di rancangan awal, lalu dihapus di migrasi 011 karena kosong. Tabel kosong bukan tempat netral — ia terlihat seperti fitur yang ada padahal tidak.</p>
+<div class="page-break"></div>
+<h1>2. Arsitektur</h1>
+<h2>2.1 Lapisan</h2>
+<svg viewBox="0 0 760 330" width="100%" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#454B7B"/>
+    </marker>
+  </defs>
+  <style>
+    .box { fill:#fff; stroke:#20265B; stroke-width:1.4; }
+    .t { fill:#20265B; font-family:Segoe UI,Arial,sans-serif; font-size:12px; font-weight:700; }
+    .s { fill:#6B7280; font-family:Consolas,monospace; font-size:9px; }
+    .l { fill:#454B7B; font-family:Segoe UI,Arial,sans-serif; font-size:9px; }
+    .a { stroke:#454B7B; stroke-width:1.3; fill:none; }
+  </style>
+
+  <rect class="box" x="10" y="20" width="170" height="70" rx="4"/>
+  <text class="t" x="24" y="45">Browser</text>
+  <text class="s" x="24" y="62">HTML + CSS + JS</text>
+  <text class="s" x="24" y="76">snap.js (Midtrans)</text>
+
+  <rect class="box" x="225" y="20" width="170" height="70" rx="4"/>
+  <text class="t" x="239" y="45">nginx</text>
+  <text class="s" x="239" y="62">TLS, deny rules,</text>
+  <text class="s" x="239" y="76">real_ip, headers</text>
+
+  <rect class="box" x="440" y="20" width="150" height="70" rx="4"/>
+  <text class="t" x="454" y="45">PHP-FPM</text>
+  <text class="s" x="454" y="62">halaman .php</text>
+  <text class="s" x="454" y="76">endpoint api/</text>
+
+  <rect class="box" x="635" y="20" width="115" height="70" rx="4" stroke-width="1.8"/>
+  <text class="t" x="649" y="45">PostgreSQL</text>
+  <text class="s" x="649" y="62">11 tabel</text>
+  <text class="s" x="649" y="76">PDO</text>
+
+  <path class="a" d="M180 55 L225 55" marker-end="url(#ar)"/>
+  <text class="l" x="188" y="48">HTTPS</text>
+
+  <path class="a" d="M395 55 L440 55" marker-end="url(#ar)"/>
+  <text class="l" x="400" y="48">FastCGI</text>
+
+  <path class="a" d="M590 55 L635 55" marker-end="url(#ar)"/>
+  <text class="l" x="594" y="48">SQL</text>
+
+  <rect class="box" x="225" y="150" width="170" height="60" rx="4" stroke-dasharray="4 3"/>
+  <text class="t" x="239" y="173">Midtrans</text>
+  <text class="s" x="239" y="190">Snap + webhook</text>
+
+  <path class="a" d="M95 90 L300 150" marker-end="url(#ar)"/>
+  <text class="l" x="120" y="122">snap.js</text>
+
+  <path class="a" d="M395 150 L470 90" marker-end="url(#ar)"/>
+  <text class="l" x="410" y="122">POST notify</text>
+
+  <text class="s" x="10" y="250">Dua arah berbeda:</text>
+  <text class="s" x="10" y="266">• browser → Midtrans: snap.js membuka lembar pembayaran</text>
+  <text class="s" x="10" y="282">• Midtrans → server: notifikasi POST ke api/midtrans-webhook.php</text>
+  <text class="s" x="10" y="298">Server tidak pernah memanggil balik Midtrans untuk mengubah status.</text>
+</svg>
+<h2>2.2 Siklus satu request</h2>
+<svg viewBox="0 0 760 200" width="100%" xmlns="http://www.w3.org/2000/svg">
+  <style>
+    .n { fill:#fff; stroke:#20265B; stroke-width:1.2; }
+    .t { fill:#20265B; font-family:Segoe UI,Arial,sans-serif; font-size:11px; font-weight:700; }
+    .s { fill:#6B7280; font-family:Consolas,monospace; font-size:8.5px; }
+  </style>
+  <rect class="n" x="8" y="30" width="120" height="58" rx="3"/>
+  <text class="t" x="20" y="52">1. nginx</text>
+  <text class="s" x="20" y="68">route / deny</text>
+  <text class="s" x="20" y="80">TLS, header</text>
+
+  <rect class="n" x="158" y="30" width="130" height="58" rx="3"/>
+  <text class="t" x="170" y="52">2. Halaman</text>
+  <text class="s" x="170" y="68">require auth</text>
+  <text class="s" x="170" y="80">render HTML</text>
+
+  <rect class="n" x="318" y="30" width="130" height="58" rx="3"/>
+  <text class="t" x="330" y="52">3. fetch()</text>
+  <text class="s" x="330" y="68">JS → api/*.php</text>
+  <text class="s" x="330" y="80">JSON</text>
+
+  <rect class="n" x="478" y="30" width="130" height="58" rx="3"/>
+  <text class="t" x="490" y="52">4. Endpoint</text>
+  <text class="s" x="490" y="68">guard + validasi</text>
+  <text class="s" x="490" y="80">query</text>
+
+  <rect class="n" x="638" y="30" width="112" height="58" rx="3" stroke-width="1.6"/>
+  <text class="t" x="650" y="52">5. PostgreSQL</text>
+  <text class="s" x="650" y="68">PDO prepare</text>
+  <text class="s" x="650" y="80">transaksi</text>
+
+  <text class="s" x="8" y="130">Setiap request membuka satu koneksi PDO (singleton, lazy) lewat api/db.php.</text>
+  <text class="s" x="8" y="146">Tidak ada endpoint yang membuka koneksi sendiri.</text>
+  <text class="s" x="8" y="170">Semua query memakai prepared statement dengan placeholder bernama,</text>
+  <text class="s" x="8" y="186">ATTR_EMULATE_PREPARES = false → escaping dilakukan server PostgreSQL.</text>
+</svg>
+<h2>2.3 Kenapa tanpa framework</h2>
+<table><thead><tr><th>Konsekuensi</th><th>Penjelasan</th></tr></thead><tbody><tr><td>Tidak ada autoload</td><td>Setiap berkas <code>require_once</code> apa yang dipakainya, eksplisit</td></tr><tr><td>Tidak ada ORM</td><td>SQL ditulis tangan; lebih mudah ditunjukkan ke penguji</td></tr><tr><td>Tidak ada build step</td><td>Yang ada di repositori adalah yang berjalan di server</td></tr><tr><td>Tidak ada dependency</td><td>Tidak ada <code>composer.lock</code>, tidak ada supply-chain risk</td></tr><tr><td>Lebih banyak kode manual</td><td>Router, validasi, session handler ditulis sendiri</td></tr></tbody></table>
+<p>Ini pilihan sadar: proyek ini harus bisa dibaca dan dipertanggungjawabkan baris per baris, bukan disembunyikan di balik framework.</p>
+<div class="page-break"></div>
+<h1>3. Basis Data</h1>
+<h2>3.1 Peta relasi</h2>
+<svg viewBox="0 0 780 430" width="100%" xmlns="http://www.w3.org/2000/svg">
+  <style>
+    .tb { fill:#fff; stroke:#20265B; stroke-width:1.3; }
+    .th { fill:#20265B; }
+    .tt { fill:#fff; font-family:Segoe UI,Arial,sans-serif; font-size:10px; font-weight:700; }
+    .f { fill:#20265B; font-family:Consolas,monospace; font-size:8.5px; }
+    .fk { fill:#A55A00; font-family:Consolas,monospace; font-size:8.5px; }
+    .rel { stroke:#454B7B; stroke-width:1.2; fill:none; }
+    .lbl { fill:#6B7280; font-family:Segoe UI,Arial,sans-serif; font-size:8px; }
+  </style>
+
+  <rect class="tb" x="10" y="10" width="150" height="72" rx="3"/>
+  <rect class="th" x="10" y="10" width="150" height="18" rx="3"/>
+  <text class="tt" x="20" y="23">pelanggan</text>
+  <text class="f" x="20" y="42">pelanggan_id PK</text>
+  <text class="f" x="20" y="56">nama, no_hp, alamat</text>
+  <text class="f" x="20" y="70">email, jenis_kelamin</text>
+
+  <rect class="tb" x="10" y="120" width="150" height="60" rx="3"/>
+  <rect class="th" x="10" y="120" width="150" height="18" rx="3"/>
+  <text class="tt" x="20" y="133">akun</text>
+  <text class="f" x="20" y="152">akun_id PK</text>
+  <text class="f" x="20" y="166">username UQ, role</text>
+  <text class="fk" x="20" y="178">pelanggan_id FK UQ</text>
+
+  <rect class="tb" x="10" y="220" width="150" height="48" rx="3"/>
+  <rect class="th" x="10" y="220" width="150" height="18" rx="3"/>
+  <text class="tt" x="20" y="233">kategori_menu</text>
+  <text class="f" x="20" y="252">kategori_id PK</text>
+  <text class="f" x="20" y="264">nama_kategori</text>
+
+  <rect class="tb" x="10" y="308" width="150" height="72" rx="3"/>
+  <rect class="th" x="10" y="308" width="150" height="18" rx="3"/>
+  <text class="tt" x="20" y="321">menu</text>
+  <text class="f" x="20" y="340">menu_id PK</text>
+  <text class="f" x="20" y="354">nama_menu, harga, stok</text>
+  <text class="f" x="20" y="368">status GENERATED</text>
+
+  <rect class="tb" x="310" y="10" width="160" height="72" rx="3"/>
+  <rect class="th" x="310" y="10" width="160" height="18" rx="3"/>
+  <text class="tt" x="320" y="23">pesanan</text>
+  <text class="f" x="320" y="42">pesanan_id PK</text>
+  <text class="f" x="320" y="56">status_pesanan</text>
+  <text class="f" x="320" y="70">total_harga, meja</text>
+
+  <rect class="tb" x="310" y="120" width="160" height="60" rx="3"/>
+  <rect class="th" x="310" y="120" width="160" height="18" rx="3"/>
+  <text class="tt" x="320" y="133">detail_pesanan</text>
+  <text class="f" x="320" y="152">detail_id PK</text>
+  <text class="f" x="320" y="166">jumlah, harga</text>
+  <text class="f" x="320" y="178">subtotal</text>
+
+  <rect class="tb" x="310" y="220" width="160" height="60" rx="3"/>
+  <rect class="th" x="310" y="220" width="160" height="18" rx="3"/>
+  <text class="tt" x="320" y="233">pembayaran</text>
+  <text class="f" x="320" y="252">pembayaran_id PK</text>
+  <text class="f" x="320" y="266">order_id UQ</text>
+  <text class="f" x="320" y="278">status, metode</text>
+
+  <rect class="tb" x="310" y="320" width="160" height="60" rx="3"/>
+  <rect class="th" x="310" y="320" width="160" height="18" rx="3"/>
+  <text class="tt" x="320" y="333">reservasi</text>
+  <text class="f" x="320" y="352">reservasi_id PK</text>
+  <text class="f" x="320" y="366">meja, status</text>
+
+  <rect class="tb" x="600" y="10" width="170" height="58" rx="3"/>
+  <rect class="th" x="600" y="10" width="170" height="18" rx="3"/>
+  <text class="tt" x="610" y="23">php_sessions</text>
+  <text class="f" x="610" y="42">id PK</text>
+  <text class="f" x="610" y="56">data, last_activity</text>
+
+  <rect class="tb" x="600" y="110" width="170" height="58" rx="3"/>
+  <rect class="th" x="600" y="110" width="170" height="18" rx="3"/>
+  <text class="tt" x="610" y="123">password_reset</text>
+  <text class="f" x="610" y="142">token_hash UQ</text>
+  <text class="f" x="610" y="156">code_hash, expires_at</text>
+
+  <rect class="tb" x="600" y="210" width="170" height="58" rx="3"/>
+  <rect class="th" x="600" y="210" width="170" height="18" rx="3"/>
+  <text class="tt" x="610" y="223">reset_attempt</text>
+  <text class="f" x="610" y="242">identifier_hash</text>
+  <text class="f" x="610" y="256">ip, created_at</text>
+
+  <path class="rel" d="M160 46 L235 46 L235 150 L310 150"/>
+  <text class="lbl" x="166" y="40">1:1</text>
+
+  <path class="rel" d="M85 82 L85 120"/>
+  <text class="lbl" x="92" y="104">1:1</text>
+
+  <path class="rel" d="M160 330 L235 330 L235 60 L310 60"/>
+  <text class="lbl" x="166" y="324">1:N</text>
+
+  <path class="rel" d="M390 82 L390 120"/>
+  <text class="lbl" x="397" y="104">1:N</text>
+
+  <path class="rel" d="M390 180 L390 220"/>
+  <text class="lbl" x="397" y="204">1:N</text>
+
+  <path class="rel" d="M470 150 L540 150 L540 340 L470 340"/>
+  <text class="lbl" x="500" y="144">menu → detail</text>
+
+  <path class="rel" d="M470 350 L540 350 L540 40 L600 40" stroke-dasharray="4 3"/>
+  <text class="lbl" x="545" y="100">pelanggan</text>
+
+  <path class="rel" d="M470 366 L540 366 L540 140 L600 140" stroke-dasharray="4 3"/>
+  <text class="lbl" x="548" y="200">akun</text>
+
+  <text class="lbl" x="10" y="408">Garis penuh = foreign key dengan integritas referensial. Garis putus-putus = relasi logis lewat pelanggan_id / akun_id.</text>
+  <text class="lbl" x="10" y="422">meja bukan foreign key: denah didefinisikan di includes/tables.php, bukan tabel.</text>
+</svg>
+<h2>3.2 Rincian tabel</h2>
+<h3>pelanggan</h3>
+<p>Profil pelanggan. Dibuat saat registrasi (kosong), dilengkapi saat login pertama.</p>
+<table><thead><tr><th>Kolom</th><th>Tipe</th><th>Catatan</th></tr></thead><tbody><tr><td><code>pelanggan_id</code></td><td>SERIAL PK</td><td></td></tr><tr><td><code>nama</code></td><td>VARCHAR(255) NOT NULL</td><td>boleh <code>&#x27;&#x27;</code> sampai profil dilengkapi</td></tr><tr><td><code>no_hp</code></td><td>VARCHAR(15) NOT NULL</td><td></td></tr><tr><td><code>alamat</code></td><td>VARCHAR(255) NOT NULL</td><td></td></tr><tr><td><code>email</code></td><td>VARCHAR(255)</td><td>null-able; unik lewat index parsial</td></tr><tr><td><code>jenis_kelamin</code></td><td>VARCHAR(20)</td><td><code>laki-laki</code> / <code>perempuan</code></td></tr><tr><td><code>tanggal_lahir</code></td><td>DATE</td><td></td></tr></tbody></table>
+<h3>akun</h3>
+<p>Kredensial dan peran.</p>
+<table><thead><tr><th>Kolom</th><th>Tipe</th><th>Catatan</th></tr></thead><tbody><tr><td><code>akun_id</code></td><td>SERIAL PK</td><td></td></tr><tr><td><code>username</code></td><td>VARCHAR(50) UNIQUE NOT NULL</td><td></td></tr><tr><td><code>password_hash</code></td><td>TEXT NOT NULL</td><td>bcrypt, 60 karakter</td></tr><tr><td><code>role</code></td><td>VARCHAR(20) NOT NULL</td><td><code>pengguna</code> / <code>admin</code> / <code>owner</code></td></tr><tr><td><code>pelanggan_id</code></td><td>INTEGER UNIQUE → pelanggan</td><td>satu akun satu profil</td></tr><tr><td><code>pw_version</code></td><td>INTEGER NOT NULL DEFAULT 1</td><td>dinaikkan saat password berubah</td></tr></tbody></table>
+<h3>menu &amp; kategori_menu</h3>
+<table><thead><tr><th>Kolom menu</th><th>Tipe</th><th>Catatan</th></tr></thead><tbody><tr><td><code>menu_id</code></td><td>SERIAL PK</td><td></td></tr><tr><td><code>nama_menu</code></td><td>VARCHAR(100)</td><td></td></tr><tr><td><code>harga</code></td><td>NUMERIC(10,2)</td><td>uang memakai NUMERIC, bukan float</td></tr><tr><td><code>stok</code></td><td>INTEGER</td><td><code>CHECK (stok &gt;= 0)</code></td></tr><tr><td><code>status</code></td><td>—</td><td><strong>GENERATED ALWAYS AS</strong> — mengikuti stok</td></tr><tr><td><code>gambar</code></td><td>TEXT</td><td>bisa berupa path atau data URL</td></tr></tbody></table>
+<p><code>status</code> adalah kolom turunan: <code>habis</code> bila <code>stok = 0</code>, selain itu <code>tersedia</code>. Database yang menghitungnya, jadi tidak mungkin tidak sinkron dengan stok.</p>
+<h3>pesanan</h3>
+<table><thead><tr><th>Kolom</th><th>Tipe</th><th>Catatan</th></tr></thead><tbody><tr><td><code>pesanan_id</code></td><td>SERIAL PK</td><td></td></tr><tr><td><code>tanggal_pesanan</code></td><td>TIMESTAMPTZ NOT NULL</td><td></td></tr><tr><td><code>total_harga</code></td><td>NUMERIC(10,2)</td><td><code>CHECK (total_harga &gt;= 0)</code></td></tr><tr><td><code>status_pesanan</code></td><td>VARCHAR(30)</td><td>lihat 3.4</td></tr><tr><td><code>pelanggan_id</code></td><td>INTEGER → pelanggan</td><td></td></tr><tr><td><code>meja</code></td><td>VARCHAR(10)</td><td>bukan FK</td></tr><tr><td><code>jenis_pesanan</code></td><td>VARCHAR(20)</td><td><code>Dine-in</code> / <code>Takeaway</code></td></tr><tr><td><code>catatan</code></td><td>VARCHAR(500)</td><td></td></tr><tr><td><code>nama_pemesan</code></td><td>VARCHAR(100)</td><td><strong>snapshot</strong>, bukan relasi</td></tr></tbody></table>
+<p><code>nama_pemesan</code> sengaja disalin, bukan dibaca lewat join: riwayat pesanan tidak boleh berubah ketika pelanggan mengganti nama profilnya.</p>
+<h3>detail_pesanan</h3>
+<p>Baris pesanan. Tiga CHECK menjaganya:</p>
+<table><thead><tr><th>Constraint</th><th>Aturan</th></tr></thead><tbody><tr><td><code>cek_detail_subtotal</code></td><td><code>subtotal &gt;= 0</code></td></tr><tr><td><code>cek_detail_aritmatika</code></td><td><code>subtotal = harga * jumlah</code></td></tr><tr><td><em>(FK)</em></td><td><code>pesanan_id</code> → pesanan, <code>menu_id</code> → menu</td></tr></tbody></table>
+<p><code>cek_detail_aritmatika</code> adalah yang paling penting: mustahil menyimpan baris yang subtotalnya tidak sama dengan harga × jumlah, bahkan lewat <code>psql</code>.</p>
+<h3>pembayaran</h3>
+<p>Satu baris per <strong>percobaan</strong> bayar, bukan per pesanan.</p>
+<table><thead><tr><th>Kolom</th><th>Tipe</th><th>Catatan</th></tr></thead><tbody><tr><td><code>pembayaran_id</code></td><td>SERIAL PK</td><td></td></tr><tr><td><code>pesanan_id</code></td><td>INTEGER → pesanan ON DELETE CASCADE</td><td></td></tr><tr><td><code>order_id</code></td><td>VARCHAR(64) UNIQUE</td><td>id yang dikirim ke Midtrans</td></tr><tr><td><code>status</code></td><td>VARCHAR(30)</td><td><code>pending</code>/<code>capture</code>/<code>settlement</code>/<code>expire</code>/…</td></tr><tr><td><code>jumlah</code></td><td>NUMERIC(12,2)</td><td></td></tr><tr><td><code>metode</code></td><td>VARCHAR(40)</td><td><code>qris</code>, <code>gopay</code>, <code>bank_transfer</code></td></tr><tr><td><code>snap_token</code></td><td>TEXT</td><td>token Snap, tidak pernah dikirim ke client</td></tr><tr><td><code>transaction_id</code></td><td>VARCHAR(64)</td><td>id transaksi Midtrans</td></tr><tr><td><code>raw</code></td><td>JSONB</td><td>badan notifikasi asli, untuk audit</td></tr><tr><td><code>stock_returned</code></td><td>BOOLEAN</td><td>penjaga agar stok tidak kembali dua kali</td></tr><tr><td><code>paid_at</code></td><td>TIMESTAMPTZ</td><td></td></tr></tbody></table>
+<h3>reservasi</h3>
+<table><thead><tr><th>Kolom</th><th>Tipe</th><th>Catatan</th></tr></thead><tbody><tr><td><code>reservasi_id</code></td><td>SERIAL PK</td><td></td></tr><tr><td><code>meja</code></td><td>VARCHAR(10)</td><td></td></tr><tr><td><code>pelanggan_id</code></td><td>INTEGER → pelanggan</td><td></td></tr><tr><td><code>jumlah_orang</code></td><td>INTEGER</td><td></td></tr><tr><td><code>tanggal</code></td><td>DATE</td><td></td></tr><tr><td><code>waktu</code></td><td>TIME</td><td></td></tr><tr><td><code>status</code></td><td>VARCHAR(20)</td><td><code>aktif</code> / <code>selesai</code></td></tr></tbody></table>
+<h3>Tiga tabel infrastruktur</h3>
+<table><thead><tr><th>Tabel</th><th>Fungsi</th></tr></thead><tbody><tr><td><code>php_sessions</code></td><td>Penyimpanan sesi login (<code>id</code>, <code>data</code>, <code>last_activity</code>)</td></tr><tr><td><code>password_reset</code></td><td>Kode OTP; <code>code_hash</code> bcrypt, <code>token_hash</code> SHA-256</td></tr><tr><td><code>reset_attempt</code></td><td>Pembatas laju per identifier dan per IP</td></tr></tbody></table>
+<h2>3.3 Index</h2>
+<p>15 index, masing-masing punya alasan:</p>
+<table><thead><tr><th>Index</th><th>Tabel</th><th>Mempercepat</th></tr></thead><tbody><tr><td><code>akun_email_unique</code></td><td>pelanggan</td><td>keunikan <code>lower(email)</code> — fungsional + parsial</td></tr><tr><td><code>pesanan_tanggal_idx</code></td><td>pesanan</td><td>laporan harian (<code>BETWEEN</code>)</td></tr><tr><td><code>pesanan_status_idx</code></td><td>pesanan</td><td>antrean <code>dibayar</code>, riwayat per status</td></tr><tr><td><code>detail_pesanan_pesanan_idx</code></td><td>detail_pesanan</td><td>cetak ulang struk</td></tr><tr><td><code>pembayaran_pesanan_idx</code></td><td>pembayaran</td><td>semua percobaan satu pesanan</td></tr><tr><td><code>pembayaran_paid_idx</code></td><td>pembayaran</td><td><strong>unique parsial</strong> — satu pembayaran sukses per pesanan</td></tr><tr><td><code>reservasi_meja_aktif_idx</code></td><td>reservasi</td><td><strong>unique parsial</strong> — satu meja aktif per nomor</td></tr><tr><td><code>php_sessions_last_activity_idx</code></td><td>php_sessions</td><td>pembersihan sesi kedaluwarsa</td></tr><tr><td><code>password_reset_token_idx</code></td><td>password_reset</td><td>verifikasi token</td></tr><tr><td><code>password_reset_akun_idx</code></td><td>password_reset</td><td>hitung token per akun</td></tr><tr><td><code>reset_attempt_*</code> (3)</td><td>reset_attempt</td><td>throttle per identifier dan per IP</td></tr></tbody></table>
+<p><strong>Partial unique index</strong> adalah fitur PostgreSQL yang dipakai dua kali. Contoh:</p>
+<pre class="code code--sql"><code>CREATE UNIQUE INDEX pembayaran_paid_idx
+    ON pembayaran (pesanan_id)
+    WHERE status IN (&#x27;capture&#x27;, &#x27;settlement&#x27;);</code></pre>
+<p>Artinya: boleh ada berapa pun baris <code>pending</code> untuk satu pesanan, tetapi <strong>hanya satu</strong> yang boleh berstatus sukses. Constraint ini yang membuat pembayaran ganda tidak mungkin terjadi di tingkat database, bukan hanya di kode.</p>
+<h2>3.4 Siklus hidup pesanan</h2>
+<svg viewBox="0 0 760 250" width="100%" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#454B7B"/>
+    </marker>
+  </defs>
+  <style>
+    .st { fill:#fff; stroke:#20265B; stroke-width:1.3; }
+    .t { fill:#20265B; font-family:Segoe UI,Arial,sans-serif; font-size:10.5px; font-weight:700; }
+    .s { fill:#6B7280; font-family:Consolas,monospace; font-size:8.5px; }
+    .a { stroke:#454B7B; stroke-width:1.3; fill:none; }
+    .l { fill:#454B7B; font-family:Segoe UI,Arial,sans-serif; font-size:8px; }
+    .g { fill:#fff; stroke:#D94B4B; stroke-width:1.3; }
+    .ok { fill:#fff; stroke:#1E9B70; stroke-width:1.3; }
+  </style>
+
+  <rect class="st" x="10" y="60" width="150" height="52" rx="4"/>
+  <text class="t" x="24" y="82">menunggu_</text>
+  <text class="t" x="24" y="96">pembayaran</text>
+  <text class="s" x="24" y="108">stok ditahan</text>
+
+  <rect class="ok" x="230" y="60" width="120" height="52" rx="4"/>
+  <text class="t" x="244" y="82">dibayar</text>
+  <text class="s" x="244" y="98">uang diterima</text>
+
+  <rect class="ok" x="420" y="60" width="120" height="52" rx="4"/>
+  <text class="t" x="434" y="82">selesai</text>
+  <text class="s" x="434" y="98">disajikan</text>
+
+  <rect class="g" x="230" y="170" width="120" height="52" rx="4"/>
+  <text class="t" x="244" y="192">gagal</text>
+  <text class="s" x="244" y="208">stok kembali</text>
+
+  <rect class="g" x="420" y="170" width="120" height="52" rx="4"/>
+  <text class="t" x="434" y="192">dibatalkan</text>
+  <text class="s" x="434" y="208">refund</text>
+
+  <path class="a" d="M160 86 L230 86" marker-end="url(#a2)"/>
+  <text class="l" x="166" y="80">settlement</text>
+
+  <path class="a" d="M350 86 L420 86" marker-end="url(#a2)"/>
+  <text class="l" x="358" y="80">staf</text>
+
+  <path class="a" d="M160 100 L195 100 L195 196 L230 196" marker-end="url(#a2)"/>
+  <text class="l" x="150" y="140">expire / deny</text>
+
+  <path class="a" d="M350 86 L380 86 L380 196 L420 196" marker-end="url(#a2)"/>
+  <text class="l" x="384" y="140">refund</text>
+
+  <text class="s" x="10" y="240">Hanya dua tempat di kode yang menulis status: includes/midtrans.php:729 (webhook) dan api/admin/orders.php:156 (staf).</text>
+</svg>
+<table><thead><tr><th>Status</th><th>Ditulis oleh</th><th>Arti</th></tr></thead><tbody><tr><td><code>menunggu_pembayaran</code></td><td><code>api/orders.php:167</code> (INSERT)</td><td>pesanan dibuat, stok ditahan</td></tr><tr><td><code>dibayar</code></td><td>webhook Midtrans</td><td>uang diterima</td></tr><tr><td><code>selesai</code></td><td><code>api/admin/orders.php</code></td><td>makanan diserahkan</td></tr><tr><td><code>gagal</code></td><td>webhook Midtrans</td><td>semua percobaan mati, stok kembali</td></tr><tr><td><code>dibatalkan</code></td><td>webhook Midtrans (refund)</td><td>uang dikembalikan</td></tr></tbody></table>
+<h2>3.5 Transaksi &amp; konkurensi</h2>
+<h3>Membuat pesanan</h3>
+<p><code>api/orders.php</code> menjalankan seluruh pembuatan pesanan dalam <strong>satu transaksi</strong> dengan <strong>row lock</strong>:</p>
+<pre class="code code--sql"><code>SELECT menu_id, nama_menu, harga, stok, aktif FROM menu
+WHERE menu_id IN (…) FOR UPDATE</code></pre>
+<p><code>FOR UPDATE</code> mengunci baris menu sampai transaksi selesai. Artinya dua pelanggan yang memesan porsi terakhir pada saat bersamaan akan <strong>antre</strong>, bukan sama-sama lolos.</p>
+<p>Setelah itu:</p>
+<pre class="code code--sql"><code>UPDATE menu SET stok = stok - :jumlah
+WHERE menu_id = :menu AND stok &gt;= :jumlah</code></pre>
+<p>Penjagaan <code>stok &gt;= :jumlah</code> di klausa <code>WHERE</code> membuat <code>rowCount()</code> menjadi sinyal yang andal: kalau 0, stok berubah di antara pembacaan dan penulisan, dan transaksi dibatalkan.</p>
+<h3>Menerapkan notifikasi Midtrans</h3>
+<p>Webhook mengunci <strong>dua</strong> baris: <code>pembayaran</code> dan <code>pesanan</code>.</p>
+<pre class="code code--sql"><code>SELECT … FROM pembayaran WHERE order_id = :order_id FOR UPDATE;
+SELECT status_pesanan FROM pesanan WHERE pesanan_id = :id FOR UPDATE;</code></pre>
+<p>Ini mencegah dua notifikasi untuk pesanan yang sama saling menimpa.</p>
+<h3>Mengapa state dihitung ulang</h3>
+<p>Setelah meng-update satu baris <code>pembayaran</code>, kode <strong>menghitung ulang</strong> status pesanan dari <strong>semua</strong> percobaan:</p>
+<pre class="code code--text"><code>ada yang refund     → dibatalkan
+ada yang settlement → dibayar
+ada yang pending    → menunggu_pembayaran
+semuanya mati       → gagal  (stok dikembalikan sekali)</code></pre>
+<p>Alasannya nyata: satu pesanan bisa punya beberapa percobaan (setiap klik &quot;Bayar sekarang&quot; membuat percobaan baru). Kalau hanya baris terbaru yang dilihat, maka percobaan <strong>lama</strong> yang kedaluwarsa akan membatalkan pesanan yang percobaan <strong>barunya</strong> masih bisa dibayar.</p>
+<h2>3.6 Tipe uang</h2>
+<p><code>total_harga</code> dan <code>harga</code> memakai <code>NUMERIC</code>, bukan <code>FLOAT</code>/<code>DOUBLE</code>.</p>
+<pre class="code code--sql"><code>SELECT 0.1::float8 + 0.2::float8;   -- 0.30000000000000004
+SELECT 0.1::numeric + 0.2::numeric; -- 0.3</code></pre>
+<p>Untuk uang, galat pembulatan bukan hal sepele. Midtrans sendiri mengirim <code>gross_amount</code> sebagai string desimal (<code>&quot;45000.00&quot;</code>), dan membandingkannya dengan float akan gagal pada nilai tertentu.</p>
+<div class="page-break"></div>
+<h1>4. Backend PHP</h1>
+<h2>4.1 Peta berkas</h2>
+<table><thead><tr><th>Berkas</th><th>Baris</th><th>Isi</th></tr></thead><tbody><tr><td><code>includes/midtrans.php</code></td><td>765</td><td>seluruh integrasi pembayaran</td></tr><tr><td><code>includes/password-reset.php</code></td><td>573</td><td>OTP, throttle, validasi</td></tr><tr><td><code>includes/mailer.php</code></td><td>470</td><td>SMTP / HTTP / log transport</td></tr><tr><td><code>includes/auth.php</code></td><td>290</td><td>guard peran, sesi</td></tr><tr><td><code>includes/ReceiptPdf.php</code></td><td>226</td><td>generator PDF struk</td></tr><tr><td><code>includes/bootstrap.php</code></td><td>154</td><td>env, timezone, fatal handler</td></tr><tr><td><code>includes/PdoSessionHandler.php</code></td><td>103</td><td>sesi di PostgreSQL</td></tr><tr><td><code>includes/session-boot.php</code></td><td>103</td><td>start session + fallback</td></tr><tr><td><code>includes/env.php</code></td><td>76</td><td>pembaca <code>.env</code></td></tr><tr><td><code>includes/session-state.php</code></td><td>76</td><td>state untuk JS</td></tr><tr><td><code>includes/password-policy.php</code></td><td>51</td><td>satu aturan password</td></tr><tr><td><code>includes/reservation.php</code></td><td>51</td><td>baca reservasi aktif</td></tr><tr><td><code>includes/tables.php</code></td><td>24</td><td>denah meja</td></tr></tbody></table>
+<h2>4.2 Koneksi database</h2>
+<p><code>api/db.php:62</code> — satu fungsi, satu koneksi, dibuka malas.</p>
+<pre class="code code--php"><code>function db(): PDO
+{
+    static $pdo = null;
+    if ($pdo !== null) return $pdo;
+    …
+}</code></pre>
+<p>Urutan pembacaan konfigurasi:</p>
+<ol><li><code>DATABASE_URL</code> / <code>POSTGRES_URL</code></li><li><code>DB_HOST</code> / <code>DB_PORT</code> / <code>DB_NAME</code> / <code>DB_USER</code> / <code>DB_PASS</code></li><li>default <code>localhost</code> / <code>postgres</code></li></ol>
+<p>Tiga opsi PDO yang penting:</p>
+<pre class="code code--php"><code>PDO::ATTR_ERRMODE            =&gt; PDO::ERRMODE_EXCEPTION,  // gagal = exception
+PDO::ATTR_DEFAULT_FETCH_MODE =&gt; PDO::FETCH_ASSOC,        // array asosiatif
+PDO::ATTR_EMULATE_PREPARES   =&gt; false,                   // prepare di server</code></pre>
+<p><code>ATTR_EMULATE_PREPARES = false</code> adalah baris yang membuat injeksi SQL **tidak mungkin**, bukan sekadar &quot;sudah di-escape&quot;: query dan data dikirim terpisah ke PostgreSQL.</p>
+<h2>4.3 Tiga helper yang dipakai semua endpoint</h2>
+<p><code>api/db.php</code>:</p>
+<table><thead><tr><th>Fungsi</th><th>Tugas</th></tr></thead><tbody><tr><td><code>request_input()</code></td><td>membaca body JSON <strong>atau</strong> form POST</td></tr><tr><td><code>require_json_request()</code></td><td>menolak request non-JSON dengan 415</td></tr><tr><td><code>json_response($payload, $status)</code></td><td>set header + encode + <code>exit</code></td></tr></tbody></table>
+<p><code>require_json_request()</code> bukan sekadar validasi format — ia adalah pertahanan CSRF. Form HTML lintas-origin tidak bisa mengirim `Content-Type: application/json` tanpa preflight CORS. Jadi mewajibkan JSON membuat endpoint tulis tidak bisa dijangkau halaman asing.</p>
+<h2>4.4 Pola endpoint</h2>
+<p>Setiap endpoint mengikuti urutan yang sama:</p>
+<pre class="code code--php"><code>require __DIR__ . &#x27;/db.php&#x27;;
+require __DIR__ . &#x27;/../includes/auth.php&#x27;;
+
+if (method !== &#x27;POST&#x27;)          → 405
+require_json_request();          // untuk endpoint tulis
+auth_start();
+if (auth_user() === null)       → 401
+require_admin() / require_owner();  // sesuai peran
+$input = request_input();
+// validasi → 400 dengan pesan spesifik
+try {
+    $pdo-&gt;beginTransaction();
+    … FOR UPDATE …
+    $pdo-&gt;commit();
+} catch (PDOException $e) {
+    $pdo-&gt;rollBack();
+    error_log(…);
+    json_response([…], 500);
+}
+json_response([&#x27;ok&#x27; =&gt; true, …]);</code></pre>
+<p>Kode status HTTP yang dipakai konsisten:</p>
+<table><thead><tr><th>Kode</th><th>Kapan</th></tr></thead><tbody><tr><td>200</td><td>berhasil, termasuk penolakan yang wajar (salah password)</td></tr><tr><td>400</td><td>input tidak valid</td></tr><tr><td>401</td><td>belum login / sesi tidak sah</td></tr><tr><td>403</td><td>login tapi peran tidak cukup</td></tr><tr><td>404</td><td>data tidak ada</td></tr><tr><td>405</td><td>metode salah</td></tr><tr><td>409</td><td>konflik (username dipakai, stok berubah, meja terisi)</td></tr><tr><td>415</td><td>bukan JSON</td></tr><tr><td>500</td><td>kegagalan server</td></tr><tr><td>503</td><td>layanan tidak tersedia (Midtrans mati, email gagal)</td></tr></tbody></table>
+<h2>4.5 Lapisan auth</h2>
+<p><code>includes/auth.php</code> menyediakan delapan guard, berpasangan untuk halaman dan endpoint:</p>
+<table><thead><tr><th>Untuk halaman (redirect)</th><th>Untuk endpoint (JSON)</th></tr></thead><tbody><tr><td><code>require_login_page()</code></td><td>—</td></tr><tr><td><code>require_guest_page()</code></td><td>—</td></tr><tr><td><code>require_complete_profile_page()</code></td><td><code>auth_profile_complete()</code></td></tr><tr><td><code>require_admin_page()</code></td><td><code>require_admin()</code></td></tr><tr><td><code>require_owner_page()</code></td><td><code>require_owner()</code></td></tr><tr><td>—</td><td><code>require_staff()</code> (admin <strong>atau</strong> owner)</td></tr></tbody></table>
+<p>Perbedaan halaman vs endpoint penting: halaman me-redirect ke <code>/Login.php</code>, endpoint membalas <code>401 {&quot;ok&quot;:false}</code>. JS yang memutuskan apa yang ditampilkan.</p>
+<h2>4.6 Gerbang profil</h2>
+<p>Fitur yang sering ditanyakan saat demo: **login berhasil ≠ bisa memakai aplikasi**.</p>
+<pre class="code code--php"><code>function auth_profile_complete(): bool
+{
+    foreach ([&#x27;nama&#x27;,&#x27;no_hp&#x27;,&#x27;email&#x27;,&#x27;jenis_kelamin&#x27;,&#x27;tanggal_lahir&#x27;] as $field) {
+        if (trim((string) ($_SESSION[$field] ?? &#x27;&#x27;)) === &#x27;&#x27;) return false;
+    }
+    return true;
+}</code></pre>
+<p>Akibatnya, akun baru — termasuk admin dan owner hasil seed — <strong>selalu</strong> mendarat di <code>/Profile.php</code> dulu. Ini disengaja: struk dan pesanan butuh nama dan kontak.</p>
+<h2>4.7 Sesi</h2>
+<h3>Kenapa di database</h3>
+<p><code>includes/PdoSessionHandler.php</code> menyimpan sesi di tabel <code>php_sessions</code>, bukan file. Alasannya historis: deployment pertama memakai host serverless yang tidak berbagi filesystem, sehingga sesi file hilang di antara request.</p>
+<p><code>start_session()</code> di <code>includes/session-boot.php</code> memilih penyimpanan:</p>
+<ol><li>Coba <code>SELECT 1 FROM php_sessions LIMIT 0</code></li><li>Berhasil → pakai handler PDO</li><li>Gagal → jatuh ke sesi file (pengembangan lokal tanpa database)</li></ol>
+<h3>Invalidasi saat password berubah</h3>
+<p><code>akun.pw_version</code> dinaikkan setiap password diganti. Setiap request membandingkan salinan di sesi dengan nilai di tabel:</p>
+<pre class="code code--php"><code>$current = $row !== false &amp;&amp; (int) $row[&#x27;pw_version&#x27;] === $version;</code></pre>
+<p>Tanpa ini, &quot;ganti password&quot; hanya mengganti kunci tanpa mengganti gembok — siapa pun yang sudah memegang sesi lama tetap masuk.</p>
+<p>Perhatikan <strong>fail open</strong> saat database bermasalah:</p>
+<pre class="code code--php"><code>} catch (Throwable $e) {
+    error_log(…);
+    $current = true;   // database down tidak boleh menendang semua pengunjung
+}</code></pre>
+<p>Ini keputusan sadar dengan trade-off: keamanan sedikit dikorbankan demi ketersediaan, dan alasannya ditulis di komentar.</p>
+<h2>4.8 Validasi</h2>
+<p>Tiga lapis, dan penting untuk dijelaskan saat presentasi:</p>
+<table><thead><tr><th>Lapis</th><th>Contoh</th><th>Menangkap</th></tr></thead><tbody><tr><td>Browser</td><td><code>required</code>, <code>type=&quot;date&quot;</code></td><td>salah ketik</td></tr><tr><td>PHP</td><td><code>filter_var</code>, <code>preg_match</code>, panjang</td><td>input jahat</td></tr><tr><td>Database</td><td><code>CHECK</code>, <code>UNIQUE</code>, <code>FK</code></td><td>bug di PHP, atau <code>psql</code> langsung</td></tr></tbody></table>
+<p>Contoh yang bagus untuk ditunjukkan:</p>
+<pre class="code code--php"><code>if (!preg_match(&#x27;/^[A-Za-z0-9._-]+$/&#x27;, $username)) { … }</code></pre>
+<p>Username dibatasi karakter tertentu karena dulu username bisa berupa alamat email, dan permintaan reset untuk alamat itu lalu cocok dengan <strong>dua</strong> akun.</p>
+<p>Contoh kedua, validasi tanggal:</p>
+<pre class="code code--php"><code>$date = DateTimeImmutable::createFromFormat(&#x27;!Y-m-d&#x27;, $value);
+return $date !== false &amp;&amp; $date-&gt;format(&#x27;Y-m-d&#x27;) === $value;</code></pre>
+<p>Regex saja menerima <code>2026-02-31</code>; PostgreSQL lalu melempar error dan request yang seharusnya <code>400</code> menjadi <code>500</code>.</p>
+<h2>4.9 Penanganan error</h2>
+<p><code>includes/bootstrap.php:103</code> memasang shutdown handler:</p>
+<pre class="code code--php"><code>register_shutdown_function(function () {
+    $error = error_get_last();
+    if (!in_array($error[&#x27;type&#x27;], [E_ERROR, E_PARSE, …])) return;
+    error_log(&#x27;nina: fatal … in file:line&#x27;);
+    if (!headers_sent()) http_response_code(500);
+    echo nina_wants_json_error()
+        ? json_encode([&#x27;ok&#x27; =&gt; false, &#x27;error&#x27; =&gt; &#x27;Kesalahan server. …&#x27;])
+        : &#x27;&lt;!DOCTYPE html&gt;…&#x27;;
+});</code></pre>
+<p>Kenapa ini ada: dengan <code>display_errors=Off</code>, fatal PHP menghasilkan <code>500</code> dengan <strong>body kosong</strong>. Dari browser, itu tidak bisa dibedakan dari database mati atau deploy rusak. Handler ini mengubahnya menjadi jawaban yang bisa dibaca, dan mencatat penyebab sebenarnya ke log.</p>
+<p>Bedanya bisa dikenali dari header:</p>
+<table><thead><tr><th>Jawaban</th><th>Arti</th></tr></thead><tbody><tr><td><code>500</code> + <code>application/json</code> + <code>{&quot;ok&quot;:false,…}</code></td><td>error aplikasi, tertangani</td></tr><tr><td><code>500</code> + <code>text/html</code> + kosong</td><td>PHP mati sebelum sempat menjawab</td></tr></tbody></table>
+<h2>4.10 Aturan password</h2>
+<p><code>includes/password-policy.php</code> — satu sumber aturan:</p>
+<table><thead><tr><th>Peran</th><th>Minimal</th></tr></thead><tbody><tr><td><code>pengguna</code></td><td>6 karakter</td></tr><tr><td><code>admin</code>, <code>owner</code></td><td>8 karakter</td></tr><tr><td>semua</td><td>maksimal 72 <strong>byte</strong></td></tr></tbody></table>
+<p>Batas 72 byte bukan preferensi: itu batas keras bcrypt. Karakter ke-73 dan seterusnya diabaikan algoritma, sehingga dua password panjang yang berbeda akan saling mengenali.</p>
+<div class="page-break"></div>
+<h1>5. Frontend JavaScript</h1>
+<h2>5.1 Prinsip</h2>
+<p>Tidak ada framework, tidak ada bundler. Setiap berkas adalah satu IIFE atau satu skrip halaman yang mengambil elemen berdasarkan <code>id</code>.</p>
+<table><thead><tr><th>Pola</th><th>Contoh</th></tr></thead><tbody><tr><td>Satu berkas = satu tanggung jawab</td><td><code>kursi.js</code> hanya soal meja</td></tr><tr><td>Data dari <code>fetch()</code> JSON</td><td>semua endpoint membalas <code>{ok, …}</code></td></tr><tr><td>DOM dibangun dengan <code>createElement</code></td><td>bukan <code>innerHTML</code> untuk data pengguna</td></tr><tr><td><code>textContent</code>, bukan <code>innerHTML</code></td><td>mencegah XSS dari nama menu</td></tr><tr><td>Token request untuk mencegah race</td><td><code>admin-orders.js</code>, <code>admin-history.js</code></td></tr></tbody></table>
+<p><code>textContent</code> dipakai di mana-mana karena nama menu dan nama pelanggan berasal dari input pengguna. Menyisipkannya lewat <code>innerHTML</code> akan menjadi celah XSS.</p>
+<h2>5.2 Peta modul</h2>
+<table><thead><tr><th>Modul</th><th>Baris</th><th>Tanggung jawab</th></tr></thead><tbody><tr><td><code>menu.js</code></td><td>583</td><td>katalog, keranjang, checkout, Snap</td></tr><tr><td><code>owner-menu.js</code></td><td>443</td><td>CRUD menu + unggah gambar</td></tr><tr><td><code>admin-history.js</code></td><td>383</td><td>riwayat pesanan, filter, detail</td></tr><tr><td><code>nav.js</code></td><td>345</td><td>sidebar sesuai peran</td></tr><tr><td><code>kursi.js</code></td><td>312</td><td>denah meja, reservasi</td></tr><tr><td><code>pesanan-saya.js</code></td><td>269</td><td>riwayat pelanggan, bayar ulang</td></tr><tr><td><code>owner-accounts.js</code></td><td>223</td><td>akun staf</td></tr><tr><td><code>admin-orders.js</code></td><td>217</td><td>antrean pesanan</td></tr><tr><td><code>session.js</code></td><td>200</td><td>identitas &amp; state</td></tr><tr><td><code>sales-chart.js</code></td><td>190</td><td>grafik penjualan</td></tr><tr><td><code>admin-reservasi.js</code></td><td>165</td><td>meja terisi</td></tr><tr><td><code>profile.js</code></td><td>148</td><td>form profil</td></tr><tr><td><code>best-sellers.js</code></td><td>141</td><td>menu terlaris</td></tr><tr><td><code>password-toggle.js</code></td><td>92</td><td>tombol lihat password</td></tr></tbody></table>
+<h2>5.3 State: satu sumber kebenaran</h2>
+<p><code>assets/js/session.js</code> menyimpan identitas di <code>sessionStorage</code> dan membacanya ulang di setiap halaman. Tetapi state yang <strong>menentukan</strong> ada di server:</p>
+<pre class="code code--php"><code>nina_session_state_script($state);</code></pre>
+<p><code>includes/session-state.php</code> menuliskan state ke halaman sebagai JSON saat render. JS membacanya, bukan menebak. Konsekuensinya: meja yang dipegang pelanggan tetap sama di tab lain, di perangkat lain, dan setelah reload — karena sumbernya baris <code>reservasi</code>, bukan <code>sessionStorage</code>.</p>
+<h2>5.4 Keranjang</h2>
+<p>Keranjang disimpan di <code>sessionStorage</code> (bukan <code>localStorage</code>) supaya hilang saat tab ditutup — pelanggan tidak menemukan pesanan lama yang membingungkan besok pagi.</p>
+<p>Alur checkout di <code>menu.js:379</code>:</p>
+<pre class="code code--text"><code>klik Checkout
+  → belum login?          buka modal login
+  → profil belum lengkap? redirect /Profile.php
+  → tanya Dine-in/Takeaway
+      Dine-in tanpa meja → redirect /Kursi.php?need_seat=1
+  → POST /api/orders.php
+  → respons berisi token Snap
+  → window.snap.pay(token, {onSuccess, onPending, onError, onClose})
+  → semua hasil redirect ke /PesananSaya.php?&lt;status&gt;=&lt;id&gt;</code></pre>
+<p>Perhatikan: <strong>setiap</strong> hasil — termasuk <code>onClose</code> — mengarah ke halaman riwayat. Pelanggan yang menutup popup tidak terjebak; pesanannya tetap ada dan bisa dibayar lagi.</p>
+<h2>5.5 Polling setelah bayar</h2>
+<p><code>pesanan-saya.js</code> melakukan polling selama ada pesanan <code>menunggu_pembayaran</code>:</p>
+<table><thead><tr><th>Parameter</th><th>Nilai</th></tr></thead><tbody><tr><td>Interval</td><td>5 detik</td></tr><tr><td>Batas</td><td>72 kali (~6 menit)</td></tr><tr><td>Berhenti</td><td>saat tidak ada pesanan pending</td></tr><tr><td>Pause</td><td>saat tab <code>document.hidden</code></td></tr></tbody></table>
+<p>Ini perlu karena QRIS dibayar <strong>di luar</strong> browser: pelanggan pindah ke aplikasi bank, memindai, lalu kembali. Notifikasi Midtrans tiba jauh setelah halaman selesai dimuat.</p>
+<h2>5.6 Mencegah race</h2>
+<p>Dua panel admin memakai pola token:</p>
+<pre class="code code--js"><code>var token = ++loadToken;
+fetch(…).then(function (data) {
+    if (token !== loadToken) return;   // jawaban lama, abaikan
+    render(data);
+});</code></pre>
+<p>Tanpa ini, refresh 30 detik yang sedang berjalan bisa menimpa hasil klik &quot;Selesai&quot; yang lebih baru, sehingga pesanan yang baru diselesaikan muncul lagi.</p>
+<h2>5.7 Snap</h2>
+<pre class="code code--php"><code>$midtrans = nina_midtrans_public_config();</code></pre>
+<pre class="code code--html"><code>&lt;script src=&quot;https://app.sandbox.midtrans.com/snap/snap.js&quot;
+        data-client-key=&quot;…&quot;&gt;&lt;/script&gt;</code></pre>
+<p>Hanya <strong>Client Key</strong> yang masuk ke halaman. <strong>Server Key</strong> tidak pernah dikirim ke browser — ia hanya dipakai <code>includes/midtrans.php</code> untuk memanggil API dan memverifikasi tanda tangan.</p>
+<p>Bila Snap gagal dimuat (diblokir CSP, jaringan), kode jatuh ke <code>redirect_url</code> yang juga dikembalikan server.</p>
+<div class="page-break"></div>
+<h1>6. Integrasi Server</h1>
+<h2>6.1 nginx + PHP-FPM</h2>
+<p><code>deploy/nginx.conf</code> melakukan enam hal yang tidak bisa dilakukan PHP:</p>
+<table><thead><tr><th>Aturan</th><th>Tujuan</th></tr></thead><tbody><tr><td><code>return 301 https://…</code> di blok :80</td><td>tidak ada trafik HTTP polos</td></tr><tr><td>`location ~ ^/(sql\</td><td>includes\</td><td>tools\</td><td>pbl)(/\</td><td>$)` → 404</td><td>folder internal tidak bisa diakses</td></tr><tr><td><code>location ~ /\.(?!well-known)</code> → 404</td><td><code>.env</code>, <code>.git</code></td></tr><tr><td>`\.(md\</td><td>txt\</td><td>pdf\</td><td>docx\</td><td>zip\</td><td>sql\</td><td>log\</td><td>json\</td><td>…)$` → 404</td><td>dokumen tidak bisa diunduh</td></tr><tr><td><code>client_max_body_size 4m</code></td><td>unggah gambar menu (base64)</td></tr><tr><td><code>set_real_ip_from …</code> + <code>real_ip_header CF-Connecting-IP</code></td><td><code>REMOTE_ADDR</code> = IP pengunjung</td></tr></tbody></table>
+<p><strong>Urutan blok <code>location</code> penting.</strong> nginx mencocokkan regex dari atas ke bawah, jadi aturan tolak harus berada <strong>sebelum</strong> <code>location ~ \.php$</code>. Kalau dibalik, <code>/includes/env.php</code> akan sampai ke FastCGI dan dieksekusi.</p>
+<p><code>fastcgi_param HTTPS on;</code> memberi tahu PHP bahwa request datang lewat TLS, sehingga cookie sesi ditandai <code>secure</code>.</p>
+<h2>6.2 Variabel lingkungan</h2>
+<p><code>includes/env.php</code> membaca <code>.env</code> di root repositori. Aturan yang perlu diketahui saat demo:</p>
+<table><thead><tr><th>Ditulis</th><th>Dibaca sebagai</th></tr></thead><tbody><tr><td><code>KEY=value</code></td><td><code>value</code></td></tr><tr><td><code>KEY=&quot;value&quot;</code></td><td><code>value</code> (kutip dilepas)</td></tr><tr><td><code>KEY=abc#def</code></td><td><code>abc#def</code> (<code>#</code> hanya komentar di awal baris)</td></tr><tr><td><code>KEY=value   </code></td><td><code>value</code> (spasi di akhir dipangkas)</td></tr></tbody></table>
+<p><strong>Variabel lingkungan asli menang</strong> atas isi <code>.env</code> — tetapi hanya bila bernilai. Variabel kosong dianggap tidak ada, karena dulu <code>SMTP_USER=</code> di shell menutupi alamat yang benar di <code>.env</code>.</p>
+<h2>6.3 Cloudflare dan IP asli</h2>
+<p>Di belakang Cloudflare, <code>REMOTE_ADDR</code> adalah IP edge, sama untuk semua pengunjung. Dua akibat:</p>
+<ol><li>Pembatas laju reset password per-IP menjadi global</li><li>Log akses tidak berguna untuk investigasi</li></ol>
+<p>Solusi berlapis:</p>
+<table><thead><tr><th>Lapis</th><th>Mekanisme</th></tr></thead><tbody><tr><td>Utama</td><td><code>set_real_ip_from</code> + <code>real_ip_header CF-Connecting-IP</code> di nginx</td></tr><tr><td>Cadangan</td><td><code>TRUSTED_PROXIES</code> di <code>.env</code>, dibaca <code>nina_request_ip()</code></td></tr></tbody></table>
+<p>Cadangan hanya mempercayai header bila peer langsung ada di daftar. Daftar kosong berarti tidak ada header yang dipercaya — jadi tidak bisa dipalsukan.</p>
+<h2>6.4 Email</h2>
+<p><code>includes/mailer.php</code> mendukung tiga transport, dipilih otomatis:</p>
+<table><thead><tr><th>Dikonfigurasi</th><th>Transport</th><th>Untuk</th></tr></thead><tbody><tr><td><code>SMTP_HOST</code></td><td>SMTP langsung</td><td>produksi, tanpa domain sendiri</td></tr><tr><td><code>MAIL_API_KEY</code></td><td>HTTP API</td><td>bila punya domain + akun provider</td></tr><tr><td>tidak ada</td><td>file log</td><td>pengembangan lokal</td></tr></tbody></table>
+<p>SMTP ditulis manual (tanpa library) karena hanya butuh satu hal: mengirim satu email teks. STARTTLS di port 587 dan TLS implisit di 465 sama-sama didukung.</p>
+<h2>6.5 Midtrans — dua arah yang tidak bertemu</h2>
+<p>Ini bagian yang paling sering salah dipahami saat presentasi.</p>
+<svg viewBox="0 0 760 300" width="100%" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#454B7B"/>
+    </marker>
+  </defs>
+  <style>
+    .p { fill:#fff; stroke:#20265B; stroke-width:1.3; }
+    .t { fill:#20265B; font-family:Segoe UI,Arial,sans-serif; font-size:10.5px; font-weight:700; }
+    .s { fill:#6B7280; font-family:Consolas,monospace; font-size:8.5px; }
+    .a { stroke:#454B7B; stroke-width:1.3; fill:none; }
+    .l { fill:#454B7B; font-family:Segoe UI,Arial,sans-serif; font-size:8px; }
+    .x { fill:#D94B4B; font-family:Segoe UI,Arial,sans-serif; font-size:8px; }
+  </style>
+
+  <rect class="p" x="10" y="30" width="140" height="50" rx="3"/>
+  <text class="t" x="22" y="52">Browser</text>
+  <text class="s" x="22" y="68">snap.js</text>
+
+  <rect class="p" x="10" y="150" width="140" height="50" rx="3"/>
+  <text class="t" x="22" y="172">Server PHP</text>
+  <text class="s" x="22" y="188">api/*.php</text>
+
+  <rect class="p" x="330" y="90" width="150" height="60" rx="3" stroke-dasharray="4 3"/>
+  <text class="t" x="342" y="112">Midtrans</text>
+  <text class="s" x="342" y="128">Snap + notifikasi</text>
+
+  <rect class="p" x="580" y="150" width="160" height="50" rx="3"/>
+  <text class="t" x="592" y="172">PostgreSQL</text>
+  <text class="s" x="592" y="188">pembayaran</text>
+
+  <path class="a" d="M150 45 L330 100" marker-end="url(#a3)"/>
+  <text class="l" x="180" y="62">1. snap.js buka lembar bayar</text>
+
+  <path class="a" d="M150 175 L330 135" marker-end="url(#a3)"/>
+  <text class="l" x="160" y="165">2. POST /snap (Server Key)</text>
+
+  <path class="a" d="M405 150 L405 210 L150 210" marker-end="url(#a3)"/>
+  <text class="l" x="200" y="226">3. token Snap → browser</text>
+
+  <path class="a" d="M480 120 L580 165" marker-end="url(#a3)"/>
+  <text class="l" x="490" y="140">4. notifikasi POST</text>
+
+  <text class="x" x="10" y="270">Yang TIDAK terjadi: server tidak pernah bertanya ke Midtrans untuk mengubah status.</text>
+  <text class="x" x="10" y="286">Status hanya berubah dari notifikasi bertanda tangan yang masuk.</text>
+</svg>
+<h3>Verifikasi tanda tangan</h3>
+<p>Midtrans mengirim <code>signature_key</code> di setiap notifikasi:</p>
+<pre class="code code--text"><code>SHA512(order_id + status_code + gross_amount + SignatureSecretKey)</code></pre>
+<p><code>nina_midtrans_signature_valid()</code> menghitung ulang nilai itu dan membandingkan dengan <code>hash_equals()</code> — perbandingan waktu-konstan, supaya jawaban tidak bisa ditebak dari lamanya respons.</p>
+<p>Bila gagal: <code>401</code>, dan tidak ada satu pun field yang dibaca.</p>
+<h3>Kenapa ada dua kunci untuk verifikasi</h3>
+<p>Dashboard Midtrans saat ini memisahkan:</p>
+<table><thead><tr><th>Kunci</th><th>Dipakai untuk</th></tr></thead><tbody><tr><td><strong>Signature Secret Key</strong></td><td>menandatangani notifikasi</td></tr><tr><td><strong>Server Key</strong></td><td>otorisasi API (Snap, status)</td></tr></tbody></table>
+<p>Pada akun lama keduanya sama. Kode menerima tanda tangan yang cocok dengan <strong>salah satu</strong> kunci yang dikonfigurasi:</p>
+<pre class="code code--php"><code>foreach (nina_midtrans_signature_secrets() as $secret) {
+    if (hash_equals(hash(&#x27;sha512&#x27;, …), $given)) return true;
+}</code></pre>
+<p>Ini tidak melemahkan apa pun: setiap kandidat adalah rahasia, dan penyerang yang tidak tahu satu pun tidak bisa menghasilkan hash apa pun.</p>
+<h3>Respons webhook</h3>
+<table><thead><tr><th>Kode</th><th>Kapan</th><th>Efek</th></tr></thead><tbody><tr><td>200</td><td>diterapkan, atau ditolak permanen</td><td>Midtrans berhenti mengirim ulang</td></tr><tr><td>401</td><td>tanda tangan salah</td><td>ditolak, tidak ada yang ditulis</td></tr><tr><td>500</td><td>gagal menyimpan</td><td>Midtrans mengirim ulang — ini yang diinginkan</td></tr></tbody></table>
+<p>Kode <code>200</code> untuk &quot;order tidak dikenal&quot; disengaja: order itu tidak akan pernah menjadi dikenal, jadi mengirim ulang tidak ada gunanya.</p>
+<div class="page-break"></div>
+<h1>7. Alur Pembayaran Midtrans</h1>
+<h2>7.1 Dari checkout sampai selesai</h2>
+<table><thead><tr><th>#</th><th>Langkah</th><th>Berkas</th></tr></thead><tbody><tr><td>1</td><td>Pelanggan klik Checkout</td><td><code>menu.js:379</code></td></tr><tr><td>2</td><td>Validasi login + profil + meja</td><td><code>menu.js</code>, <code>session.js</code></td></tr><tr><td>3</td><td><code>POST /api/orders.php</code></td><td>—</td></tr><tr><td>4</td><td>Kunci baris menu <code>FOR UPDATE</code></td><td><code>api/orders.php:110</code></td></tr><tr><td>5</td><td>Cek stok, hitung total dari DB</td><td><code>api/orders.php:120-145</code></td></tr><tr><td>6</td><td>INSERT pesanan <code>menunggu_pembayaran</code></td><td><code>api/orders.php:160</code></td></tr><tr><td>7</td><td>INSERT detail, kurangi stok</td><td><code>api/orders.php:180-200</code></td></tr><tr><td>8</td><td>COMMIT</td><td><code>api/orders.php:205</code></td></tr><tr><td>9</td><td>INSERT <code>pembayaran</code> + panggil Snap</td><td><code>includes/midtrans.php:300</code></td></tr><tr><td>10</td><td>Kembalikan token ke browser</td><td><code>api/orders.php:233</code></td></tr><tr><td>11</td><td><code>snap.pay(token)</code></td><td><code>menu.js</code></td></tr><tr><td>12</td><td>Pelanggan bayar</td><td>Midtrans</td></tr><tr><td>13</td><td>Midtrans POST notifikasi</td><td><code>api/midtrans-webhook.php</code></td></tr><tr><td>14</td><td>Verifikasi tanda tangan</td><td><code>midtrans.php:209</code></td></tr><tr><td>15</td><td>Kunci baris, hitung ulang status</td><td><code>midtrans.php:636</code></td></tr><tr><td>16</td><td>Status → <code>dibayar</code></td><td><code>midtrans.php:729</code></td></tr><tr><td>17</td><td>Staf klik Selesai</td><td><code>api/admin/orders.php:156</code></td></tr><tr><td>18</td><td>Status → <code>selesai</code></td><td>—</td></tr></tbody></table>
+<p><strong>Langkah 8 dan 9 sengaja dipisah.</strong> Panggilan ke Snap terjadi <strong>setelah</strong> transaksi database selesai. Alasannya: gateway yang lambat tidak boleh menahan lock baris menu. Kalau Snap gagal, pesanan tetap tersimpan dan bisa dibayar dari halaman riwayat.</p>
+<h2>7.2 Kenapa <code>order_id</code> unik per percobaan</h2>
+<pre class="code code--php"><code>function nina_midtrans_order_id(int $pesananId): string
+{
+    return sprintf(&#x27;NR-%d-%s&#x27;, $pesananId, strtoupper(bin2hex(random_bytes(4))));
+}</code></pre>
+<p>Midtrans menolak <code>order_id</code> yang dipakai ulang. Karena itu setiap klik &quot;Bayar sekarang&quot; membuat <strong>percobaan baru</strong> dengan id baru. Satu pesanan bisa punya beberapa baris <code>pembayaran</code>; <code>pembayaran_paid_idx</code> yang menjamin hanya satu yang sukses.</p>
+<h2>7.3 Sandbox vs produksi</h2>
+<table><thead><tr><th></th><th>Sandbox</th><th>Produksi</th></tr></thead><tbody><tr><td><code>MIDTRANS_IS_PRODUCTION</code></td><td><code>false</code></td><td><code>true</code></td></tr><tr><td>Uang</td><td>palsu</td><td>nyata</td></tr><tr><td>Membayar QRIS</td><td>lewat <strong>simulator</strong></td><td>aplikasi bank pelanggan</td></tr><tr><td>Aplikasi bank asli</td><td><strong>tidak bisa</strong></td><td>ya</td></tr></tbody></table>
+<p>Untuk demo, QRIS dibayar lewat <code>simulator.sandbox.midtrans.com/v2/qris/index</code> dengan URL gambar QR. Snap menampilkan QR tetapi tidak pernah menunjukkan URL-nya, sehingga <code>tools/qris-url.php</code> mengambilnya dari API status.</p>
+<div class="page-break"></div>
+<h1>8. Keamanan</h1>
+<h2>8.1 Ringkasan pertahanan</h2>
+<table><thead><tr><th>Ancaman</th><th>Pertahanan</th><th>Lokasi</th></tr></thead><tbody><tr><td>Injeksi SQL</td><td>prepared statement, emulate=false</td><td><code>api/db.php:90</code></td></tr><tr><td>XSS</td><td><code>textContent</code>, bukan <code>innerHTML</code></td><td>semua JS</td></tr><tr><td>CSRF</td><td>wajib <code>application/json</code> + cookie <code>SameSite=Lax</code></td><td><code>api/db.php:129</code></td></tr><tr><td>Escalation peran</td><td>peran dari sesi saja</td><td><code>includes/auth.php</code></td></tr><tr><td>Password bocor</td><td>bcrypt via <code>pgcrypto</code>, tidak pernah di PHP</td><td><code>sql/deploy.sql:13</code></td></tr><tr><td>Sesi dicuri setelah ganti password</td><td><code>pw_version</code></td><td><code>includes/auth.php:52</code></td></tr><tr><td>Reset password disalahgunakan</td><td>OTP + throttle + hash</td><td><code>includes/password-reset.php</code></td></tr><tr><td>Notifikasi Midtrans palsu</td><td>SHA-512 + <code>hash_equals</code></td><td><code>midtrans.php:209</code></td></tr><tr><td>Pembayaran ganda</td><td>unique index parsial</td><td><code>sql/deploy.sql</code></td></tr><tr><td>Akses berkas internal</td><td>nginx deny rules</td><td><code>deploy/nginx.conf</code></td></tr><tr><td>Clickjacking</td><td><code>X-Frame-Options: SAMEORIGIN</code></td><td>nginx</td></tr><tr><td>Downgrade HTTPS</td><td>HSTS + redirect 301</td><td>nginx</td></tr></tbody></table>
+<h2>8.2 Password</h2>
+<p>Password <strong>tidak pernah</strong> menjadi parameter pembanding di PHP. Hash dan verifikasi keduanya terjadi di database:</p>
+<pre class="code code--sql"><code>SELECT akun_id FROM akun
+WHERE username = :username
+  AND crypt(:password, password_hash) = password_hash;</code></pre>
+<p><code>pgcrypto</code> membuat bcrypt dengan salt per baris, sehingga dua pengguna dengan password sama menghasilkan hash berbeda.</p>
+<h2>8.3 Token reset</h2>
+<table><thead><tr><th>Nilai</th><th>Disimpan sebagai</th><th>Ada di</th></tr></thead><tbody><tr><td>Kode 6 digit</td><td>bcrypt (<code>code_hash</code>)</td><td>email pelanggan</td></tr><tr><td>Challenge</td><td>SHA-256 (<code>token_hash</code>)</td><td>badan request</td></tr></tbody></table>
+<p>Kode asli hanya ada di email. Bila isi database bocor, pencuri tidak bisa memakainya untuk masuk.</p>
+<p>Throttle: 3 permintaan per identifier per jam, 10 per IP, jeda 60 detik. Kunci throttle adalah <strong>hash dari yang diketik</strong>, bukan <code>akun_id</code>, supaya jawaban untuk alamat yang tidak terdaftar sama persis dengan yang terdaftar.</p>
+<h2>8.4 Yang belum ditangani</h2>
+<table><thead><tr><th>Celah</th><th>Dampak</th><th>Catatan</th></tr></thead><tbody><tr><td>Tidak ada verifikasi email</td><td>alamat salah ketik tidak pernah menerima reset</td><td>dilaporkan, tidak disembunyikan</td></tr><tr><td>Tidak ada 2FA</td><td>akun staf hanya dilindungi password</td><td>di luar cakupan</td></tr><tr><td>Tidak ada idempotency key</td><td>form terkirim dua kali = dua pesanan</td><td>stok berkurang dua kali</td></tr><tr><td>Tidak ada rekonsiliasi</td><td>notifikasi hilang = pesanan tertahan <code>menunggu_pembayaran</code></td><td>lihat 10.2</td></tr></tbody></table>
+<div class="page-break"></div>
+<h1>9. Deployment &amp; Operasional</h1>
+<h2>9.1 Prasyarat</h2>
+<table><thead><tr><th>Komponen</th><th>Versi</th><th>Wajib</th></tr></thead><tbody><tr><td>PHP</td><td>8.1+ (diuji 8.4)</td><td><code>pdo_pgsql</code>, <code>mbstring</code>, <code>curl</code>, <code>openssl</code></td></tr><tr><td>PostgreSQL</td><td>13+ (diuji 17)</td><td>ekstensi <code>pgcrypto</code></td></tr><tr><td>nginx</td><td>1.18+</td><td>modul <code>realip</code></td></tr></tbody></table>
+<p><code>mbstring</code> adalah yang paling sering hilang. Tanpanya, <code>mb_strlen()</code> di <code>api/register.php:45</code> mematikan setiap request tulis dengan <code>500</code> berbadan kosong.</p>
+<h2>9.2 Satu direktori, dan itu adalah checkout git</h2>
+<p>Ini penyebab bug deployment yang nyata di proyek ini:</p>
+<table><thead><tr><th>Gejala</th><th>Sebab</th></tr></thead><tbody><tr><td><code>git pull</code> bilang &quot;Already up to date&quot; tetapi situs masih kode lama</td><td>ada dua salinan; yang di-pull bukan yang disajikan</td></tr><tr><td><code>Permission denied</code> saat dijalankan sebagai <code>www-data</code></td><td>checkout ada di bawah <code>/home/&lt;user&gt;</code>, mode <code>750</code></td></tr></tbody></table>
+<p>Aturan: direktori yang dilayani nginx <strong>adalah</strong> checkout git itu sendiri. Perbarui dengan:</p>
+<pre class="code code--bash"><code>sudo -u www-data git -C /var/www/nina-rasa pull
+sudo -u www-data git -C /var/www/nina-rasa log --oneline -1</code></pre>
+<p>Perintah kedua menjawab &quot;apakah situs sudah versi terbaru?&quot; — tidak ada cara lain yang bisa dipercaya.</p>
+<h2>9.3 Preflight</h2>
+<p><code>Preflight.php</code> memeriksa 16 hal dalam satu laporan:</p>
+<pre class="code code--text"><code>OK   PHP 8.4.x
+OK   extension: pdo_pgsql
+OK   extension: mbstring
+OK   extension: curl
+OK   extension: openssl
+OK   APP_URL
+WARN APP_ENV                    not production
+OK   mail transport             smtp
+OK   midtrans keys              sandbox
+OK   midtrans environment       sandbox keys against the sandbox endpoint
+OK   midtrans notification URL
+OK   midtrans snap reachable
+OK   database connection        connected to ninarasa as nina_app
+OK   database read              11 menu row(s)
+OK   database write             INSERT + sequence + rollback succeeded
+OK   schema                     11 table(s) present
+OK   session store              php_sessions reachable</code></pre>
+<p>Uji tulis berjalan di dalam transaksi yang di-rollback, jadi tidak meninggalkan baris. CLI keluar dengan kode non-nol bila ada <code>FAIL</code>.</p>
+<h2>9.4 Alat bantu</h2>
+<table><thead><tr><th>Alat</th><th>Fungsi</th></tr></thead><tbody><tr><td><code>tools/webhook-test.php</code></td><td>mengirim notifikasi bertanda tangan; <code>--order=N</code> untuk pesanan nyata, <code>--bad-signature</code> untuk membuktikan penolakan</td></tr><tr><td><code>tools/qris-url.php</code></td><td>mencetak URL gambar QRIS untuk simulator</td></tr><tr><td><code>tools/cleanup-orders.php</code></td><td>hapus pesanan uji + kembalikan stok; <strong>dry run</strong> kecuali <code>--apply</code></td></tr><tr><td><code>tools/mail-test.php</code></td><td>mencetak percakapan SMTP</td></tr><tr><td><code>Preflight.php</code></td><td>pemeriksaan menyeluruh</td></tr></tbody></table>
+<div class="page-break"></div>
+<h1>10. Keterbatasan yang Diketahui</h1>
+<p>Bagian ini disengaja. Sistem yang mengaku tanpa kelemahan biasanya hanya belum diperiksa.</p>
+<h2>10.1 Daftar</h2>
+<table><thead><tr><th>#</th><th>Keterbatasan</th><th>Dampak</th></tr></thead><tbody><tr><td>1</td><td>Tanpa pengujian otomatis</td><td>setiap pemeriksaan manual</td></tr><tr><td>2</td><td>Tanpa verifikasi email</td><td>alamat salah ketik tidak bisa reset</td></tr><tr><td>3</td><td>Tanpa idempotency key</td><td>submit ganda = pesanan ganda</td></tr><tr><td>4</td><td><code>total_harga</code> tidak dicocokkan dengan baris</td><td>invariant butuh trigger</td></tr><tr><td>5</td><td><code>meja</code> bukan foreign key</td><td>denah di kode, bukan tabel</td></tr><tr><td>6</td><td>Reservasi tidak kedaluwarsa sendiri</td><td>staf harus merilis meja</td></tr><tr><td>7</td><td>Tanpa refund otomatis</td><td>butuh kebijakan manual</td></tr><tr><td>8</td><td>Bcrypt cost 6</td><td>bawaan <code>gen_salt(&#x27;bf&#x27;)</code>; naik ke 12 = login 60× lebih lambat</td></tr><tr><td>9</td><td>Tanpa rekonsiliasi notifikasi</td><td>lihat 10.2</td></tr></tbody></table>
+<h2>10.2 Celah yang paling penting: notifikasi hilang</h2>
+<p>Bila Midtrans mengirim notifikasi saat server mati, pesanan tetap <code>menunggu_pembayaran</code> selamanya — padahal pelanggan sudah membayar.</p>
+<p>Midtrans mengirim ulang beberapa kali, tetapi tidak selamanya.</p>
+<p>Penutupnya sudah tersedia tetapi belum dipasang: <code>nina_midtrans_transaction_status()</code> di <code>includes/midtrans.php:493</code> dapat menanyakan status sebenarnya ke Midtrans. Yang belum ada adalah skrip yang memanggilnya berkala untuk pesanan yang menggantung lebih dari ~10 menit.</p>
+<div class="page-break"></div>
+<h1>11. Panduan Presentasi (4 Orang)</h1>
+<h2>11.1 Pembagian</h2>
+<p>Saran pembagian agar setiap orang punya bagian yang bisa dipertanggungjawabkan sendiri, tanpa tumpang tindih.</p>
+<table><thead><tr><th>Orang</th><th>Bagian</th><th>Berkas kunci</th></tr></thead><tbody><tr><td><strong>A</strong></td><td>Latar belakang, masalah, alur bisnis, demo</td><td>—</td></tr><tr><td><strong>B</strong></td><td>Basis data: skema, constraint, transaksi</td><td><code>sql/deploy.sql</code></td></tr><tr><td><strong>C</strong></td><td>Backend PHP: endpoint, auth, sesi, keamanan</td><td><code>api/</code>, <code>includes/</code></td></tr><tr><td><strong>D</strong></td><td>Frontend JS + integrasi server + Midtrans</td><td><code>assets/js/</code>, <code>deploy/</code></td></tr></tbody></table>
+<p>Setiap orang harus bisa menjawab <strong>satu</strong> pertanyaan lanjutan dari bagiannya. Contoh: B harus bisa menjelaskan partial unique index; C harus bisa menjelaskan <code>ATTR_EMULATE_PREPARES</code>; D harus bisa menjelaskan kenapa Server Key tidak pernah sampai ke browser.</p>
+<h2>11.2 Urutan demo (10 menit)</h2>
+<table><thead><tr><th>Menit</th><th>Aksi</th><th>Yang dibuktikan</th></tr></thead><tbody><tr><td>0:00</td><td>Buka <code>Dashboard.php</code> sebagai tamu</td><td>halaman publik, tanpa login</td></tr><tr><td>0:30</td><td><code>Menu.php</code> — lihat katalog</td><td>data dari <code>api/menu-public.php</code></td></tr><tr><td>1:00</td><td>Register akun baru</td><td><code>POST /api/register.php</code></td></tr><tr><td>1:30</td><td>Login → dipaksa ke <code>/Profile.php</code></td><td>gerbang profil</td></tr><tr><td>2:30</td><td>Lengkapi profil → <code>Menu.php</code></td><td>state sesi</td></tr><tr><td>3:00</td><td>Pilih meja di <code>Kursi.php</code></td><td>baris <code>reservasi</code></td></tr><tr><td>3:30</td><td>Tambah menu, Checkout</td><td>transaksi + stok turun</td></tr><tr><td>4:00</td><td>Snap terbuka, pilih QRIS</td><td>token Snap</td></tr><tr><td>4:30</td><td>Bayar lewat simulator</td><td>notifikasi Midtrans</td></tr><tr><td>5:00</td><td><code>/PesananSaya.php</code> berubah <strong>Dibayar</strong></td><td>webhook + verifikasi tanda tangan</td></tr><tr><td>5:30</td><td>Login sebagai admin → <code>Admin.php</code></td><td>peran</td></tr><tr><td>6:00</td><td>Klik <strong>Selesai</strong> pada pesanan</td><td>transisi <code>dibayar</code> → <code>selesai</code></td></tr><tr><td>6:30</td><td>Buka <strong>Riwayat pesanan</strong>, filter <code>gagal</code></td><td>query + index</td></tr><tr><td>7:00</td><td>Coba buka <code>/Admin.php</code> sebagai pelanggan</td><td><code>403</code> / redirect</td></tr><tr><td>7:30</td><td><code>psql</code> — tunjukkan <code>detail_pesanan</code> menolak subtotal salah</td><td>CHECK constraint</td></tr><tr><td>8:30</td><td><code>Preflight.php</code></td><td>seluruh sistem hijau</td></tr></tbody></table>
+<h2>11.3 Pertanyaan yang hampir pasti ditanya</h2>
+<p><strong>&quot;Kenapa tidak pakai framework?&quot;</strong> Karena proyek ini harus bisa dipertanggungjawabkan baris per baris. Tanpa framework, setiap keputusan terlihat: router, validasi, session handler ditulis sendiri. Trade-off-nya lebih banyak kode manual.</p>
+<p><strong>&quot;Kenapa session di database, bukan file?&quot;</strong> Deployment pertama memakai host serverless yang tidak berbagi filesystem. Sekarang tidak lagi wajib, tetapi handler PDO tetap dipakai dan tetap benar.</p>
+<p><strong>&quot;Bagaimana mencegah dua orang memesan porsi terakhir?&quot;</strong> <code>SELECT … FOR UPDATE</code> mengunci baris menu selama transaksi, dan `UPDATE … WHERE stok &gt;= :jumlah<code> memastikan stok tidak pernah negatif. </code>rowCount() = 0` berarti stok berubah di tengah jalan, dan transaksi dibatalkan.</p>
+<p><strong>&quot;Bagaimana memastikan notifikasi Midtrans asli?&quot;</strong> SHA-512 atas <code>order_id + status_code + gross_amount + secret</code>, dibandingkan dengan <code>hash_equals()</code>. Tanpa secret, tanda tangan tidak bisa dipalsukan.</p>
+<p><strong>&quot;Kenapa ada dua kunci Midtrans?&quot;</strong> Dashboard memisahkan Signature Secret Key (menandatangani notifikasi) dari Server Key (otorisasi API). Kode menerima tanda tangan dari salah satunya.</p>
+<p><strong>&quot;Apa yang terjadi kalau server mati saat pembayaran?&quot;</strong> Notifikasi hilang, pesanan tertahan <code>menunggu_pembayaran</code>. Ini keterbatasan yang diketahui; penutupnya (rekonsiliasi) sudah tersedia fungsinya tetapi belum dipasang sebagai cron.</p>
+<p><strong>&quot;Kalau QRIS tidak bisa dibayar aplikasi asli, bagaimana demo-nya?&quot;</strong> Sandbox memakai simulator. Di produksi pelanggan memindai dengan aplikasi banknya sendiri; tidak ada yang berubah di kode selain <code>MIDTRANS_IS_PRODUCTION=true</code>.</p>
+<p><strong>&quot;Kenapa <code>meja</code> tidak punya tabel sendiri?&quot;</strong> Denahnya statis dan didefinisikan di <code>includes/tables.php</code>. Menambah tabel <code>meja</code> berarti migrasi data untuk sesuatu yang tidak berubah. Trade-off-nya: tidak ada integritas referensial dari database untuk kolom itu.</p>
+<h2>11.4 Angka yang bisa dikutip</h2>
+<table><thead><tr><th>Angka</th><th>Nilai</th></tr></thead><tbody><tr><td>Berkas PHP</td><td>54</td></tr><tr><td>Baris PHP</td><td>9.455</td></tr><tr><td>Modul JS</td><td>14</td></tr><tr><td>Baris JS</td><td>3.711</td></tr><tr><td>Baris CSS</td><td>4.227</td></tr><tr><td>Tabel</td><td>11</td></tr><tr><td>CHECK constraint</td><td>9</td></tr><tr><td>Index</td><td>15</td></tr><tr><td>Endpoint API</td><td>23</td></tr><tr><td>Halaman</td><td>13</td></tr><tr><td>Migrasi</td><td>15</td></tr></tbody></table>
+<div class="page-break"></div>
+<h1>12. Glosarium</h1>
+<table><thead><tr><th>Istilah</th><th>Arti di proyek ini</th></tr></thead><tbody><tr><td><strong>PDO</strong></td><td>Lapisan akses database PHP; dipakai dengan prepared statement</td></tr><tr><td><strong>prepared statement</strong></td><td>Query dan data dikirim terpisah, sehingga injeksi SQL tidak mungkin</td></tr><tr><td><strong><code>FOR UPDATE</code></strong></td><td>Kunci baris sampai transaksi selesai; membuat request lain antre</td></tr><tr><td><strong>transaksi</strong></td><td>Sekumpulan query yang berhasil semua atau batal semua</td></tr><tr><td><strong>partial index</strong></td><td>Index yang hanya berlaku untuk baris yang memenuhi syarat <code>WHERE</code></td></tr><tr><td><strong>generated column</strong></td><td>Kolom yang nilainya dihitung database, tidak bisa ditulis langsung</td></tr><tr><td><strong>TIMESTAMPTZ</strong></td><td>Timestamp dengan zona waktu; menyimpan titik waktu absolut</td></tr><tr><td><strong>bcrypt</strong></td><td>Algoritma hash password yang lambat dengan sengaja</td></tr><tr><td><strong>Snap</strong></td><td>Halaman pembayaran Midtrans yang bisa disematkan</td></tr><tr><td><strong>webhook</strong></td><td>HTTP POST dari layanan luar ke server kita saat ada kejadian</td></tr><tr><td><strong>signature_key</strong></td><td>Tanda tangan pada notifikasi Midtrans, dibuktikan dengan SHA-512</td></tr><tr><td><strong>idempoten</strong></td><td>Dijalankan berkali-kali, hasilnya sama dengan sekali</td></tr><tr><td><strong>FPM</strong></td><td>FastCGI Process Manager; proses PHP yang melayani nginx</td></tr><tr><td><strong>guard</strong></td><td>Fungsi yang menghentikan request bila syarat akses tidak terpenuhi</td></tr><tr><td><strong>dry run</strong></td><td>Menjalankan alat tanpa mengubah data, hanya melaporkan rencananya</td></tr></tbody></table>
+<div class="page-break"></div>
+<h2>Penutup</h2>
+<div class="closing">
+
+Tiga kalimat yang merangkum sistem ini:
+
+<strong>Satu.</strong> Sebelas tabel: delapan untuk data bisnis, tiga untuk infrastruktur.
+Pembayaran daring ada; inventori bahan mentah dan multi-cabang sengaja tidak.
+
+<strong>Dua.</strong> Kebenaran data dijaga database, bukan hanya PHP — foreign key, sembilan
+CHECK constraint, keunikan parsial, dan kolom turunan membuat keadaan tidak
+valid tidak bisa diwakili, bahkan lewat <code>psql</code> langsung.
+
+<strong>Tiga.</strong> Pesanan berjalan dalam satu transaksi dengan row lock, sehingga stok
+dan pesanan tidak pernah berselisih — termasuk saat dua pelanggan memesan porsi
+terakhir pada saat yang sama.
+
+</div>
+</body>
+</html>
