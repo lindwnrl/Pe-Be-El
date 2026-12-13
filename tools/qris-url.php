@@ -13,9 +13,12 @@ declare(strict_types=1);
  *     https://simulator.sandbox.midtrans.com/v2/qris/index
  *
  * and that page asks for a **QR Code Image Url**, not the QR string. Snap shows
- * the QR but never the URL, so it has to come from the transaction status API.
+ * the QR but never the URL, so it has to be fetched from the transaction status
+ * API and derived from `transaction_id`.
  *
- * Paste the printed URL into that field and press "Scan QR".
+ * One order may hold several payment attempts — every "Bayar sekarang" opens a
+ * new one, because Midtrans refuses a reused order_id. All of them are listed,
+ * and the first that is still pending is the one whose QR is offered.
  */
 
 require_once __DIR__ . '/../includes/bootstrap.php';
@@ -29,9 +32,22 @@ if (!isset($options['order']) && !isset($options['pesanan'])) {
     exit(2);
 }
 
-$orderId = isset($options['order']) ? (string) $options['order'] : '';
+$config = nina_midtrans_config();
 
-if ($orderId === '') {
+if ($config === null) {
+    fwrite(STDERR, "  Midtrans is not configured. Set the keys in .env.\n");
+    exit(1);
+}
+
+echo '  environment ' . ($config['production'] ? 'production' : 'sandbox') . "\n\n";
+
+// --- Which transaction(s) to ask about ---------------------------------------
+
+$candidates = [];
+
+if (isset($options['order'])) {
+    $candidates = [(string) $options['order']];
+} else {
     require_once __DIR__ . '/../api/db.php';
 
     $pesanan = filter_var($options['pesanan'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -42,43 +58,81 @@ if ($orderId === '') {
     }
 
     $stmt = db()->prepare(
-        'SELECT order_id FROM pembayaran WHERE pesanan_id = :id '
-        . 'ORDER BY pembayaran_id DESC LIMIT 1'
+        'SELECT order_id, status, created_at FROM pembayaran '
+        . 'WHERE pesanan_id = :id ORDER BY pembayaran_id DESC'
     );
     $stmt->execute([':id' => $pesanan]);
-    $found = $stmt->fetchColumn();
+    $attempts = $stmt->fetchAll();
 
-    if ($found === false) {
+    if ($attempts === []) {
         fwrite(STDERR, "  order {$pesanan} has no payment attempt\n");
         exit(1);
     }
 
-    $orderId = (string) $found;
+    if (count($attempts) > 1) {
+        echo '  order ' . $pesanan . ' has ' . count($attempts) . " payment attempts:\n";
+
+        foreach ($attempts as $attempt) {
+            printf(
+                "    %-24s %-10s %s\n",
+                $attempt['order_id'],
+                $attempt['status'],
+                substr((string) $attempt['created_at'], 0, 19)
+            );
+        }
+
+        echo "\n";
+    }
+
+    $candidates = array_map(
+        static fn (array $row): string => (string) $row['order_id'],
+        $attempts
+    );
 }
 
-$config = nina_midtrans_config();
+// --- Ask Midtrans about each, keep the first still payable --------------------
 
-if ($config === null) {
-    fwrite(STDERR, "  Midtrans is not configured. Set the keys in .env.\n");
+$chosen  = null;
+$data    = null;
+$lastErr = null;
+
+foreach ($candidates as $candidate) {
+    $result = nina_midtrans_transaction_status($candidate);
+
+    if (!$result['ok']) {
+        $lastErr = $result['error'] ?? 'unknown error';
+        continue;
+    }
+
+    $status = (string) ($result['data']['transaction_status'] ?? 'unknown');
+
+    if (count($candidates) > 1) {
+        printf("  %-24s %s\n", $candidate, $status);
+    }
+
+    if ($chosen === null) {
+        $chosen = $candidate;
+        $data   = $result['data'];
+    }
+
+    // A pending transaction is the only one with a payable QR.
+    if ($status === 'pending') {
+        $chosen = $candidate;
+        $data   = $result['data'];
+        break;
+    }
+}
+
+if ($chosen === null || $data === null) {
+    fwrite(STDERR, '  ' . ($lastErr ?? 'Midtrans returned nothing usable') . "\n");
     exit(1);
 }
-
-echo '  order_id   ' . $orderId . "\n";
-echo '  environment ' . ($config['production'] ? 'production' : 'sandbox') . "\n\n";
-
-$result = nina_midtrans_transaction_status($orderId);
-
-if (!$result['ok']) {
-    fwrite(STDERR, '  ' . ($result['error'] ?? 'unknown error') . "\n");
-    exit(1);
-}
-
-$data = $result['data'];
 
 $status = (string) ($data['transaction_status'] ?? 'unknown');
 $amount = (string) ($data['gross_amount'] ?? '');
 $type   = (string) ($data['payment_type'] ?? '');
 
+echo "\n  order_id   {$chosen}\n";
 echo "  status     {$status}\n";
 
 if ($amount !== '') {
@@ -90,44 +144,37 @@ if ($type !== '') {
 }
 
 if ($status !== 'pending') {
-    echo "\n  This transaction is '{$status}', not pending — a QR only exists while pending.\n";
-    echo "  Place a new order and run this again.\n";
+    echo "\n  Nothing is pending, so there is no QR to pay. Place a new order,\n";
+    echo "  or click \"Bayar sekarang\" to open a fresh attempt.\n";
+    exit(1);
 }
 
-$qrUrl = nina_midtrans_extract_qr_url($data);
+// --- The QR image ------------------------------------------------------------
+
+$qrUrl   = nina_midtrans_extract_qr_url($data);
 $derived = false;
 
-// A Snap transaction has no `actions` array; derive the documented path from
-// the transaction id and only offer it if Midtrans actually serves an image.
-if ($qrUrl === null && $status === 'pending') {
+// A Snap transaction carries no `actions` array — that only appears on a Core
+// API charge. The image still lives at the documented path, so derive it from
+// transaction_id and only offer it when Midtrans really serves an image.
+if ($qrUrl === null) {
     $candidate = nina_midtrans_derived_qr_url($data);
 
     if ($candidate !== null) {
         echo "\n  No actions in the response (Snap transaction). Probing the derived URL…\n";
 
         if (nina_midtrans_url_is_image($candidate)) {
-            $qrUrl = $candidate;
+            $qrUrl   = $candidate;
             $derived = true;
         } else {
             echo "  That URL did not return an image.\n";
+            echo "  Open the Snap sheet instead and copy the QR image address from the browser.\n";
         }
     }
 }
 
 if ($qrUrl === null) {
-    echo "\n  No QR action in the response. The transaction is not a QRIS charge,\n";
-    echo "  or it has already been paid or expired.\n";
-
-    if (isset($data['actions']) && is_array($data['actions'])) {
-        echo "  Available actions:\n";
-
-        foreach ($data['actions'] as $action) {
-            if (is_array($action)) {
-                echo '    - ' . ($action['name'] ?? '?') . "\n";
-            }
-        }
-    }
-
+    echo "\n  No QR image could be produced for this transaction.\n";
     exit(1);
 }
 
