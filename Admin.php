@@ -51,6 +51,62 @@ $admin = auth_user();
                 <?php require __DIR__ . '/includes/best-sellers-panel.php'; ?>
             </div>
 
+            <section class="panel" aria-labelledby="admin-orders-title">
+                <div class="panel__head">
+                    <div>
+                        <h2 id="admin-orders-title">Pesanan siap disajikan</h2>
+                        <p>Pesanan yang sudah dibayar. Tandai selesai setelah makanan diserahkan.</p>
+                    </div>
+                    <div class="panel__actions">
+                        <span id="admin-orders-count" class="panel__meta">Memuat&hellip;</span>
+                        <button type="button" id="admin-orders-refresh" class="button button--ghost button--sm">Muat ulang</button>
+                    </div>
+                </div>
+
+                <p id="admin-orders-note" class="form-alert" role="status" aria-live="polite"></p>
+
+                <div class="admin-table-wrap">
+                    <table class="admin-stock-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">#</th>
+                                <th scope="col">Jam</th>
+                                <th scope="col">Pemesan</th>
+                                <th scope="col">Jenis</th>
+                                <th scope="col">Pesanan</th>
+                                <th scope="col">Total</th>
+                                <th scope="col">Bayar</th>
+                                <th scope="col">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-orders-body">
+                            <tr><td colspan="8" class="admin-loading">Memuat pesanan&hellip;</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <details class="admin-orders-history">
+                    <summary>Pesanan terakhir yang diselesaikan</summary>
+                    <div class="admin-table-wrap">
+                        <table class="admin-stock-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">#</th>
+                                    <th scope="col">Jam</th>
+                                    <th scope="col">Pemesan</th>
+                                    <th scope="col">Pesanan</th>
+                                    <th scope="col">Total</th>
+                                    <th scope="col">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-done-body">
+                                <tr><td colspan="6" class="admin-loading">Memuat&hellip;</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </details>
+            </section>
+
             <section class="panel" aria-labelledby="admin-meja-title">
                 <div class="panel__head">
                     <div>
@@ -160,6 +216,7 @@ $admin = auth_user();
     <script src="/assets/js/sales-chart.js"></script>
     <script src="/assets/js/best-sellers.js"></script>
     <script src="/assets/js/admin-reservasi.js"></script>
+    <script src="/assets/js/admin-orders.js"></script>
     <script>
         // Show the message the server queued (e.g. from a redirect).
         showFlashMessage();
