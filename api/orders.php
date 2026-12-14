@@ -205,6 +205,18 @@ try {
         }
     }
 
+    // A takeaway order gives the table back. Done here, inside the same
+    // transaction as the order itself, for two reasons: it is atomic with the
+    // order (a failure releases nothing), and a customer who merely *clicked*
+    // takeaway but never submitted keeps their table.
+    if ($jenis !== 'Dine-in' && $seat !== null) {
+        $stmt = $pdo->prepare(
+            "UPDATE reservasi SET status = 'selesai', dirilis_pada = NOW() "
+            . "WHERE pelanggan_id = :pelanggan AND status = 'aktif'"
+        );
+        $stmt->execute([':pelanggan' => (int) ($_SESSION['pelanggan_id'] ?? 0)]);
+    }
+
     $pdo->commit();
 } catch (RuntimeException $e) {
     if ($pdo->inTransaction()) {

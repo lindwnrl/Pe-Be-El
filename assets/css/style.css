@@ -4225,3 +4225,24 @@ input[type="radio"] {
 .history-detail > .button {
     justify-self: start;
 }
+
+/* --- Order type modal: when a table is already held ---------------------- */
+/* The dialog is asked every time. When the customer already booked a table,
+   the Dine-in option is marked as the current choice and the Takeaway option
+   warns that it releases it — otherwise the two cards look identical to the
+   first time and the customer cannot tell what changed. */
+
+.order-type-modal__box.is-seated [data-type="Dine-in"] {
+    border-color: var(--ok-700);
+    background: var(--ok-100);
+}
+
+.order-type-modal__box.is-seated [data-type="Dine-in"] small {
+    color: var(--ok-700);
+    font-weight: 600;
+}
+
+.order-type-modal__box.is-seated [data-type="Takeaway"] small {
+    color: var(--orange-ink);
+    font-weight: 600;
+}

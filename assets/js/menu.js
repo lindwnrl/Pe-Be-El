@@ -343,9 +343,37 @@ function applyOrderType(type) {
     if (orderTypeLabel) orderTypeLabel.textContent = ORDER_TYPE_LABEL[type] || type;
 }
 
-/** Show or hide the "dine in or takeaway?" dialog. */
+/**
+ * Show or hide the "dine in or takeaway?" dialog.
+ *
+ * The dialog is asked every time, including after a table has been booked —
+ * one click is cheaper than a customer wondering whether their table still
+ * counts. When they do hold one, the two options say what each choice means
+ * for it: staying keeps the table, takeaway gives it back.
+ */
 function showOrderTypeModal(open) {
     if (!orderTypeModal) return;
+
+    const seat = getSelectedSeat();
+    const dineInHint = orderTypeModal.querySelector('[data-type="Dine-in"] small');
+    const takeawayHint = orderTypeModal.querySelector('[data-type="Takeaway"] small');
+    const box = orderTypeModal.querySelector(".order-type-modal__box");
+
+    if (seat && seat.table_id) {
+        if (dineInHint) {
+            dineInHint.textContent = "Meja " + seat.table_id + " sudah dipesan";
+        }
+
+        if (takeawayHint) {
+            takeawayHint.textContent = "Meja " + seat.table_id + " akan dilepas";
+        }
+
+        if (box) box.classList.add("is-seated");
+    } else {
+        if (dineInHint) dineInHint.textContent = "Pilih meja dulu, lalu pesan";
+        if (takeawayHint) takeawayHint.textContent = "Langsung lanjut ke pesanan";
+        if (box) box.classList.remove("is-seated");
+    }
 
     orderTypeModal.hidden = !open;
 
