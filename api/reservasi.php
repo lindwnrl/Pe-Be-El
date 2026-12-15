@@ -95,12 +95,28 @@ if ($orang === false || $orang > $kapasitas[$meja]) {
     );
 }
 
-if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal)) {
+// Validate the shape AND the calendar: a bare regex accepts 2026-02-31, which
+// the DATE column then rejects with SQLSTATE 22008 — a 500 instead of a 400.
+$tanggalObj = DateTimeImmutable::createFromFormat('!Y-m-d', $tanggal);
+if ($tanggalObj === false || $tanggalObj->format('Y-m-d') !== $tanggal) {
     json_response(['ok' => false, 'error' => 'Tanggal reservasi tidak valid.'], 400);
 }
 
-if (!preg_match('/^\d{2}:\d{2}$/', $waktu)) {
+if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $waktu)) {
     json_response(['ok' => false, 'error' => 'Waktu reservasi tidak valid.'], 400);
+}
+
+// The slot must still be in the future. "now" is Asia/Jakarta because
+// includes/bootstrap.php pins the clock; the browser is never trusted for this.
+$slot = DateTimeImmutable::createFromFormat('!Y-m-d H:i', $tanggal . ' ' . $waktu);
+$now  = new DateTimeImmutable('now');
+
+if ($slot === false || $slot <= $now) {
+    json_response([
+        'ok'    => false,
+        'error' => 'Waktu reservasi sudah lewat. Pilih waktu setelah sekarang.',
+        'code'  => 'slot_past',
+    ], 400);
 }
 
 $pelangganId = (int) ($_SESSION['pelanggan_id'] ?? 0);

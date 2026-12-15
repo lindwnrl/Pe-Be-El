@@ -155,7 +155,7 @@ function loadOccupancy() {
             }
 
             paintFloorPlan(taken, seat);
-            updateSummary();
+            refreshTimeSlots();
         })
         .catch(function () {
             // Leave the floor plan as rendered; booking surfaces any conflict.
@@ -267,21 +267,88 @@ confirmButton.addEventListener("click", function () {
         });
 });
 
+// ── Time slots ────────────────────────────────────────────────────────────
+
+var PAST_NOTICE = "Waktu yang dipilih sudah lewat. Pilih waktu setelah sekarang.";
+var TODAY_DONE  = "Semua waktu untuk hari ini sudah lewat. Pilih tanggal lain.";
+
+/** Local date as YYYY-MM-DD, the same format the date input uses. */
+function todayString() {
+    var now = new Date();
+    var year  = now.getFullYear();
+    var month = String(now.getMonth() + 1).padStart(2, "0");
+    var day   = String(now.getDate()).padStart(2, "0");
+
+    return year + "-" + month + "-" + day;
+}
+
+/**
+ * When the chosen date is today, hide time slots that have already passed.
+ * The server enforces the same rule (api/reservasi.php); this only stops the
+ * customer from picking a slot that could never be accepted.
+ */
+function refreshTimeSlots() {
+    var dateValue = dateInput.value;
+    var isToday   = dateValue !== "" && dateValue === todayString();
+    var now       = new Date();
+    var anyOpen   = false;
+    var expiredSelected = false;
+
+    for (var i = 0; i < timeInput.options.length; i += 1) {
+        var option = timeInput.options[i];
+
+        if (!option.value) continue; // placeholder "Pilih waktu"
+
+        var expired = false;
+
+        if (isToday) {
+            var parts = option.value.split(":");
+            var slot = new Date(
+                Number(dateValue.slice(0, 4)),
+                Number(dateValue.slice(5, 7)) - 1,
+                Number(dateValue.slice(8, 10)),
+                Number(parts[0]),
+                Number(parts[1]),
+                0, 0
+            );
+            expired = slot <= now;
+        }
+
+        option.disabled = expired;
+        option.hidden   = expired;
+
+        if (expired && option.value === timeInput.value) {
+            expiredSelected = true;
+        }
+        if (!expired) {
+            anyOpen = true;
+        }
+    }
+
+    if (expiredSelected) {
+        timeInput.value = "";
+        say(PAST_NOTICE);
+    } else if (isToday && !anyOpen) {
+        say(TODAY_DONE);
+    } else if (message.textContent === PAST_NOTICE || message.textContent === TODAY_DONE) {
+        say("");
+    }
+
+    updateSummary();
+}
+
 // ── Form listeners ────────────────────────────────────────────────────────
 
 guestInput.addEventListener("change", updateSummary);
-dateInput.addEventListener("change",  updateSummary);
-timeInput.addEventListener("change",  updateSummary);
+dateInput.addEventListener("change", function () {
+    refreshTimeSlots();
+});
+timeInput.addEventListener("change", updateSummary);
 
 // ── Initial setup ─────────────────────────────────────────────────────────
 
 (function setMinimumDate() {
-    var today = new Date();
-    var year  = today.getFullYear();
-    var month = String(today.getMonth() + 1).padStart(2, "0");
-    var day   = String(today.getDate()).padStart(2, "0");
-
-    dateInput.min = year + "-" + month + "-" + day;
+    dateInput.min = todayString();
 })();
 
 // First paint from the state PHP rendered, then reconcile with the database.
@@ -305,7 +372,7 @@ timeInput.addEventListener("change",  updateSummary);
         }
     });
 
-    updateSummary();
+    refreshTimeSlots();
 })();
 
 loadOccupancy();
