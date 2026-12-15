@@ -74,8 +74,8 @@ function paintTable(table, state, label) {
 }
 
 /** Repaint every table from the current occupancy + ownership. */
-function paintFloorPlan(taken, seat) {
-    var ownId = seat ? String(seat.table_id) : null;
+function paintFloorPlan(taken, seat, dateValue) {
+    var ownId = seat && String(seat.date) === dateValue ? String(seat.table_id) : null;
 
     tables.forEach(function (table) {
         var id = table.dataset.table;
@@ -128,37 +128,45 @@ function updateConfirmationButton() {
 
 // ── Occupancy + ownership ─────────────────────────────────────────────────
 
+var occupancyToken = 0;
+
 /**
- * Fetch which tables are held. The same response carries the reservation that
- * belongs to this account, if any, so ownership never has to be guessed.
+ * Fetch which tables are held on the selected date. The same response carries
+ * the reservation that belongs to this account, if any, so ownership never
+ * has to be guessed. A late response for an older date is discarded.
  */
 function loadOccupancy() {
-    return fetch("/api/reservasi.php", { credentials: "same-origin" })
+    var dateValue = dateInput.value || todayString();
+    var token = ++occupancyToken;
+
+    return fetch("/api/reservasi.php?tanggal=" + encodeURIComponent(dateValue), {
+        credentials: "same-origin"
+    })
         .then(function (res) { return res.json(); })
         .then(function (data) {
-            if (!data || !data.ok) return;
+            if (!data || !data.ok || token !== occupancyToken) return;
 
             var taken = data.tables || {};
             var seat  = data.seat || null;
 
             setSeat(seat);
 
-            if (seat) {
+            if (seat && String(seat.date) === dateValue) {
                 selectedTable = {
                     id:       String(seat.table_id),
                     capacity: Number(seat.capacity)
                 };
 
                 if (seat.guests) guestInput.value = String(seat.guests);
-                if (seat.date)   dateInput.value  = seat.date;
                 if (seat.time)   timeInput.value  = seat.time;
-            } else if (selectedTable !== null) {
+            } else if (!seat && selectedTable !== null) {
                 // The booking is gone (released by staff, or never existed).
                 selectedTable = null;
             }
 
-            paintFloorPlan(taken, seat);
+            paintFloorPlan(taken, seat, dateValue);
             refreshTimeSlots();
+            updateSummary();
         })
         .catch(function () {
             // Leave the floor plan as rendered; booking surfaces any conflict.
@@ -373,7 +381,12 @@ function refreshTimeSlots() {
 
 guestInput.addEventListener("change", updateSummary);
 dateInput.addEventListener("change", function () {
+    // A different day has a different floor plan; clear the old choice so a
+    // table held for another date is never submitted as this date's booking.
+    selectedTable = null;
     refreshTimeSlots();
+    updateSummary();
+    loadOccupancy();
 });
 timeInput.addEventListener("change", updateSummary);
 

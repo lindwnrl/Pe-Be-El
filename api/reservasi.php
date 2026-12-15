@@ -29,16 +29,33 @@ $pdo    = db();
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 if ($method === 'GET') {
+    // Occupancy is per table per day. Without a date in the query the caller
+    // gets today's floor plan, which is what the seat page defaults to.
+    $tanggal = trim((string) ($_GET['tanggal'] ?? ''));
+
+    if ($tanggal === '') {
+        $tanggal = (new DateTimeImmutable('now'))->format('Y-m-d');
+    }
+
+    $tanggalObj = DateTimeImmutable::createFromFormat('!Y-m-d', $tanggal);
+
+    if ($tanggalObj === false || $tanggalObj->format('Y-m-d') !== $tanggal) {
+        json_response(['ok' => false, 'error' => 'Tanggal reservasi tidak valid.'], 400);
+    }
+
     nina_release_expired_holds($pdo);
 
-    $rows = $pdo->query(
+    $stmt = $pdo->prepare(
         "SELECT r.reservasi_id, r.meja, r.nama_pemesan, r.jumlah_orang, r.tanggal, r.waktu, r.status, "
         . "to_char(r.dibuat_pada, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS dibuat_pada, "
         . "to_char(r.kedaluwarsa_pada, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS expires_at, "
         . "p.nama AS nama_pelanggan "
         . "FROM reservasi r LEFT JOIN pelanggan p ON p.pelanggan_id = r.pelanggan_id "
-        . "WHERE r.status IN ('menunggu_pembayaran', 'aktif') ORDER BY r.meja"
-    )->fetchAll();
+        . "WHERE r.status IN ('menunggu_pembayaran', 'aktif') "
+        . "AND r.tanggal = CAST(:tanggal AS date) ORDER BY r.meja"
+    );
+    $stmt->execute([':tanggal' => $tanggal]);
+    $rows = $stmt->fetchAll();
 
     $tables = [];
 
@@ -60,7 +77,7 @@ if ($method === 'GET') {
         ? null
         : nina_active_reservation($pdo, (int) ($_SESSION['pelanggan_id'] ?? 0));
 
-    json_response(['ok' => true, 'tables' => $tables, 'seat' => $seat]);
+    json_response(['ok' => true, 'tanggal' => $tanggal, 'tables' => $tables, 'seat' => $seat]);
 }
 
 if ($method !== 'POST') {
@@ -135,22 +152,23 @@ try {
     // A hold that expired since the cleanup above must not block this booking.
     nina_release_expired_holds($pdo);
 
-    // Moving to another table: release what this account held before, so one
-    // customer can never occupy two tables at once.
+    // Moving to another table or date: release what this account held before,
+    // so one customer can never occupy two tables/dates at once.
     if ($pelanggan !== null) {
-        nina_release_open_reservations($pdo, $pelanggan, $meja);
+        nina_release_open_reservations($pdo, $pelanggan, $meja, $tanggal);
     }
 
-    // Re-booking the table you already hold updates the details instead of
-    // failing on the unique index. A hold keeps its original deadline — editing
-    // the form must not extend it, or a customer could keep a table forever by
-    // pressing Confirm again.
+    // Re-booking the same table on the same date updates the details instead
+    // of failing on the unique index. A hold keeps its original deadline —
+    // editing the form must not extend it, or a customer could keep a table
+    // forever by pressing Confirm again.
     $stmt = $pdo->prepare(
         "SELECT reservasi_id FROM reservasi "
-        . "WHERE meja = :meja AND status IN ('menunggu_pembayaran', 'aktif') "
+        . "WHERE meja = :meja AND tanggal = CAST(:tanggal AS date) "
+        . "AND status IN ('menunggu_pembayaran', 'aktif') "
         . "AND pelanggan_id IS NOT DISTINCT FROM :pelanggan"
     );
-    $stmt->execute([':meja' => $meja, ':pelanggan' => $pelanggan]);
+    $stmt->execute([':meja' => $meja, ':tanggal' => $tanggal, ':pelanggan' => $pelanggan]);
     $existingId = $stmt->fetchColumn();
 
     if ($existingId !== false) {
@@ -219,7 +237,10 @@ try {
     // or confirmed for someone else.
     if ($e->getCode() === '23505') {
         json_response(
-            ['ok' => false, 'error' => 'Meja ' . $meja . ' sedang dipakai atau ditahan. Silakan pilih meja lain.'],
+            [
+                'ok'    => false,
+                'error' => 'Meja ' . $meja . ' pada ' . $tanggal . ' sedang dipakai atau ditahan. Silakan pilih meja lain.',
+            ],
             409
         );
     }

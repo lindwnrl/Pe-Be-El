@@ -47,7 +47,7 @@ $tables  = nina_tables();
                 <p>Pantau meja yang sedang dipakai. Meja tetap terisi sampai admin mengaktifkannya kembali.</p>
             <?php else: ?>
                 <h1>Pilih Meja</h1>
-                <p>Tentukan jumlah orang, tanggal, dan waktu, lalu pilih meja yang tersedia. Meja ditahan <?= (int) NINA_RESERVATION_HOLD_MINUTES ?> menit dan baru dianggap terisi setelah pembayaran berhasil.</p>
+                <p>Tentukan jumlah orang, tanggal, dan waktu, lalu pilih meja yang tersedia. Ketersediaan meja mengikuti tanggal yang dipilih. Meja ditahan <?= (int) NINA_RESERVATION_HOLD_MINUTES ?> menit dan baru dianggap terisi setelah pembayaran berhasil.</p>
             <?php endif; ?>
         </section>
 

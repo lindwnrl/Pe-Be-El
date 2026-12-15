@@ -173,7 +173,7 @@ $admin = auth_user();
                 <div class="panel__head">
                     <div>
                         <h2 id="admin-meja-title">Meja terisi</h2>
-                        <p>Meja ditahan 15 menit sampai pembayaran selesai; setelah lunas tetap terisi sampai dilepas di sini.</p>
+                        <p>Meja ditahan 15 menit sampai pembayaran selesai; setelah lunas tetap terisi pada tanggal tersebut sampai dilepas di sini. Tanggal lain tidak terpengaruh.</p>
                     </div>
                     <button type="button" id="admin-reservasi-refresh" class="button button--ghost button--sm">Muat ulang</button>
                 </div>

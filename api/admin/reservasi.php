@@ -78,21 +78,25 @@ try {
     $stmt = $pdo->prepare(
         "UPDATE reservasi SET status = 'selesai', dirilis_pada = NOW() "
         . "WHERE reservasi_id = :id AND status IN ('menunggu_pembayaran', 'aktif') "
-        . 'RETURNING meja'
+        . "RETURNING meja, to_char(tanggal, 'YYYY-MM-DD') AS tanggal"
     );
     $stmt->execute([':id' => $id]);
-    $meja = $stmt->fetchColumn();
+    $released = $stmt->fetch();
 
-    if ($meja === false) {
+    if ($released === false) {
         json_response(['ok' => false, 'error' => 'Reservasi tidak ditemukan atau sudah dilepas.'], 404);
     }
+
+    $meja    = (string) $released['meja'];
+    $tanggal = (string) $released['tanggal'];
 } catch (PDOException $e) {
     error_log('admin/reservasi.php: ' . $e->getMessage());
     json_response(['ok' => false, 'error' => 'Gagal mengaktifkan meja. Silakan coba lagi.'], 500);
 }
 
 json_response([
-    'ok'   => true,
-    'meja' => (string) $meja,
-    'note' => 'Meja ' . $meja . ' sudah bisa dipesan lagi.',
+    'ok'      => true,
+    'meja'    => $meja,
+    'tanggal' => $tanggal,
+    'note'    => 'Meja ' . $meja . ' pada ' . $tanggal . ' sudah bisa dipesan lagi.',
 ]);

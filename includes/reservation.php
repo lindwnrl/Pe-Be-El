@@ -57,14 +57,24 @@ function nina_release_expired_holds(PDO $pdo): int
  * kedaluwarsa_pada untouched: a hold released before its deadline must not be
  * revived by a later settlement.
  */
-function nina_release_open_reservations(PDO $pdo, int $pelangganId, ?string $exceptMeja = null): void
-{
+function nina_release_open_reservations(
+    PDO $pdo,
+    int $pelangganId,
+    ?string $exceptMeja = null,
+    ?string $exceptTanggal = null
+): void {
     $sql = "UPDATE reservasi SET status = 'selesai', dirilis_pada = NOW() "
         . "WHERE pelanggan_id = :pelanggan "
         . "AND status IN ('menunggu_pembayaran', 'aktif')";
     $params = [':pelanggan' => $pelangganId];
 
-    if ($exceptMeja !== null) {
+    if ($exceptMeja !== null && $exceptTanggal !== null) {
+        // Keep the row for the table+date being re-confirmed; release every
+        // other open reservation this account holds (including another date).
+        $sql .= ' AND NOT (meja = :meja AND tanggal = CAST(:tanggal AS date))';
+        $params[':meja']    = $exceptMeja;
+        $params[':tanggal'] = $exceptTanggal;
+    } elseif ($exceptMeja !== null) {
         $sql .= ' AND meja <> :meja';
         $params[':meja'] = $exceptMeja;
     }
@@ -173,7 +183,7 @@ function nina_reservation_snap_expiry(PDO $pdo, ?int $reservasiId): ?array
 function nina_reservation_confirm_payment(PDO $pdo, int $reservasiId): bool
 {
     $stmt = $pdo->prepare(
-        'SELECT pelanggan_id, meja, status, '
+        "SELECT pelanggan_id, meja, to_char(tanggal, 'YYYY-MM-DD') AS tanggal, status, "
         . '(kedaluwarsa_pada IS NOT NULL AND kedaluwarsa_pada <= NOW()) AS expired '
         . 'FROM reservasi WHERE reservasi_id = :id FOR UPDATE'
     );
@@ -221,10 +231,14 @@ function nina_reservation_confirm_payment(PDO $pdo, int $reservasiId): bool
     }
 
     $stmt = $pdo->prepare(
-        "SELECT 1 FROM reservasi WHERE meja = :meja AND reservasi_id <> :id "
-        . "AND status IN ('menunggu_pembayaran', 'aktif') LIMIT 1"
+        "SELECT 1 FROM reservasi WHERE meja = :meja AND tanggal = CAST(:tanggal AS date) "
+        . "AND reservasi_id <> :id AND status IN ('menunggu_pembayaran', 'aktif') LIMIT 1"
     );
-    $stmt->execute([':meja' => (string) $row['meja'], ':id' => $reservasiId]);
+    $stmt->execute([
+        ':meja'    => (string) $row['meja'],
+        ':tanggal' => (string) $row['tanggal'],
+        ':id'      => $reservasiId,
+    ]);
 
     if ($stmt->fetchColumn() !== false) {
         return false;

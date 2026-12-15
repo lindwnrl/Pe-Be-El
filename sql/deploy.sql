@@ -274,13 +274,17 @@ BEGIN
 END $$;
 
 DROP INDEX IF EXISTS reservasi_meja_aktif_idx;
+DROP INDEX IF EXISTS reservasi_meja_tanggal_aktif_idx;
 
-CREATE UNIQUE INDEX IF NOT EXISTS reservasi_meja_aktif_idx
-    ON reservasi (meja)
+CREATE UNIQUE INDEX IF NOT EXISTS reservasi_meja_tanggal_aktif_idx
+    ON reservasi (meja, tanggal)
     WHERE status IN ('menunggu_pembayaran', 'aktif');
 
 CREATE INDEX IF NOT EXISTS reservasi_status_idx
     ON reservasi (status, tanggal);
+
+CREATE INDEX IF NOT EXISTS reservasi_tanggal_status_idx
+    ON reservasi (tanggal, status);
 
 CREATE INDEX IF NOT EXISTS reservasi_hold_expiry_idx
     ON reservasi (kedaluwarsa_pada)
