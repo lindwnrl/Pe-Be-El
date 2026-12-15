@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Penjelasan Query Riwayat Pesanan</title>
+<style>
+@page { size: A4; margin: 18mm 16mm 20mm 16mm; }
+@page { @bottom-center { content: counter(page); } }
+
+:root {
+    --navy: #20265B;
+    --indigo: #5B63E8;
+    --orange: #F28C28;
+    --ink: #20243A;
+    --muted: #6B7280;
+    --line: #D8DCE6;
+    --surface: #F7F8FC;
+    --ok: #1E9B70;
+    --danger: #D94B4B;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-size: 10pt;
+    line-height: 1.6;
+    color: var(--ink);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+h1 {
+    font-size: 19pt;
+    color: var(--navy);
+    margin: 0 0 4mm 0;
+    padding-bottom: 2mm;
+    border-bottom: 2pt solid var(--navy);
+    page-break-after: avoid;
+}
+
+h2 {
+    font-size: 14pt;
+    color: var(--navy);
+    margin: 8mm 0 3mm 0;
+    page-break-after: avoid;
+}
+
+h3 {
+    font-size: 11.5pt;
+    color: var(--ink);
+    margin: 6mm 0 2mm 0;
+    page-break-after: avoid;
+}
+
+h4 { font-size: 10pt; margin: 4mm 0 1.5mm 0; page-break-after: avoid; }
+
+p { margin: 0 0 2.5mm 0; text-align: justify; }
+
+ul, ol { margin: 0 0 3mm 0; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+
+code {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 8.6pt;
+    background: var(--surface);
+    border: 0.5pt solid var(--line);
+    border-radius: 1mm;
+    padding: 0.2mm 1mm;
+    color: var(--navy);
+}
+
+pre.code {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 8pt;
+    line-height: 1.45;
+    background: var(--surface);
+    border: 0.5pt solid var(--line);
+    border-left: 2.5pt solid var(--indigo);
+    border-radius: 0 1.5mm 1.5mm 0;
+    padding: 3mm 4mm;
+    margin: 0 0 3mm 0;
+    white-space: pre-wrap;
+    page-break-inside: avoid;
+    color: #1a1d2e;
+}
+
+pre.code code { background: none; border: none; padding: 0; font-size: inherit; color: inherit; }
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.6pt;
+    margin: 0 0 4mm 0;
+    page-break-inside: avoid;
+}
+
+thead th {
+    background: var(--navy);
+    color: #fff;
+    text-align: left;
+    font-weight: 600;
+    padding: 1.8mm 2.2mm;
+    font-size: 8.2pt;
+}
+
+tbody td {
+    padding: 1.5mm 2.2mm;
+    border-bottom: 0.5pt solid var(--line);
+    vertical-align: top;
+}
+
+tbody tr:nth-child(even) { background: var(--surface); }
+
+blockquote {
+    margin: 0 0 3mm 0;
+    padding: 2mm 4mm;
+    border-left: 2.5pt solid var(--orange);
+    background: #FFF8F0;
+    font-size: 9pt;
+}
+
+hr { border: none; border-top: 0.5pt solid var(--line); margin: 5mm 0; }
+
+.page-break { page-break-before: always; }
+
+svg { display: block; margin: 2mm auto 4mm auto; max-width: 100%; }
+
+.cover-meta {
+    margin: 10mm 0 0 0;
+    padding: 5mm;
+    border: 0.8pt solid var(--line);
+    border-left: 4pt solid var(--navy);
+    background: var(--surface);
+    font-size: 9pt;
+    line-height: 1.9;
+}
+
+.cover-meta p { margin: 0; text-align: left; }
+
+.cover-note {
+    margin: 6mm 0 0 0;
+    padding: 4mm 5mm;
+    background: #FFF8F0;
+    border-left: 3pt solid var(--orange);
+    font-size: 9pt;
+}
+
+.cover-note p { margin: 0; text-align: left; }
+
+.closing {
+    padding: 5mm;
+    border: 0.8pt solid var(--line);
+    border-left: 4pt solid var(--ok);
+    background: #F5FBF8;
+}
+
+.closing h2 { margin-top: 0; }
+</style>
+</head>
+<body>
+<h1>Penjelasan Query Riwayat Pesanan</h1>
+<p>Dokumen ini menjelaskan <em>one-shot query</em> untuk menampilkan riwayat pesanan — semua pesanan beserta isi pesanan dan percobaan pembayarannya — dalam satu <code>SELECT</code> yang bisa langsung dijalankan di pgAdmin.</p>
+<blockquote><p>Query ini adalah versi inspeksi. Halaman <strong>Riwayat pesanan</strong> di Admin memakai data yang sama, tetapi diambil lewat endpoint <code>api/admin/history.php</code> yang mengembalikan hasil terstruktur (item per baris, daftar pembayaran, kontak pelanggan) dan mendukung filter serta paging.</p></blockquote>
+<h2>Query lengkap</h2>
+<pre class="code code--sql"><code>SELECT p.pesanan_id,
+       to_char(p.tanggal_pesanan, &#x27;DD Mon YYYY HH24:MI&#x27;) AS waktu,
+       p.nama_pemesan,
+       p.jenis_pesanan,
+       p.meja,
+       (SELECT string_agg(d.jumlah || &#x27;x &#x27; || m.nama_menu, &#x27;, &#x27; ORDER BY d.detail_id)
+          FROM detail_pesanan d LEFT JOIN menu m ON m.menu_id = d.menu_id
+         WHERE d.pesanan_id = p.pesanan_id) AS pesanan,
+       p.total_harga,
+       p.status_pesanan,
+       (SELECT string_agg(b.metode || &#x27; · &#x27; || b.status, &#x27; ; &#x27; ORDER BY b.created_at)
+          FROM pembayaran b WHERE b.pesanan_id = p.pesanan_id) AS pembayaran
+FROM pesanan p
+ORDER BY p.tanggal_pesanan DESC, p.pesanan_id DESC;</code></pre>
+<h2>Tabel yang terlibat</h2>
+<table><thead><tr><th>Tabel</th><th>Isi</th><th>Kunci relasi</th></tr></thead><tbody><tr><td><code>pesanan</code></td><td>header pesanan: waktu, nama pemesan, jenis, meja, total, status</td><td><code>pesanan_id</code></td></tr><tr><td><code>detail_pesanan</code></td><td>baris item pesanan: jumlah, subtotal</td><td><code>pesanan_id</code>, <code>menu_id</code></td></tr><tr><td><code>menu</code></td><td>nama menu dan harga</td><td><code>menu_id</code></td></tr><tr><td><code>pembayaran</code></td><td>setiap percobaan pembayaran (Midtrans)</td><td><code>pesanan_id</code>, <code>order_id</code></td></tr></tbody></table>
+<p>Relasinya: satu <code>pesanan</code> punya banyak <code>detail_pesanan</code>; satu <code>detail_pesanan</code> menunjuk satu <code>menu</code>; satu <code>pesanan</code> punya nol atau banyak <code>pembayaran</code>. Query tetap menghasilkan <strong>satu baris per pesanan</strong> — data yang relasinya satu-ke-banyak diubah menjadi teks ringkas lewat subquery.</p>
+<h2>Contoh hasil</h2>
+<pre class="code code--text"><code> pesanan_id |       waktu       | nama_pemesan | jenis_pesanan | meja |         pesanan          | total_harga | status_pesanan |            pembayaran
+------------+-------------------+--------------+---------------+------+--------------------------+-------------+----------------+-----------------------------------
+          3 | 15 Dec 2026 14:57 | Rahmad       | Takeaway      |      | 1x Cilok 1 Porsi         |     5000.00 | gagal          | qris · expire
+          2 | 14 Dec 2026 14:57 | Sari         | Takeaway      |      | 1x Bakso Solo Tanpa Tahu |    20000.00 | selesai        | gopay · settlement
+          1 | 13 Dec 2026 14:57 | Rahmad       | Dine-in       | MO1  | 2x Bakso Solo Campur     |    40000.00 | dibayar        | qris · settlement ; qris · expire</code></pre>
+<p>Baris 1 adalah contoh paling menarik: ada <strong>dua percobaan pembayaran</strong> — percobaan pertama <code>expire</code>, percobaan kedua <code>settlement</code>.</p>
+<h2>1. Query luar: satu baris per pesanan</h2>
+<pre class="code code--sql"><code>FROM pesanan p</code></pre>
+<p><code>pesanan</code> adalah tabel header pesanan. Setiap baris memiliki:</p>
+<table><thead><tr><th>Kolom</th><th>Arti</th></tr></thead><tbody><tr><td><code>pesanan_id</code></td><td>nomor pesanan (<code>#1</code>, <code>#2</code>, <code>#3</code>)</td></tr><tr><td><code>tanggal_pesanan</code></td><td>waktu pesanan dibuat (<code>TIMESTAMPTZ</code>)</td></tr><tr><td><code>nama_pemesan</code></td><td>nama yang diisi saat checkout</td></tr><tr><td><code>jenis_pesanan</code></td><td><code>Dine-in</code> atau <code>Takeaway</code></td></tr><tr><td><code>meja</code></td><td>kode meja untuk dine-in (<code>MO1</code>), <code>NULL</code> untuk takeaway</td></tr><tr><td><code>total_harga</code></td><td>total pesanan (<code>NUMERIC(10,2)</code>)</td></tr><tr><td><code>status_pesanan</code></td><td><code>menunggu_pembayaran</code>, <code>dibayar</code>, <code>selesai</code>, <code>gagal</code>, <code>dibatalkan</code></td></tr></tbody></table>
+<p><code>p</code> adalah <strong>alias</strong> — nama pendek untuk tabel, supaya kolom cukup ditulis <code>p.pesanan_id</code> daripada <code>pesanan.pesanan_id</code>. Alias lain (<code>d</code>, <code>m</code>, <code>b</code>) melakukan hal yang sama untuk tabel di dalam subquery.</p>
+<p>Karena tidak ada <code>JOIN</code> di query luar, jumlah baris hasil <strong>tepat satu per pesanan</strong>.</p>
+<h2>2. <code>to_char(...) AS waktu</code> — tanggal menjadi teks yang mudah dibaca</h2>
+<pre class="code code--sql"><code>to_char(p.tanggal_pesanan, &#x27;DD Mon YYYY HH24:MI&#x27;) AS waktu</code></pre>
+<p><code>tanggal_pesanan</code> bertipe timestamp. <code>to_char</code> memformatnya:</p>
+<table><thead><tr><th>Pola</th><th>Hasil</th></tr></thead><tbody><tr><td><code>DD</code></td><td>tanggal (<code>13</code>)</td></tr><tr><td><code>Mon</code></td><td>nama bulan singkat (<code>Dec</code>)</td></tr><tr><td><code>YYYY</code></td><td>tahun (<code>2026</code>)</td></tr><tr><td><code>HH24</code></td><td>jam format 24 jam</td></tr><tr><td><code>MI</code></td><td>menit</td></tr></tbody></table>
+<p>Hasilnya: <code>13 Dec 2026 14:57</code>. <code>AS waktu</code> mengganti nama kolom hasil. Pengurutan tetap memakai timestamp asli (<code>p.tanggal_pesanan</code>), bukan teks hasil format.</p>
+<h2>3. Subquery pertama: apa yang dipesan</h2>
+<pre class="code code--sql"><code>(SELECT string_agg(d.jumlah || &#x27;x &#x27; || m.nama_menu, &#x27;, &#x27; ORDER BY d.detail_id)
+   FROM detail_pesanan d LEFT JOIN menu m ON m.menu_id = d.menu_id
+  WHERE d.pesanan_id = p.pesanan_id) AS pesanan</code></pre>
+<p>Ini adalah <strong>scalar subquery</strong>: diletakkan di posisi kolom dan mengembalikan tepat satu nilai untuk setiap baris luar. Subquery dijalankan sekali per pesanan.</p>
+<h3><code>detail_pesanan d</code></h3>
+<p>Setiap baris adalah satu item dari pesanan: <code>jumlah</code> (kuantitas), <code>subtotal</code>, dan <code>menu_id</code> yang menunjuk ke item menu.</p>
+<h3><code>LEFT JOIN menu m ON m.menu_id = d.menu_id</code></h3>
+<p>Menggabungkan menu untuk mendapatkan namanya. <code>LEFT</code> join berarti walaupun baris menu sudah dihapus, baris pesanan tetap muncul — <code>nama_menu</code> menjadi <code>NULL</code>, dan operator <code>||</code> melewati <code>NULL</code>, sehingga muncul <code>2x </code> alih-alih barisnya hilang. Ini disengaja untuk riwayat: pesanan lama tidak boleh hilang hanya karena menunya dihapus.</p>
+<h3><code>WHERE d.pesanan_id = p.pesanan_id</code></h3>
+<p><code>p.pesanan_id</code> adalah id pesanan dari query luar. Inilah &quot;korelasi&quot; — subquery terikat pada baris luar yang sedang diproses. Tanpa klausa ini, setiap baris akan berisi seluruh item dari semua pesanan.</p>
+<h3><code>d.jumlah || &#x27;x &#x27; || m.nama_menu</code></h3>
+<p>Menyusun label <code>2x Bakso Solo Campur</code>. Operator <code>||</code> menggabungkan teks; angka otomatis di-cast menjadi teks. <code>&#x27;x &#x27;</code> adalah teks literal.</p>
+<h3><code>string_agg(..., &#x27;, &#x27; ORDER BY d.detail_id)</code></h3>
+<p>Meringkas semua baris yang cocok menjadi <strong>satu string teks</strong> dengan pemisah <code>, </code>, misalnya <code>2x Bakso Solo Campur, 1x Es Teh</code>. <code>ORDER BY d.detail_id</code> di dalam <code>string_agg</code> menjaga urutan item sesuai urutan saat ditambahkan. Jika pesanan tidak punya item, <code>string_agg</code> mengembalikan <code>NULL</code> (bukan error).</p>
+<h2>4. Subquery kedua: bagaimana dibayar</h2>
+<pre class="code code--sql"><code>(SELECT string_agg(b.metode || &#x27; · &#x27; || b.status, &#x27; ; &#x27; ORDER BY b.created_at)
+   FROM pembayaran b WHERE b.pesanan_id = p.pesanan_id) AS pembayaran</code></pre>
+<p>Polanya sama, tetapi dari tabel <code>pembayaran</code>, yang menyimpan <strong>setiap percobaan pembayaran</strong>. Satu pesanan bisa punya beberapa percobaan — misalnya percobaan pertama <code>expire</code>, percobaan kedua <code>settlement</code>.</p>
+<ul><li><code>b.metode</code>: metode pembayaran (<code>qris</code>, <code>gopay</code>, dan sebagainya).</li><li><code>b.status</code>: status dari Midtrans (<code>expire</code>, <code>settlement</code>, <code>pending</code>, dan sebagainya).</li><li><code>ORDER BY b.created_at</code>: mengurutkan percobaan dari yang paling lama, sehingga terbaca sebagai kronologi.</li><li>Pemisah <code> ; </code> memisahkan antar percobaan; karakter <code>·</code> hanyalah pemisah literal di dalam teks.</li></ul>
+<p>Contoh hasil: <code>qris · settlement ; qris · expire</code>.</p>
+<h2>5. Kolom biasa: total dan status pesanan</h2>
+<pre class="code code--sql"><code>p.total_harga,
+p.status_pesanan</code></pre>
+<p><code>total_harga</code> diambil dari header pesanan (bukan dijumlah ulang dari detail item). Bertipe <code>NUMERIC</code>, sehingga tidak ada pembulatan yang mengejutkan.</p>
+<p><code>status_pesanan</code> adalah status pesanan, <strong>terpisah</strong> dari status pembayaran:</p>
+<table><thead><tr><th>Konsep</th><th>Contoh nilai</th><th>Arti</th></tr></thead><tbody><tr><td>Status pesanan</td><td><code>dibayar</code>, <code>selesai</code>, <code>gagal</code></td><td>siklus hidup pesanan</td></tr><tr><td>Status pembayaran</td><td><code>settlement</code>, <code>expire</code>, <code>pending</code></td><td>yang diberitahukan Midtrans</td></tr></tbody></table>
+<p>Sebuah pesanan bisa berstatus <code>dibayar</code> sementara di riwayat pembayarannya masih ada percobaan <code>expire</code> sebelumnya.</p>
+<h2>6. <code>ORDER BY p.tanggal_pesanan DESC, p.pesanan_id DESC</code></h2>
+<p>Mengurutkan hasil akhir:</p>
+<ul><li><code>DESC</code> pada tanggal: pesanan terbaru tampil paling atas.</li><li>Kunci kedua <code>p.pesanan_id DESC</code> memecah seri saat dua pesanan dibuat pada detik yang sama — id lebih besar berarti lebih baru, sehingga urutan tetap deterministik.</li></ul>
+<h2>7. Kenapa bukan JOIN biasa?</h2>
+<p>Jika <code>pesanan</code> di-JOIN langsung ke <code>detail_pesanan</code> dan <code>pembayaran</code> dalam satu <code>FROM</code>:</p>
+<pre class="code code--text"><code>pesanan (1 baris) x detail_pesanan (2 item) x pembayaran (2 percobaan)
+= 4 baris hasil untuk satu pesanan yang sama</code></pre>
+<p>Akibatnya <code>total_harga</code> ikut dihitung empat kali. Dua subquery berkorelasi menjaga query luar tetap <strong>satu baris per pesanan</strong>, sambil tetap mengumpulkan data satu-ke-banyak sebagai teks ringkas.</p>
+<p>Konsekuensinya, setiap subquery dijalankan per baris <code>pesanan</code>. Untuk tampilan riwayat yang menampilkan 20 baris setelah filter, ini tetap ringan. Itulah sebabnya endpoint aplikasi memakai bentuk lain: lima query dengan <code>WHERE pesanan_id IN (...)</code>, tanpa subquery per baris, agar mendukung paging dan data terstruktur.</p>
+<h2>8. Pemetaan ke tampilan Admin</h2>
+<table><thead><tr><th>Kolom hasil query</th><th>Kolom tabel Riwayat pesanan</th></tr></thead><tbody><tr><td><code>pesanan_id</code></td><td><code>#</code></td></tr><tr><td><code>waktu</code></td><td>Waktu</td></tr><tr><td><code>nama_pemesan</code></td><td>Pemesan</td></tr><tr><td><code>jenis_pesanan</code>, <code>meja</code></td><td>Jenis (<code>Dine-in · MO1</code>)</td></tr><tr><td><code>pesanan</code></td><td>Pesanan (ringkasan item)</td></tr><tr><td><code>total_harga</code></td><td>Total</td></tr><tr><td><code>status_pesanan</code></td><td>Lencana Status</td></tr><tr><td><code>pembayaran</code></td><td>Bayar (percobaan terakhir diringkas)</td></tr></tbody></table>
+<p>Endpoint <code>api/admin/history.php</code> mengembalikan data yang sama dalam bentuk terstruktur: subtotal per item, setiap pembayaran beserta waktunya, dan kontak pelanggan untuk tampilan detail baris.</p>
+<h2>9. Catatan saat membaca hasil di pgAdmin</h2>
+<p>Subquery mengembalikan <code>NULL</code> untuk pesanan yang belum punya item atau belum punya pembayaran. pgAdmin menampilkannya sebagai sel kosong — itu berarti &quot;tidak ada data&quot;, bukan error.</p>
+</body>
+</html>
