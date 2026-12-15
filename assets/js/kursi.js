@@ -272,6 +272,15 @@ confirmButton.addEventListener("click", function () {
 var PAST_NOTICE = "Waktu yang dipilih sudah lewat. Pilih waktu setelah sekarang.";
 var TODAY_DONE  = "Semua waktu untuk hari ini sudah lewat. Pilih tanggal lain.";
 
+/** All bookable times, read once from the <select> that PHP rendered. */
+var SEMUA_WAKTU = [];
+for (var wi = 0; wi < timeInput.options.length; wi += 1) {
+    var wopt = timeInput.options[wi];
+    if (wopt.value) {
+        SEMUA_WAKTU.push({ value: wopt.value, text: wopt.textContent });
+    }
+}
+
 /** Local date as YYYY-MM-DD, the same format the date input uses. */
 function todayString() {
     var now = new Date();
@@ -283,52 +292,69 @@ function todayString() {
 }
 
 /**
- * When the chosen date is today, hide time slots that have already passed.
+ * Rebuild the time dropdown for the chosen date.
+ *
+ * Past slots are removed from the list, not merely disabled or hidden — an
+ * <option hidden> is not honoured by every browser and a greyed option still
+ * invites the click. With the date field empty the filter behaves as if today
+ * were chosen, so a past time can never appear even before a date is picked.
+ *
  * The server enforces the same rule (api/reservasi.php); this only stops the
  * customer from picking a slot that could never be accepted.
  */
 function refreshTimeSlots() {
-    var dateValue = dateInput.value;
-    var isToday   = dateValue !== "" && dateValue === todayString();
+    var dateValue = dateInput.value || todayString();
     var now       = new Date();
     var anyOpen   = false;
-    var expiredSelected = false;
 
-    for (var i = 0; i < timeInput.options.length; i += 1) {
-        var option = timeInput.options[i];
+    // Remember what was selected before rebuilding.
+    var selected = timeInput.value;
 
-        if (!option.value) continue; // placeholder "Pilih waktu"
-
-        var expired = false;
-
-        if (isToday) {
-            var parts = option.value.split(":");
-            var slot = new Date(
-                Number(dateValue.slice(0, 4)),
-                Number(dateValue.slice(5, 7)) - 1,
-                Number(dateValue.slice(8, 10)),
-                Number(parts[0]),
-                Number(parts[1]),
-                0, 0
-            );
-            expired = slot <= now;
-        }
-
-        option.disabled = expired;
-        option.hidden   = expired;
-
-        if (expired && option.value === timeInput.value) {
-            expiredSelected = true;
-        }
-        if (!expired) {
-            anyOpen = true;
-        }
+    while (timeInput.options.length > 0) {
+        timeInput.remove(0);
     }
 
-    if (expiredSelected) {
-        timeInput.value = "";
+    var placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = "Pilih waktu";
+    timeInput.appendChild(placeholder);
+
+    for (var i = 0; i < SEMUA_WAKTU.length; i += 1) {
+        var entry = SEMUA_WAKTU[i];
+        var parts = entry.value.split(":");
+        var slot = new Date(
+            Number(dateValue.slice(0, 4)),
+            Number(dateValue.slice(5, 7)) - 1,
+            Number(dateValue.slice(8, 10)),
+            Number(parts[0]),
+            Number(parts[1]),
+            0, 0
+        );
+
+        if (slot <= now) {
+            continue; // sudah lewat: tidak ditampilkan sama sekali
+        }
+
+        var option = document.createElement("option");
+        option.value = entry.value;
+        option.textContent = entry.text;
+        timeInput.appendChild(option);
+        anyOpen = true;
+    }
+
+    // Re-select the previous value only if it is still offered.
+    var stillThere = false;
+    for (var j = 0; j < timeInput.options.length; j += 1) {
+        if (timeInput.options[j].value === selected) {
+            stillThere = true;
+            break;
+        }
+    }
+    timeInput.value = stillThere ? selected : "";
+
+    if (selected !== "" && !stillThere) {
         say(PAST_NOTICE);
-    } else if (isToday && !anyOpen) {
+    } else if (!anyOpen) {
         say(TODAY_DONE);
     } else if (message.textContent === PAST_NOTICE || message.textContent === TODAY_DONE) {
         say("");
@@ -348,7 +374,15 @@ timeInput.addEventListener("change", updateSummary);
 // ── Initial setup ─────────────────────────────────────────────────────────
 
 (function setMinimumDate() {
-    dateInput.min = todayString();
+    var today = todayString();
+
+    dateInput.min = today;
+
+    // Default to today so the time list is immediately filtered against the
+    // clock instead of showing a day's worth of slots with no date picked.
+    if (!dateInput.value) {
+        dateInput.value = today;
+    }
 })();
 
 // First paint from the state PHP rendered, then reconcile with the database.
