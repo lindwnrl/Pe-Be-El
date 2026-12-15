@@ -18,6 +18,7 @@ require __DIR__ . '/db.php';
 require __DIR__ . '/../includes/session-boot.php';
 require __DIR__ . '/../includes/auth.php';
 require __DIR__ . '/../includes/midtrans.php';
+require_once __DIR__ . '/../includes/reservation.php';
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     json_response(['ok' => false, 'error' => 'Metode tidak diizinkan.'], 405);
@@ -46,7 +47,7 @@ if ($pesananId === false) {
 $pdo = db();
 
 $stmt = $pdo->prepare(
-    'SELECT p.pesanan_id, p.total_harga, p.status_pesanan, p.pelanggan_id, '
+    'SELECT p.pesanan_id, p.total_harga, p.status_pesanan, p.pelanggan_id, p.reservasi_id, '
     . 'c.nama, c.email '
     . 'FROM pesanan p LEFT JOIN pelanggan c ON c.pelanggan_id = p.pelanggan_id '
     . 'WHERE p.pesanan_id = :id'
@@ -72,12 +73,45 @@ if ((string) $order['status_pesanan'] === 'dibatalkan') {
     json_response(['ok' => false, 'error' => 'Pesanan ini sudah dibatalkan.'], 409);
 }
 
+// A dine-in order tied to a released/expired hold cannot be paid: the table
+// may already belong to someone else. A live hold keeps its original deadline
+// in the Snap transaction so paying late cannot land after release.
+$reservasiId = $order['reservasi_id'] !== null ? (int) $order['reservasi_id'] : null;
+$expiry      = null;
+
+if ($reservasiId !== null) {
+    nina_release_expired_holds($pdo);
+
+    $stmt = $pdo->prepare('SELECT status FROM reservasi WHERE reservasi_id = :id');
+    $stmt->execute([':id' => $reservasiId]);
+    $reservationStatus = $stmt->fetchColumn();
+
+    if ($reservationStatus === false || (string) $reservationStatus === 'selesai') {
+        json_response([
+            'ok'    => false,
+            'error' => 'Reservasi meja sudah berakhir. Silakan pilih meja kembali.',
+            'code'  => 'seat_expired',
+        ], 409);
+    }
+
+    $expiry = nina_reservation_snap_expiry($pdo, $reservasiId);
+
+    if ((string) $reservationStatus === 'menunggu_pembayaran' && $expiry === null) {
+        json_response([
+            'ok'    => false,
+            'error' => 'Waktu penahanan meja sudah habis. Silakan pilih meja kembali.',
+            'code'  => 'seat_expired',
+        ], 409);
+    }
+}
+
 $attempt = nina_midtrans_start_payment(
     $pdo,
     $pesananId,
     (float) $order['total_harga'],
     $order['email'] !== null ? (string) $order['email'] : null,
-    $order['nama'] !== null ? (string) $order['nama'] : null
+    $order['nama'] !== null ? (string) $order['nama'] : null,
+    $expiry
 );
 
 if (!$attempt['ok']) {

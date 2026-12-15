@@ -58,7 +58,7 @@ function setNote(table, text) {
  * @param {HTMLElement} table
  * @param {'available'|'taken'|'own'} state
  */
-function paintTable(table, state) {
+function paintTable(table, state, label) {
     var isOwn = state === "own";
 
     table.classList.toggle("available", state === "available");
@@ -68,7 +68,9 @@ function paintTable(table, state) {
     table.setAttribute("aria-pressed", isOwn ? "true" : "false");
     table.disabled = state !== "available";
 
-    setNote(table, state === "taken" ? "Terisi" : (isOwn ? "Meja Anda" : null));
+    setNote(table, label !== undefined
+        ? label
+        : (state === "taken" ? "Terisi" : (isOwn ? "Meja Anda" : null)));
 }
 
 /** Repaint every table from the current occupancy + ownership. */
@@ -77,11 +79,12 @@ function paintFloorPlan(taken, seat) {
 
     tables.forEach(function (table) {
         var id = table.dataset.table;
+        var info = taken[id];
 
         if (ownId !== null && id === ownId) {
-            paintTable(table, "own");
-        } else if (taken[id]) {
-            paintTable(table, "taken");
+            paintTable(table, "own", seat.status === "menunggu_pembayaran" ? "Menunggu bayar" : "Meja Anda");
+        } else if (info) {
+            paintTable(table, "taken", info.status === "menunggu_pembayaran" ? "Ditahan" : "Terisi");
         } else {
             paintTable(table, "available");
         }
@@ -243,8 +246,11 @@ confirmButton.addEventListener("click", function () {
             // The server returns the row it wrote; that is now the seat.
             setSeat(result.data.seat);
 
+            var held = result.data.seat && result.data.seat.status === "menunggu_pembayaran";
+
             say(
-                "✔ Meja " + seatData.tableId + " berhasil dipesan. " +
+                "✔ Meja " + seatData.tableId + (held ? " ditahan. " : " berhasil dipesan. ") +
+                (held ? "Selesaikan pembayaran agar meja terkonfirmasi. " : "") +
                 "Mengarahkan ke menu..."
             );
 

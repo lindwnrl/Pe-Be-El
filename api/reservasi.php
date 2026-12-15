@@ -4,11 +4,13 @@ declare(strict_types=1);
 /**
  * Table reservations.
  *
- *   GET  → every currently occupied table, plus the caller's own booking
- *   POST → book a table
+ *   GET  → every currently held or confirmed table, plus the caller's own seat
+ *   POST → hold a table for NINA_RESERVATION_HOLD_MINUTES
  *
- * A booking stays `aktif` until an admin releases it; nothing expires on its
- * own, which is what keeps a table unavailable for everyone else.
+ * A new booking is a hold (`menunggu_pembayaran`), not an ownership claim. It
+ * blocks the table for other customers only while the customer completes
+ * payment; the Midtrans webhook confirms it to `aktif` once the linked order is
+ * paid, and an unpaid hold expires on its own.
  *
  * GET reports `seat` — the reservation belonging to the current account — so
  * the browser never has to remember which table is its own. Booking a second
@@ -27,12 +29,15 @@ $pdo    = db();
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 if ($method === 'GET') {
+    nina_release_expired_holds($pdo);
+
     $rows = $pdo->query(
-        "SELECT r.reservasi_id, r.meja, r.nama_pemesan, r.jumlah_orang, r.tanggal, r.waktu, "
+        "SELECT r.reservasi_id, r.meja, r.nama_pemesan, r.jumlah_orang, r.tanggal, r.waktu, r.status, "
         . "to_char(r.dibuat_pada, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS dibuat_pada, "
+        . "to_char(r.kedaluwarsa_pada, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS expires_at, "
         . "p.nama AS nama_pelanggan "
         . "FROM reservasi r LEFT JOIN pelanggan p ON p.pelanggan_id = r.pelanggan_id "
-        . "WHERE r.status = 'aktif' ORDER BY r.meja"
+        . "WHERE r.status IN ('menunggu_pembayaran', 'aktif') ORDER BY r.meja"
     )->fetchAll();
 
     $tables = [];
@@ -45,7 +50,9 @@ if ($method === 'GET') {
             'jumlah_orang' => (int) $row['jumlah_orang'],
             'tanggal'      => (string) $row['tanggal'],
             'waktu'        => substr((string) $row['waktu'], 0, 5),
+            'status'       => (string) $row['status'],
             'dibuat_pada'  => (string) $row['dibuat_pada'],
+            'expires_at'   => $row['expires_at'] !== null ? (string) $row['expires_at'] : null,
         ];
     }
 
@@ -125,20 +132,23 @@ $pelanggan   = $pelangganId > 0 ? $pelangganId : null;
 try {
     $pdo->beginTransaction();
 
+    // A hold that expired since the cleanup above must not block this booking.
+    nina_release_expired_holds($pdo);
+
     // Moving to another table: release what this account held before, so one
     // customer can never occupy two tables at once.
     if ($pelanggan !== null) {
-        $pdo->prepare(
-            "UPDATE reservasi SET status = 'selesai', dirilis_pada = NOW() "
-            . "WHERE pelanggan_id = :pelanggan AND status = 'aktif' AND meja <> :meja"
-        )->execute([':pelanggan' => $pelanggan, ':meja' => $meja]);
+        nina_release_open_reservations($pdo, $pelanggan, $meja);
     }
 
     // Re-booking the table you already hold updates the details instead of
-    // failing on the unique index.
+    // failing on the unique index. A hold keeps its original deadline — editing
+    // the form must not extend it, or a customer could keep a table forever by
+    // pressing Confirm again.
     $stmt = $pdo->prepare(
         "SELECT reservasi_id FROM reservasi "
-        . "WHERE meja = :meja AND status = 'aktif' AND pelanggan_id IS NOT DISTINCT FROM :pelanggan"
+        . "WHERE meja = :meja AND status IN ('menunggu_pembayaran', 'aktif') "
+        . "AND pelanggan_id IS NOT DISTINCT FROM :pelanggan"
     );
     $stmt->execute([':meja' => $meja, ':pelanggan' => $pelanggan]);
     $existingId = $stmt->fetchColumn();
@@ -157,9 +167,33 @@ try {
             ':id'      => $id,
         ]);
     } else {
+        // One account may only start a few holds per window; otherwise rotating
+        // tables would pin the whole floor plan for as long as the user likes.
+        if ($pelanggan !== null) {
+            $stmt = $pdo->prepare(
+                'SELECT COUNT(*) FROM reservasi WHERE pelanggan_id = :pelanggan '
+                . 'AND dibuat_pada > NOW() - (CAST(:window AS integer) * INTERVAL \'1 minute\')'
+            );
+            $stmt->execute([
+                ':pelanggan' => $pelanggan,
+                ':window'    => NINA_RESERVATION_HOLD_WINDOW_MINUTES,
+            ]);
+
+            if ((int) $stmt->fetchColumn() >= NINA_RESERVATION_MAX_NEW_HOLDS) {
+                $pdo->rollBack();
+                json_response([
+                    'ok'    => false,
+                    'error' => 'Terlalu banyak percobaan reservasi. Coba lagi beberapa menit lagi.',
+                    'code'  => 'reservation_limit',
+                ], 429);
+            }
+        }
+
         $stmt = $pdo->prepare(
-            'INSERT INTO reservasi (meja, pelanggan_id, nama_pemesan, jumlah_orang, tanggal, waktu) '
-            . 'VALUES (:meja, :pelanggan, :nama, :orang, :tanggal, :waktu) '
+            'INSERT INTO reservasi '
+            . '(meja, pelanggan_id, nama_pemesan, jumlah_orang, tanggal, waktu, status, kedaluwarsa_pada) '
+            . 'VALUES (:meja, :pelanggan, :nama, :orang, :tanggal, :waktu, '
+            . "'menunggu_pembayaran', NOW() + (CAST(:hold AS integer) * INTERVAL '1 minute')) "
             . 'RETURNING reservasi_id'
         );
         $stmt->execute([
@@ -169,6 +203,7 @@ try {
             ':orang'     => $orang,
             ':tanggal'   => $tanggal,
             ':waktu'     => $waktu,
+            ':hold'      => NINA_RESERVATION_HOLD_MINUTES,
         ]);
 
         $id = (int) $stmt->fetchColumn();
@@ -180,10 +215,11 @@ try {
         $pdo->rollBack();
     }
 
-    // 23505 = unique violation on the partial index: the table is already held.
+    // 23505 = unique violation on the partial index: the table is already held
+    // or confirmed for someone else.
     if ($e->getCode() === '23505') {
         json_response(
-            ['ok' => false, 'error' => 'Meja ' . $meja . ' sedang dipakai. Silakan pilih meja lain.'],
+            ['ok' => false, 'error' => 'Meja ' . $meja . ' sedang dipakai atau ditahan. Silakan pilih meja lain.'],
             409
         );
     }
@@ -191,6 +227,8 @@ try {
     error_log('reservasi.php: ' . $e->getMessage());
     json_response(['ok' => false, 'error' => 'Reservasi gagal disimpan. Silakan coba lagi.'], 500);
 }
+
+$seat = nina_active_reservation($pdo, $pelanggan);
 
 json_response([
     'ok'          => true,
@@ -201,7 +239,9 @@ json_response([
         'jumlah_orang' => (int) $orang,
         'tanggal'      => $tanggal,
         'waktu'        => $waktu,
+        'status'       => $seat['status'] ?? 'menunggu_pembayaran',
+        'expires_at'   => $seat['expires_at'] ?? null,
     ],
     // The row as the rest of the app reads it.
-    'seat'        => nina_active_reservation($pdo, $pelanggan),
+    'seat'        => $seat,
 ]);

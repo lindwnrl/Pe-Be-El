@@ -1,9 +1,10 @@
 /**
  * admin-reservasi.js — release a table that a customer is holding.
  *
- * Reads /api/admin/reservasi.php and renders the occupied tables into
- * #admin-reservasi-body. Releasing closes the reservation so the table can be
- * booked again; it does not delete the history.
+ * Reads /api/admin/reservasi.php and renders the held/confirmed tables into
+ * #admin-reservasi-body. A hold shows its payment deadline; releasing closes
+ * the reservation so the table can be booked again; it does not delete the
+ * history.
  */
 
 (function () {
@@ -31,7 +32,7 @@
     function emptyRow(text) {
         var tr = document.createElement('tr');
         var td = document.createElement('td');
-        td.colSpan = 6;
+        td.colSpan = 7;
         td.className = 'admin-loading';
         td.textContent = text;
         tr.appendChild(td);
@@ -73,6 +74,19 @@
         var sejak = document.createElement('td');
         sejak.textContent = shortTime(item.dibuat_pada);
 
+        var status = document.createElement('td');
+        if (item.status === 'menunggu_pembayaran') {
+            status.textContent = 'Menunggu bayar';
+            if (item.expires_at) {
+                var deadline = document.createElement('div');
+                deadline.className = 'page-head__meta';
+                deadline.textContent = 's.d. ' + shortTime(item.expires_at);
+                status.appendChild(deadline);
+            }
+        } else {
+            status.textContent = 'Terisi (lunas)';
+        }
+
         var aksi = document.createElement('td');
         var btn = document.createElement('button');
         btn.type = 'button';
@@ -84,7 +98,7 @@
         });
         aksi.appendChild(btn);
 
-        tr.append(meja, nama, orang, waktu, sejak, aksi);
+        tr.append(meja, nama, orang, waktu, sejak, status, aksi);
         return tr;
     }
 

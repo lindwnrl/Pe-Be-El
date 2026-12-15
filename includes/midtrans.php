@@ -683,9 +683,15 @@ function nina_midtrans_apply(PDO $pdo, array $notification): array
 
         // Lock the order too, so two notifications for the same order cannot
         // interleave their recomputation.
-        $stmt = $pdo->prepare('SELECT status_pesanan FROM pesanan WHERE pesanan_id = :id FOR UPDATE');
+        $stmt = $pdo->prepare(
+            'SELECT status_pesanan, reservasi_id FROM pesanan WHERE pesanan_id = :id FOR UPDATE'
+        );
         $stmt->execute([':id' => $pesananId]);
-        $orderStatus = (string) $stmt->fetchColumn();
+        $order = $stmt->fetch();
+        $orderStatus = (string) ($order['status_pesanan'] ?? '');
+        $reservasiId = isset($order['reservasi_id']) && $order['reservasi_id'] !== null
+            ? (int) $order['reservasi_id']
+            : null;
 
         // A late duplicate must not walk money back. Keep the settled state on
         // the row, but still record the fields it carries: an earlier
@@ -717,8 +723,17 @@ function nina_midtrans_apply(PDO $pdo, array $notification): array
         ]);
 
         // The order may already be paid; the row update above was still worth
-        // doing, so stop here rather than re-deriving the order state.
+        // doing, so stop here rather than re-deriving the order state. The
+        // reservation confirmation is idempotent, so a duplicate notification
+        // still nudges a reservation that somehow missed the first one.
         if (in_array($orderStatus, ['dibayar', 'selesai'], true) && $paymentStatus !== 'refund') {
+            if ($reservasiId !== null && !nina_reservation_confirm_payment($pdo, $reservasiId)) {
+                error_log(
+                    'midtrans: paid order ' . $pesananId
+                    . ' could not confirm reservation ' . $reservasiId
+                );
+            }
+
             $pdo->commit();
 
             return ['handled' => true, 'status' => $effective, 'reason' => 'already paid'];
@@ -760,6 +775,21 @@ function nina_midtrans_apply(PDO $pdo, array $notification): array
 
                 $pdo->prepare('UPDATE pembayaran SET stock_returned = true WHERE pesanan_id = :id')
                     ->execute([':id' => $pesananId]);
+            }
+        }
+
+        // A reservation is a hold until money arrives. Settlement confirms it;
+        // a dead order releases the hold when no other live order depends on it.
+        if ($reservasiId !== null) {
+            if ($resolved === 'dibayar') {
+                if (!nina_reservation_confirm_payment($pdo, $reservasiId)) {
+                    error_log(
+                        'midtrans: paid order ' . $pesananId
+                        . ' could not confirm reservation ' . $reservasiId
+                    );
+                }
+            } elseif ($resolved === 'gagal' || $resolved === 'dibatalkan') {
+                nina_reservation_release_unused($pdo, $reservasiId, $pesananId);
             }
         }
 

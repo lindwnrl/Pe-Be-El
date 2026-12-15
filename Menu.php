@@ -80,6 +80,13 @@ $rupiah = static fn (float $value): string => 'Rp ' . number_format($value, 0, '
             <span aria-hidden="true">·</span> <?= (int) $seat['guests'] ?> orang
             <span aria-hidden="true">·</span> <?= htmlspecialchars($seat['date']) ?>
             <span aria-hidden="true">·</span> <?= htmlspecialchars($seat['time']) ?>
+<?php if (($seat['status'] ?? '') === 'menunggu_pembayaran'): ?>
+            <span aria-hidden="true">·</span>
+            <strong>Menunggu pembayaran<?php if (!empty($seat['expires_at'])): ?> s.d. <?= htmlspecialchars(substr((string) $seat['expires_at'], 11, 5)) ?><?php endif; ?></strong>
+<?php else: ?>
+            <span aria-hidden="true">·</span>
+            <strong>Meja terkonfirmasi</strong>
+<?php endif; ?>
             <a href="/Kursi.php">Ganti meja</a>
         </div>
 <?php endif; ?>

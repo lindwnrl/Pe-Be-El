@@ -38,8 +38,11 @@ try {
     $stmt = db()->prepare(
         'SELECT p.pesanan_id, p.tanggal_pesanan, p.total_harga, p.status_pesanan, '
         . 'p.jenis_pesanan, p.meja, p.nama_pemesan, '
-        . 'pay.status AS payment_status, pay.metode AS payment_metode '
+        . 'pay.status AS payment_status, pay.metode AS payment_metode, '
+        . "(p.reservasi_id IS NULL OR r.status = 'aktif' OR (r.status = 'menunggu_pembayaran' "
+        . 'AND (r.kedaluwarsa_pada IS NULL OR r.kedaluwarsa_pada > NOW()))) AS seat_ok '
         . 'FROM pesanan p '
+        . 'LEFT JOIN reservasi r ON r.reservasi_id = p.reservasi_id '
         . 'LEFT JOIN LATERAL ('
         . '    SELECT status, metode FROM pembayaran '
         . '    WHERE pesanan_id = p.pesanan_id '
@@ -74,10 +77,10 @@ $items = array_map(static function (array $row) use ($online): array {
         'nama'           => (string) ($row['nama_pemesan'] ?? ''),
         'payment_status' => $row['payment_status'] !== null ? (string) $row['payment_status'] : null,
         'metode'         => $row['payment_metode'] !== null ? (string) $row['payment_metode'] : null,
-        // Only a still-pending order can be paid. A failed one already returned
-        // its stock, so charging for it would sell portions that are back on
-        // the shelf; the customer re-orders instead.
-        'bayar'          => $online && $status === 'menunggu_pembayaran',
+        // Only a still-pending order with a live table hold (or a confirmed
+        // table) can be paid. A failed order already returned its stock, and a
+        // dine-in order whose hold expired has lost its table.
+        'bayar'          => $online && $status === 'menunggu_pembayaran' && (bool) $row['seat_ok'],
     ];
 }, $rows);
 

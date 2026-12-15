@@ -173,7 +173,7 @@ $admin = auth_user();
                 <div class="panel__head">
                     <div>
                         <h2 id="admin-meja-title">Meja terisi</h2>
-                        <p>Meja tetap terisi sampai diaktifkan kembali di sini.</p>
+                        <p>Meja ditahan 15 menit sampai pembayaran selesai; setelah lunas tetap terisi sampai dilepas di sini.</p>
                     </div>
                     <button type="button" id="admin-reservasi-refresh" class="button button--ghost button--sm">Muat ulang</button>
                 </div>
@@ -189,11 +189,12 @@ $admin = auth_user();
                                 <th scope="col">Jumlah</th>
                                 <th scope="col">Jadwal</th>
                                 <th scope="col">Sejak</th>
+                                <th scope="col">Status</th>
                                 <th scope="col">Aksi</th>
                             </tr>
                         </thead>
                         <tbody id="admin-reservasi-body">
-                            <tr><td colspan="6" class="admin-loading">Memuat data meja...</td></tr>
+                            <tr><td colspan="7" class="admin-loading">Memuat data meja...</td></tr>
                         </tbody>
                     </table>
                 </div>

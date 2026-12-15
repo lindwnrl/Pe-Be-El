@@ -8,16 +8,19 @@ declare(strict_types=1);
  * transaction, so a partial failure can never leave stock and orders out of
  * step. Prices are read from the database, never from the request.
  *
- * The table is read from the caller's active `reservasi` row, not from the
+ * The table is read from the caller's open `reservasi` row, not from the
  * request body, and the profile must be complete — the browser's own guards are
  * a convenience, not the rule.
+ *
+ * A dine-in order is linked to that reservation (`pesanan.reservasi_id`); the
+ * Midtrans webhook confirms the hold to a paid table when this order settles.
  */
 
 require __DIR__ . '/db.php';
 require __DIR__ . '/../includes/session-boot.php';
 require __DIR__ . '/../includes/auth.php';
 require __DIR__ . '/../includes/midtrans.php';
-require __DIR__ . '/../includes/reservation.php';
+require_once __DIR__ . '/../includes/reservation.php';
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     json_response(['ok' => false, 'error' => 'Metode tidak diizinkan.'], 405);
@@ -102,7 +105,8 @@ if ($jenis === 'Dine-in' && $seat === null) {
 }
 
 // Server-owned table: a request body can no longer claim an occupied one.
-$meja = $jenis === 'Dine-in' ? $seat['table_id'] : null;
+$meja        = $jenis === 'Dine-in' ? $seat['table_id'] : null;
+$reservasiId = $jenis === 'Dine-in' ? (int) $seat['reservasi_id'] : null;
 
 try {
     $pdo->beginTransaction();
@@ -158,8 +162,8 @@ try {
 
     $stmt = $pdo->prepare(
         'INSERT INTO pesanan '
-        . '(tanggal_pesanan, total_harga, status_pesanan, pelanggan_id, meja, jenis_pesanan, catatan, nama_pemesan) '
-        . 'VALUES (NOW(), :total, :status, :pelanggan, :meja, :jenis, :catatan, :nama) '
+        . '(tanggal_pesanan, total_harga, status_pesanan, pelanggan_id, meja, jenis_pesanan, catatan, nama_pemesan, reservasi_id) '
+        . 'VALUES (NOW(), :total, :status, :pelanggan, :meja, :jenis, :catatan, :nama, :reservasi) '
         . 'RETURNING pesanan_id'
     );
     $stmt->execute([
@@ -170,6 +174,7 @@ try {
         ':jenis'     => $jenis === '' ? null : $jenis,
         ':catatan'   => $catatan === '' ? null : $catatan,
         ':nama'      => $nama,
+        ':reservasi' => $reservasiId,
     ]);
 
     $pesananId = (int) $stmt->fetchColumn();
@@ -209,12 +214,8 @@ try {
     // transaction as the order itself, for two reasons: it is atomic with the
     // order (a failure releases nothing), and a customer who merely *clicked*
     // takeaway but never submitted keeps their table.
-    if ($jenis !== 'Dine-in' && $seat !== null) {
-        $stmt = $pdo->prepare(
-            "UPDATE reservasi SET status = 'selesai', dirilis_pada = NOW() "
-            . "WHERE pelanggan_id = :pelanggan AND status = 'aktif'"
-        );
-        $stmt->execute([':pelanggan' => (int) ($_SESSION['pelanggan_id'] ?? 0)]);
+    if ($jenis !== 'Dine-in' && $seat !== null && $pelangganId > 0) {
+        nina_release_open_reservations($pdo, $pelangganId);
     }
 
     $pdo->commit();
@@ -239,7 +240,8 @@ $payment = nina_midtrans_start_payment(
     $pesananId,
     $total,
     isset($_SESSION['email']) ? (string) $_SESSION['email'] : null,
-    isset($_SESSION['nama']) ? (string) $_SESSION['nama'] : null
+    isset($_SESSION['nama']) ? (string) $_SESSION['nama'] : null,
+    nina_reservation_snap_expiry($pdo, $reservasiId)
 );
 
 json_response([
