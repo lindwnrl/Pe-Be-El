@@ -26,6 +26,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/bootstrap.php';
+require_once __DIR__ . '/reservation.php';
 
 /** Payment states this application recognises. */
 const NINA_MIDTRANS_PAID_STATUSES = ['capture', 'settlement'];
@@ -297,8 +298,14 @@ function nina_midtrans_order_status(string $paymentStatus): string
  * @param  array<int,array{nama:string,jumlah:int,harga:float}> $lines
  * @return array{ok:bool, token?:string, redirect_url?:string, order_id?:string, error?:string}
  */
-function nina_midtrans_start_payment(PDO $pdo, int $pesananId, float $total, ?string $email, ?string $nama): array
-{
+function nina_midtrans_start_payment(
+    PDO $pdo,
+    int $pesananId,
+    float $total,
+    ?string $email,
+    ?string $nama,
+    ?array $expiry = null
+): array {
     $config = nina_midtrans_config();
 
     if ($config === null) {
@@ -320,6 +327,12 @@ function nina_midtrans_start_payment(PDO $pdo, int $pesananId, float $total, ?st
 
     if ($appUrl !== null) {
         $snapBody['callbacks'] = ['finish' => rtrim($appUrl, '/') . '/PesananSaya.php'];
+    }
+
+    // The transaction cannot outlive the table hold: if Snap is opened at
+    // minute 14, its own expiry is still minute 15 of the reservation.
+    if ($expiry !== null) {
+        $snapBody['expiry'] = $expiry;
     }
 
     if ($email !== null && $email !== '') {

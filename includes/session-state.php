@@ -20,7 +20,7 @@ require_once __DIR__ . '/../api/db.php';
  *   loggedIn:bool,
  *   profileComplete:bool,
  *   user:array{username:string,role:string,nama:string,email:string,no_hp:string,jenis_kelamin:string,tanggal_lahir:string},
- *   seat:array{reservasi_id:int,table_id:string,capacity:int,guests:int,date:string,time:string}|null,
+ *   seat:array{reservasi_id:int,table_id:string,capacity:int,guests:int,date:string,time:string,status:string,expires_at:?string}|null,
  *   flash:string|null
  * }
  */

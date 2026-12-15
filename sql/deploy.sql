@@ -251,19 +251,51 @@ CREATE TABLE IF NOT EXISTS reservasi (
     jumlah_orang   INTEGER NOT NULL,
     tanggal        DATE NOT NULL,
     waktu          TIME NOT NULL,
-    status         VARCHAR(20) NOT NULL DEFAULT 'aktif',
+    status         VARCHAR(20) NOT NULL DEFAULT 'menunggu_pembayaran',
     dibuat_pada    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     dirilis_pada   TIMESTAMPTZ,
+    kedaluwarsa_pada TIMESTAMPTZ,
 
-    CONSTRAINT cek_reservasi_status CHECK (status IN ('aktif', 'selesai')),
+    CONSTRAINT cek_reservasi_status CHECK (status IN ('menunggu_pembayaran', 'aktif', 'selesai')),
     CONSTRAINT cek_reservasi_orang  CHECK (jumlah_orang BETWEEN 1 AND 20)
 );
 
+-- Applied here as well so an older database gets the hold columns when this
+-- script is re-run, not only a fresh one (migration 016).
+ALTER TABLE reservasi ADD COLUMN IF NOT EXISTS kedaluwarsa_pada TIMESTAMPTZ;
+ALTER TABLE reservasi ALTER COLUMN status SET DEFAULT 'menunggu_pembayaran';
+
+DO $$
+BEGIN
+    ALTER TABLE reservasi DROP CONSTRAINT IF EXISTS cek_reservasi_status;
+    ALTER TABLE reservasi
+        ADD CONSTRAINT cek_reservasi_status
+        CHECK (status IN ('menunggu_pembayaran', 'aktif', 'selesai'));
+END $$;
+
+DROP INDEX IF EXISTS reservasi_meja_aktif_idx;
+
 CREATE UNIQUE INDEX IF NOT EXISTS reservasi_meja_aktif_idx
-    ON reservasi (meja) WHERE status = 'aktif';
+    ON reservasi (meja)
+    WHERE status IN ('menunggu_pembayaran', 'aktif');
 
 CREATE INDEX IF NOT EXISTS reservasi_status_idx
     ON reservasi (status, tanggal);
+
+CREATE INDEX IF NOT EXISTS reservasi_hold_expiry_idx
+    ON reservasi (kedaluwarsa_pada)
+    WHERE status = 'menunggu_pembayaran';
+
+CREATE INDEX IF NOT EXISTS reservasi_pelanggan_dibuat_idx
+    ON reservasi (pelanggan_id, dibuat_pada DESC);
+
+-- The order that will pay for the held table. Null for takeaway orders.
+ALTER TABLE pesanan
+    ADD COLUMN IF NOT EXISTS reservasi_id INTEGER REFERENCES reservasi(reservasi_id);
+
+CREATE INDEX IF NOT EXISTS pesanan_reservasi_idx
+    ON pesanan (reservasi_id)
+    WHERE reservasi_id IS NOT NULL;
 
 -- 7b. Sales indexes ---------------------------------------------------------
 
