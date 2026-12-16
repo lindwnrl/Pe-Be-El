@@ -32,6 +32,21 @@ Butuh **JDK 17+** (diuji dengan JDK 27).
 
 Hasil kompilasi masuk ke `out/` (diabaikan git).
 
+### VS Code
+
+1. Install **Extension Pack for Java** (Microsoft).
+2. `File → Open Folder…` lalu pilih folder **`java-ninarasa`** — bukan folder induk
+   `Pe Be El`, dan bukan file `Main.java` saja.
+3. Tunggu sampai status bar Java siap, buka `src/ninarasa/Main.java`, lalu tekan
+   tombol **▷ Run** di atas `main`.
+4. Jika masih muncul `Unresolved compilation problems`, jalankan
+   `Ctrl+Shift+P` → **Java: Clean Java Language Server Workspace** →
+   **Restart and delete**, lalu ulangi.
+
+Folder `.vscode/settings.json` sudah menandai `src` dan `test` sebagai source
+root, sehingga tombol Run dapat mengompilasi seluruh paket. Butuh JDK 17+ yang
+sudah dipilih di VS Code; cek indikator versi Java di kanan bawah.
+
 ## Struktur
 
 ```
