@@ -421,21 +421,110 @@ LayananPembayaran layananPembayaran =
 <p><strong>Yang belum diterapkan sepenuhnya:</strong></p>
 <ul><li><code>LayananPembayaran</code> masih bergantung pada kelas konkret <code>LayananPemesanan</code>, bukan interface.</li><li><code>LayananPemesanan</code> bergantung pada kelas konkret <code>LayananReservasi</code>.</li><li><code>LayananReservasi</code> bergantung pada <code>DenahMeja</code> konkret.</li></ul>
 <p>Untuk aplikasi tanpa database dan tanpa framework, ini trade-off yang wajar: membuat interface untuk setiap layanan akan menambah banyak file tanpa variasi implementasi. Jika proyek berkembang, interface seperti <code>PenyimpananPesanan</code>, <code>PenyimpananReservasi</code>, dan <code>PenyediaPembayaran</code> dapat ditambahkan.</p>
-<h2>8. Exception Berjenjang</h2>
-<p>Proyek membedakan dua jenis kesalahan:</p>
-<p><strong>Kesalahan pemrograman → unchecked exception (<code>IllegalArgumentException</code>).</strong></p>
-<p>Dipakai di constructor <code>Menu</code>, <code>ItemPesanan</code>, dan <code>Pesanan</code> ketika argumen mustahil diproses, misalnya id negatif atau daftar item kosong. Ini seharusnya tidak terjadi jika kode benar.</p>
-<p><strong>Kesalahan aturan bisnis → checked exception (<code>LoginException</code>, <code>ReservasiException</code>, <code>PemesananException</code>, <code>PembayaranException</code>).</strong></p>
-<p>Pemanggil dipaksa menangani atau meneruskannya. Contoh:</p>
-<pre class="code code--java"><code>public Reservasi pesan(...) throws ReservasiException {
-    if (pelanggan == null) {
-        throw new ReservasiException(&quot;Login diperlukan untuk memesan meja.&quot;);
-    }
-    ...
+<h2>8. Exception per Modul</h2>
+<p>Proyek membedakan dua kelompok kesalahan:</p>
+<p><strong>Kesalahan pemrograman → unchecked exception.</strong> <code>IllegalArgumentException</code> dipakai di constructor <code>Menu</code>, <code>ItemPesanan</code>, dan <code>Pesanan</code> ketika argumen mustahil diproses, misalnya id negatif, harga negatif, atau daftar item kosong. Kesalahan ini seharusnya tidak terjadi jika kode pemanggil benar.</p>
+<p><strong>Kesalahan aturan bisnis → checked exception.</strong> Setiap modul punya exception domain yang harus ditangani atau diteruskan pemanggil. Tujuannya agar kegagalan yang wajar terjadi (password salah, meja dipakai, stok habis, tanda tangan palsu) tidak tertukar dengan bug pemrograman.</p>
+<h3>8.1 Modul Login</h3>
+<table><thead><tr><th>Exception</th><th>Induk</th><th>Kapan dilempar</th></tr></thead><tbody><tr><td><code>LoginException</code></td><td><code>Exception</code></td><td>Kesalahan umum login: owner pertama sudah ada, username/password salah, username tidak valid, email tidak valid/sudah dipakai, profil tidak lengkap, tanggal lahir salah</td></tr><tr><td><code>AksesDitolakException</code></td><td><code>LoginException</code></td><td>Pelaku bukan <code>Owner</code> tetapi mencoba membuat akun staf</td></tr><tr><td><code>PasswordLemahException</code></td><td><code>LoginException</code></td><td>Password kosong, kurang dari batas minimal, atau lebih dari 72 byte</td></tr><tr><td><code>UsernameTerpakaiException</code></td><td><code>LoginException</code></td><td>Username sudah ada di <code>semuaAkun</code></td></tr></tbody></table>
+<p>Contoh alur:</p>
+<pre class="code code--java"><code>public Pelanggan daftar(String username, String password) throws LoginException {
+    username = rapikan(username);
+    validasiUsername(username);          // LoginException
+    validasiPassword(password, 6);       // PasswordLemahException
+    pastikanUsernameBaru(username);      // UsernameTerpakaiException
+
+    Pelanggan pelanggan = new Pelanggan(nomorAkun++, username, password);
+    semuaAkun.put(username, pelanggan);
+    return pelanggan;
 }</code></pre>
-<p>Keuntungan hierarki:</p>
-<ul><li><code>catch (LoginException e)</code> menangkap semua kesalahan login.</li><li><code>catch (StokTidakCukupException e)</code> menangkap kasus stok saja.</li><li><code>harusGagal(nama, PasswordLemahException.class, ...)</code> di kode uji memeriksa tipe exception yang tepat.</li></ul>
-<p>Pesan exception ditulis dalam bahasa yang bisa dibaca pengguna, bukan pesan teknis. Detail teknis seperti <code>NoSuchAlgorithmException</code> dibungkus <code>IllegalStateException</code> di <code>Password</code>.</p>
+<p><code>AksesDitolakException</code> dipilih daripada <code>LoginException</code> biasa karena pemanggil mungkin ingin membedakan “tidak punya izin” dari “kredensial salah”:</p>
+<pre class="code code--java"><code>if (!(pelaku instanceof Owner)) {
+    throw new AksesDitolakException(&quot;Hanya owner yang dapat membuat akun staf.&quot;);
+}</code></pre>
+<p><code>Password.hash()</code> juga dapat melempar <code>IllegalStateException</code> jika algoritma <code>SHA-256</code> tidak tersedia di JVM. Ini bukan kesalahan pengguna, melainkan konfigurasi runtime yang rusak, sehingga tidak dibuat sebagai exception domain.</p>
+<h3>8.2 Modul Reservasi</h3>
+<table><thead><tr><th>Exception</th><th>Induk</th><th>Kapan dilempar</th></tr></thead><tbody><tr><td><code>ReservasiException</code></td><td><code>Exception</code></td><td>Login belum dilakukan, meja tidak dikenal, nama pemesan kosong, jumlah orang kurang dari 1, jumlah orang melebihi kapasitas, meja sedang dipakai pelanggan lain, tanggal tidak valid, waktu tidak valid</td></tr></tbody></table>
+<p>Belum ada subclass untuk reservasi karena semua kegagalan masih bisa dijelaskan oleh satu tipe. Contoh:</p>
+<pre class="code code--java"><code>if (jumlahOrang &gt; meja.getKapasitas()) {
+    throw new ReservasiException(&quot;Jumlah orang melebihi kapasitas meja &quot;
+            + meja.getId() + &quot; (&quot; + meja.getKapasitas() + &quot; kursi).&quot;);
+}
+
+if (pemegang != null &amp;&amp; pemegang != milikSendiri) {
+    throw new ReservasiException(&quot;Meja &quot; + mejaId
+            + &quot; sedang dipakai. Silakan pilih meja lain.&quot;);
+}</code></pre>
+<p>Jika nanti ada kebutuhan menangani “meja penuh” secara khusus, subclass seperti <code>MejaTerpakaiException extends ReservasiException</code> dapat ditambahkan tanpa mengubah pemanggil yang sudah menangkap <code>ReservasiException</code>.</p>
+<h3>8.3 Modul Pemesanan</h3>
+<table><thead><tr><th>Exception</th><th>Induk</th><th>Kapan dilempar</th></tr></thead><tbody><tr><td><code>PemesananException</code></td><td><code>Exception</code></td><td>Login belum dilakukan, profil belum lengkap, jenis pesanan tidak dikenal, item kosong/tidak valid, meja belum dipilih, menu tidak tersedia, pesanan tidak ditemukan, admin/owner tidak berhak menyelesaikan, transisi status tidak sah</td></tr><tr><td><code>StokTidakCukupException</code></td><td><code>PemesananException</code></td><td>Jumlah yang diminta melebihi <code>Menu.getStok()</code></td></tr><tr><td><code>IllegalArgumentException</code></td><td><code>RuntimeException</code></td><td>Pelanggaran invariant constructor <code>Menu</code>, <code>ItemPesanan</code>, <code>Pesanan</code></td></tr></tbody></table>
+<p>Bedanya <code>PemesananException</code> dan <code>StokTidakCukupException</code>:</p>
+<pre class="code code--java"><code>if (!menu.tersedia()) {
+    throw new PemesananException(menu.getNama() + &quot; sedang tidak tersedia.&quot;);
+}
+if (menu.getStok() &lt; jumlah) {
+    throw new StokTidakCukupException(&quot;Stok &quot; + menu.getNama() + &quot; tidak mencukupi.&quot;);
+}</code></pre>
+<p>Pemanggil yang hanya peduli “pesanan gagal” dapat menangkap <code>PemesananException</code>; pemanggil yang ingin menampilkan pesan stok khusus dapat menangkap <code>StokTidakCukupException</code> lebih dulu.</p>
+<p><code>Pesanan.ubahStatus()</code> juga melempar <code>PemesananException</code> ketika transisi tidak diizinkan:</p>
+<pre class="code code--java"><code>if (!status.bolehBerubahKe(baru)) {
+    throw new PemesananException(&quot;Pesanan #&quot; + id + &quot; tidak bisa berpindah dari &quot;
+            + status.label() + &quot; ke &quot; + (baru == null ? &quot;null&quot; : baru.label()) + &quot;.&quot;);
+}</code></pre>
+<p>Contoh <code>IllegalArgumentException</code> adalah <code>Pesanan</code> yang menolak Dine-in tanpa meja atau Takeaway yang membawa meja. Ini bukan kegagalan bisnis yang wajar, melainkan objek yang disusun salah oleh kode pemanggil.</p>
+<h3>8.4 Modul Pembayaran</h3>
+<table><thead><tr><th>Exception</th><th>Induk</th><th>Kapan dilempar</th></tr></thead><tbody><tr><td><code>PembayaranException</code></td><td><code>Exception</code></td><td>Pesanan tidak ditemukan, pesanan tidak menunggu pembayaran, metode pembayaran tidak dikenal, transaksi tidak ditemukan, nominal notifikasi tidak cocok/tidak valid/kosong, status transaksi tidak dikenal, kegagalan gateway yang dibungkus ulang</td></tr><tr><td><code>GatewayException</code></td><td><code>PembayaranException</code></td><td>Gateway tidak dapat dihubungi, <code>order_id</code> kosong, nominal tidak lebih dari nol (dilempar <code>MidtransSimulasi</code>)</td></tr><tr><td><code>NotifikasiTidakSahException</code></td><td><code>PembayaranException</code></td><td>Notifikasi kosong atau tanda tangan SHA-512 tidak cocok</td></tr><tr><td><code>IllegalStateException</code></td><td><code>RuntimeException</code></td><td>Algoritma <code>SHA-512</code> tidak tersedia saat membuat tanda tangan</td></tr></tbody></table>
+<p>Verifikasi notifikasi adalah contoh paling jelas:</p>
+<pre class="code code--java"><code>private void periksaTandaTangan(NotifikasiPembayaran notif)
+        throws NotifikasiTidakSahException {
+    if (notif == null) {
+        throw new NotifikasiTidakSahException(&quot;Notifikasi kosong.&quot;);
+    }
+
+    String dihitung = tandaTangan(notif.getOrderId(), notif.getStatusCode(),
+            notif.getGrossAmount(), signatureSecret);
+    ...
+    if (!cocok) {
+        throw new NotifikasiTidakSahException(&quot;Tanda tangan tidak valid.&quot;);
+    }
+}</code></pre>
+<p><code>GatewayException</code> sengaja dibungkus menjadi <code>PembayaranException</code> di <code>mulaiPembayaran()</code>:</p>
+<pre class="code code--java"><code>try {
+    transaksi = gateway.buatTransaksi(...);
+} catch (GatewayException e) {
+    throw new PembayaranException(&quot;Pembayaran gagal disiapkan: &quot; + e.getMessage());
+}</code></pre>
+<p>Dengan begitu, pemanggil modul pembayaran cukup menangani satu tipe (<code>PembayaranException</code>) tanpa harus tahu detail gateway. <code>NotifikasiTidakSahException</code> tetap dapat ditangkap terpisah karena merupakan kegagalan keamanan yang perlu dicatat.</p>
+<h3>8.5 Exception Bawaan Java yang Dipakai</h3>
+<p>Tidak semua kesalahan perlu kelas baru. Proyek memakai exception bawaan secara sengaja:</p>
+<table><thead><tr><th>Exception</th><th>Jenis</th><th>Dipakai untuk</th></tr></thead><tbody><tr><td><code>IllegalArgumentException</code></td><td>unchecked</td><td>Argumen constructor tidak masuk akal (<code>Menu</code>, <code>ItemPesanan</code>, <code>Pesanan</code>)</td></tr><tr><td><code>IllegalStateException</code></td><td>unchecked</td><td>Runtime tidak mendukung algoritma hash yang dibutuhkan (<code>Password</code>, <code>LayananPembayaran</code>)</td></tr><tr><td><code>NumberFormatException</code></td><td>unchecked</td><td>Ditangkap di <code>periksaNominal()</code> lalu diubah menjadi <code>PembayaranException</code></td></tr><tr><td><code>DateTimeParseException</code></td><td>unchecked</td><td>Ditangkap di <code>LayananLogin</code>/<code>LayananReservasi</code> lalu diubah menjadi exception domain</td></tr></tbody></table>
+<p>Pola ini penting: exception teknis dari library tidak dibiarkan bocor ke pemanggil. Ia ditangkap di batas modul dan diterjemahkan menjadi exception yang bermakna bagi domain.</p>
+<h3>8.6 Bagaimana Exception Ditangani</h3>
+<p><code>Main</code> mendemonstrasikan penanganan per tipe:</p>
+<pre class="code code--java"><code>try {
+    layananLogin.login(&quot;budi&quot;, &quot;salah&quot;);
+} catch (LoginException e) {
+    System.out.println(&quot;Login password salah -&gt; ditolak: &quot; + e.getMessage());
+}</code></pre>
+<p>Kode uji memakai helper <code>harusGagal()</code> untuk memastikan tipe exception tepat:</p>
+<pre class="code code--java"><code>private static void harusGagal(String nama, Class&lt;? extends Exception&gt; jenis, Aksi aksi) {
+    try {
+        aksi.jalankan();
+        gagal++;
+        System.out.println(&quot;  FAIL &quot; + nama + &quot; (tidak ada exception)&quot;);
+    } catch (Exception e) {
+        if (jenis.isInstance(e)) {
+            lulus++;
+            System.out.println(&quot;  OK   &quot; + nama + &quot; (&quot; + e.getMessage() + &quot;)&quot;);
+        } else {
+            gagal++;
+            System.out.println(&quot;  FAIL &quot; + nama + &quot; (exception lain: &quot; + e + &quot;)&quot;);
+        }
+    }
+}</code></pre>
+<p>Ini membuktikan bukan hanya “ada error”, tetapi <strong>error yang benar</strong>: password lemah harus <code>PasswordLemahException</code>, stok habis harus <code>StokTidakCukupException</code>, tanda tangan palsu harus <code>NotifikasiTidakSahException</code>.</p>
+<p>Ringkasan alasan desain exception:</p>
+<ul><li>Checked exception memaksa pemanggil memikirkan kegagalan yang wajar.</li><li>Hirarki memungkinkan penanganan umum (<code>catch (LoginException)</code>) atau khusus (<code>catch (StokTidakCukupException)</code>).</li><li>Exception domain membawa pesan berbahasa pengguna, bukan detail teknis.</li><li>Exception teknis (<code>NoSuchAlgorithmException</code>, <code>DateTimeParseException</code>, <code>NumberFormatException</code>) diterjemahkan di batas modul.</li><li><code>IllegalArgumentException</code> dipakai untuk melanggar invariant objek, bukan untuk aturan bisnis.</li></ul>
 <h2>9. Enum sebagai State Machine</h2>
 <p><code>StatusPesanan</code> bukan sekadar daftar konstanta; ia memuat aturan transisi:</p>
 <pre class="code code--java"><code>public boolean bolehBerubahKe(StatusPesanan tujuan) {
