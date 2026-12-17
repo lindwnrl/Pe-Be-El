@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>FAQ Modul Pemesanan &amp; Reservasi — Java Nina Rasa</title>
+<style>
+@page { size: A4; margin: 18mm 16mm 20mm 16mm; }
+@page { @bottom-center { content: counter(page); } }
+
+:root {
+    --navy: #20265B;
+    --indigo: #5B63E8;
+    --orange: #F28C28;
+    --ink: #20243A;
+    --muted: #6B7280;
+    --line: #D8DCE6;
+    --surface: #F7F8FC;
+    --ok: #1E9B70;
+    --danger: #D94B4B;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-size: 10pt;
+    line-height: 1.6;
+    color: var(--ink);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+h1 {
+    font-size: 19pt;
+    color: var(--navy);
+    margin: 0 0 4mm 0;
+    padding-bottom: 2mm;
+    border-bottom: 2pt solid var(--navy);
+    page-break-after: avoid;
+}
+
+h2 {
+    font-size: 14pt;
+    color: var(--navy);
+    margin: 8mm 0 3mm 0;
+    page-break-after: avoid;
+}
+
+h3 {
+    font-size: 11.5pt;
+    color: var(--ink);
+    margin: 6mm 0 2mm 0;
+    page-break-after: avoid;
+}
+
+h4 { font-size: 10pt; margin: 4mm 0 1.5mm 0; page-break-after: avoid; }
+
+p { margin: 0 0 2.5mm 0; text-align: justify; }
+
+ul, ol { margin: 0 0 3mm 0; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+
+code {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 8.6pt;
+    background: var(--surface);
+    border: 0.5pt solid var(--line);
+    border-radius: 1mm;
+    padding: 0.2mm 1mm;
+    color: var(--navy);
+}
+
+pre.code {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 8pt;
+    line-height: 1.45;
+    background: var(--surface);
+    border: 0.5pt solid var(--line);
+    border-left: 2.5pt solid var(--indigo);
+    border-radius: 0 1.5mm 1.5mm 0;
+    padding: 3mm 4mm;
+    margin: 0 0 3mm 0;
+    white-space: pre-wrap;
+    page-break-inside: avoid;
+    color: #1a1d2e;
+}
+
+pre.code code { background: none; border: none; padding: 0; font-size: inherit; color: inherit; }
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.6pt;
+    margin: 0 0 4mm 0;
+    page-break-inside: avoid;
+}
+
+thead th {
+    background: var(--navy);
+    color: #fff;
+    text-align: left;
+    font-weight: 600;
+    padding: 1.8mm 2.2mm;
+    font-size: 8.2pt;
+}
+
+tbody td {
+    padding: 1.5mm 2.2mm;
+    border-bottom: 0.5pt solid var(--line);
+    vertical-align: top;
+}
+
+tbody tr:nth-child(even) { background: var(--surface); }
+
+blockquote {
+    margin: 0 0 3mm 0;
+    padding: 2mm 4mm;
+    border-left: 2.5pt solid var(--orange);
+    background: #FFF8F0;
+    font-size: 9pt;
+}
+
+hr { border: none; border-top: 0.5pt solid var(--line); margin: 5mm 0; }
+
+.page-break { page-break-before: always; }
+
+svg { display: block; margin: 2mm auto 4mm auto; max-width: 100%; }
+
+.cover-meta {
+    margin: 10mm 0 0 0;
+    padding: 5mm;
+    border: 0.8pt solid var(--line);
+    border-left: 4pt solid var(--navy);
+    background: var(--surface);
+    font-size: 9pt;
+    line-height: 1.9;
+}
+
+.cover-meta p { margin: 0; text-align: left; }
+
+.cover-note {
+    margin: 6mm 0 0 0;
+    padding: 4mm 5mm;
+    background: #FFF8F0;
+    border-left: 3pt solid var(--orange);
+    font-size: 9pt;
+}
+
+.cover-note p { margin: 0; text-align: left; }
+
+.closing {
+    padding: 5mm;
+    border: 0.8pt solid var(--line);
+    border-left: 4pt solid var(--ok);
+    background: #F5FBF8;
+}
+
+.closing h2 { margin-top: 0; }
+</style>
+</head>
+<body>
+<h1>FAQ Modul Pemesanan &amp; Reservasi — Java Nina Rasa</h1>
+<p>Dokumen ini menggabungkan FAQ dua modul yang diperbarui: Pemesanan dan Reservasi Kursi. Keduanya memakai pola OOP yang sama: abstract class, subclass, enum/interface, komposisi, SOLID, dan exception berjenjang. Versi terpisah juga tersedia sebagai <code>FAQ-Modul-Pemesanan.pdf</code> dan <code>FAQ-Modul-Reservasi.pdf</code>.</p>
+<h1>Bagian 1 — Pemesanan</h1>
+<p>Dokumen ini menjawab pertanyaan yang paling mungkin muncul saat presentasi atau tanya-jawab modul <code>ninarasa.pemesanan</code>. Jawaban mengacu pada kode terbaru: <code>Pesanan</code> abstract, <code>PesananDineIn</code>/<code>PesananTakeaway</code>, <code>JenisPesanan</code> sebagai factory, <code>KatalogMenu</code>, dan <code>PemeriksaMeja</code>.</p>
+<h2>1. Mengapa <code>Pesanan</code> sekarang abstract? Bukankah dulu cukup satu kelas?</h2>
+<p>Karena sekarang ada dua jenis pesanan dengan aturan yang benar-benar berbeda:</p>
+<ul><li><code>PesananDineIn</code> wajib membawa meja;</li><li><code>PesananTakeaway</code> tidak boleh membawa meja.</li></ul>
+<p>State dan perilaku umum tetap di <code>Pesanan</code>: id, pelanggan, jenis, item, total, status, <code>ubahStatus()</code>, dan <code>takeaway()</code>. Subclass hanya mengisi aturan yang berbeda. Ini lebih tepat daripada memaksa semua aturan meja ke dalam satu constructor dengan percabangan.</p>
+<h2>2. Apa method abstract di <code>Pesanan</code>?</h2>
+<pre class="code code--java"><code>public abstract boolean memakaiMeja();</code></pre>
+<p><code>PesananDineIn</code> mengembalikan <code>true</code>, <code>PesananTakeaway</code> mengembalikan <code>false</code>. <code>takeaway()</code> diturunkan dari method ini, sehingga tidak perlu mengecek enum berulang kali.</p>
+<h2>3. Bagaimana <code>JenisPesanan</code> menjadi factory?</h2>
+<p>Setiap konstanta enum mengimplementasikan method <code>buat(...)</code>:</p>
+<pre class="code code--java"><code>DINE_IN(&quot;Dine-in&quot;) {
+    @Override
+    public Pesanan buat(int id, Pelanggan pelanggan, String meja,
+                        String catatan, List&lt;ItemPesanan&gt; items) {
+        return new PesananDineIn(id, pelanggan, meja, catatan, items);
+    }
+    ...
+}</code></pre>
+<p><code>LayananPemesanan</code> cukup memanggil:</p>
+<pre class="code code--java"><code>Pesanan pesanan = jenis.buat(nomorPesanan++, pelanggan, meja, catatan, items);</code></pre>
+<p>Tidak ada <code>if (jenis == DINE_IN)</code> di layanan. Menambah jenis pesanan baru berarti menambah subclass dan konstanta enum; layanan tidak berubah.</p>
+<h2>4. Bagaimana Liskov Substitution Principle dibuktikan?</h2>
+<p><code>PesananDineIn</code> dan <code>PesananTakeaway</code> dipakai sebagai <code>Pesanan</code>:</p>
+<pre class="code code--java"><code>Pesanan pesanan = ...;
+pesanan.total();
+pesanan.ubahStatus(StatusPesanan.DIBAYAR);
+pesanan.memakaiMeja();</code></pre>
+<p>Keduanya memenuhi kontrak yang sama. Subclass tidak mengubah arti <code>total()</code> atau <code>ubahStatus()</code>, dan tidak memperketat method induk. Perbedaan validasi meja adalah aturan tambahan yang sesuai dengan jenisnya, bukan pelanggaran kontrak.</p>
+<p>Kode uji juga memeriksa tipe konkret:</p>
+<pre class="code code--java"><code>cek(pesanan instanceof PesananDineIn, &quot;...&quot;);
+cek(takeaway instanceof PesananTakeaway, &quot;...&quot;);</code></pre>
+<h2>5. Bagaimana Open/Closed Principle diterapkan?</h2>
+<p>Dari sisi jenis pesanan: subclass baru + konstanta enum baru. <code>LayananPemesanan</code> tidak perlu percabangan jenis.</p>
+<p>Dari sisi status: <code>StatusPesanan</code> masih berbasis enum dan <code>switch</code> di <code>bolehBerubahKe()</code>. Menambah status tetap mengubah enum dan aturan transisi. Itu trade-off yang disengaja: aturan transisi harus terpusat dan mudah diaudit. Untuk lima status, <code>switch</code> lebih jelas daripada memaksakan pola state object yang kompleks.</p>
+<h2>6. Apa fungsi <code>KatalogMenu</code>?</h2>
+<p><code>KatalogMenu</code> memisahkan tanggung jawab katalog dari <code>LayananPemesanan</code>:</p>
+<pre class="code code--java"><code>public class KatalogMenu {
+    private final Map&lt;Integer, Menu&gt; daftarMenu = new LinkedHashMap&lt;&gt;();
+
+    public void tambah(Menu menu) { ... }
+    public Menu cari(int id) { ... }
+    public List&lt;Menu&gt; semua() { ... }
+}</code></pre>
+<p>Dengan begitu <code>LayananPemesanan</code> tidak lagi merangkap sebagai katalog, pemroses pesanan, dan pengelola stok. Ini penerapan Single Responsibility Principle.</p>
+<h2>7. Mengapa memakai interface <code>PemeriksaMeja</code>?</h2>
+<p><code>LayananPemesanan</code> hanya butuh satu kemampuan dari modul reservasi: mencari reservasi aktif pelanggan.</p>
+<pre class="code code--java"><code>public interface PemeriksaMeja {
+    Reservasi aktifUntuk(Pelanggan pelanggan);
+}</code></pre>
+<p>Dengan interface ini:</p>
+<ul><li><code>LayananPemesanan</code> tidak bergantung pada <code>LayananReservasi</code> konkret (DIP);</li><li>modul pemesanan tidak dipaksa tahu <code>pesan</code>, <code>lepas</code>, atau <code>semuaReservasi</code> (ISP);</li><li>pengujian dapat memakai pemeriksa palsu tanpa membuat seluruh layanan reservasi.</li></ul>
+<h2>8. Mengapa masih ada <code>instanceof Admin</code>? Bukankah itu bukan polimorfisme?</h2>
+<p><code>instanceof</code> di sini untuk otorisasi, bukan variasi perilaku:</p>
+<pre class="code code--java"><code>if (!(pelaku instanceof Admin)) {
+    throw new PemesananException(&quot;Hanya admin yang dapat menyelesaikan pesanan.&quot;);
+}</code></pre>
+<p>Yang diperiksa adalah identitas/kapabilitas pelaku. Alternatif yang lebih rapi adalah method pada <code>Akun</code>, misalnya <code>bolehMenyelesaikanPesanan()</code>, sehingga <code>Admin</code> mengembalikan <code>true</code> dan peran lain <code>false</code>. Saat ini aturan tersebut masih berada di layanan; itu bagian yang bisa diperbaiki.</p>
+<h2>9. Mengapa stok divalidasi dua tahap? Apakah aman untuk multi-thread?</h2>
+<p>Tahap pertama memeriksa semua item, tahap kedua baru mengurangi stok:</p>
+<pre class="code code--java"><code>for (item : totalPerMenu) {
+    if (stok &lt; jumlah) throw new StokTidakCukupException(...);
+}
+for (item : totalPerMenu) {
+    item.getKey().kurangiStok(item.getValue());
+}</code></pre>
+<p>Tujuannya agar tidak ada stok yang terlanjur berkurang jika salah satu item kurang. Untuk demo satu-thread ini aman. Untuk aplikasi multi-thread, operasi ini perlu lock/transaksi karena dua pesanan bersamaan bisa lolos validasi lalu sama-sama mengurangi stok.</p>
+<h2>10. Mengapa <code>BigDecimal</code> dan <code>List.copyOf</code>?</h2>
+<p><code>BigDecimal</code> menghindari galat pembulatan uang:</p>
+<pre class="code code--java"><code>private final BigDecimal harga;
+public BigDecimal subtotal() {
+    return menu.getHarga().multiply(BigDecimal.valueOf(jumlah));
+}</code></pre>
+<p><code>List.copyOf(items)</code> membuat daftar item tidak bisa diubah dari luar:</p>
+<pre class="code code--java"><code>this.items = List.copyOf(items);</code></pre>
+<p>Perlu dicatat: <code>List.copyOf</code> menyalin daftar, bukan <code>Menu</code> di dalamnya. <code>Menu</code> tetap objek bersama; perubahan stok terlihat oleh semua item. Itu agregasi yang disengaja.</p>
+<h2>Ringkasan jawaban singkat</h2>
+<table><thead><tr><th>Pertanyaan</th><th>Jawaban singkat</th></tr></thead><tbody><tr><td>Inheritance</td><td><code>Pesanan</code> abstract → <code>PesananDineIn</code>/<code>PesananTakeaway</code></td></tr><tr><td>Abstract class</td><td><code>Pesanan.memakaiMeja()</code></td></tr><tr><td>Interface</td><td><code>PemeriksaMeja</code> untuk DIP/ISP</td></tr><tr><td>SRP</td><td><code>KatalogMenu</code> dipisah dari layanan</td></tr><tr><td>OCP</td><td>Factory <code>JenisPesanan</code> + subclass</td></tr><tr><td>LSP</td><td>Subclass dapat dipakai sebagai <code>Pesanan</code></td></tr><tr><td>Exception</td><td><code>PemesananException</code> → <code>StokTidakCukupException</code></td></tr><tr><td>Immutability</td><td><code>List.copyOf</code>, <code>BigDecimal</code>, field final</td></tr></tbody></table>
+<h1>Bagian 2 — Reservasi Kursi</h1>
+<p>Dokumen ini menjawab pertanyaan yang paling mungkin muncul saat presentasi atau tanya-jawab modul <code>ninarasa.reservasi</code>. Jawaban mengacu pada kode terbaru: <code>Meja</code> abstract, <code>MejaReguler</code>/<code>MejaVIP</code>, interface <code>KatalogMeja</code>, dan <code>PemeriksaMeja</code>.</p>
+<h2>1. Mengapa <code>Meja</code> sekarang abstract?</h2>
+<p>Karena setiap meja punya state yang sama (<code>id</code>, <code>kapasitas</code>) tetapi aturan minimal orang berbeda menurut kategori. <code>Meja</code> tidak bisa dibuat langsung karena “meja tanpa kategori” tidak punya aturan minimal yang jelas.</p>
+<pre class="code code--java"><code>public abstract class Meja {
+    private final String id;
+    private final int kapasitas;
+
+    public abstract String kategori();
+    public abstract int minimalOrang();
+}</code></pre>
+<p>Constructor dan getter tetap konkret; subclass mengisi dua perilaku yang bervariasi.</p>
+<h2>2. Apa perbedaan nyata <code>MejaReguler</code> dan <code>MejaVIP</code>?</h2>
+<p><code>MejaReguler</code> minimal 1 orang. <code>MejaVIP</code> minimal 4 orang:</p>
+<pre class="code code--java"><code>public class MejaVIP extends Meja {
+    @Override public String kategori() { return &quot;VIP&quot;; }
+    @Override public int minimalOrang() { return minimalOrang; }
+}</code></pre>
+<p>Di <code>DenahMeja</code>, MO1–MO9 adalah <code>MejaReguler</code>, MO10 adalah <code>MejaVIP</code> berkapasitas 8. Ini bukan subclass hiasan: aturan pemesanan benar-benar berbeda.</p>
+<h2>3. Mengapa tidak memakai enum kategori saja, misalnya <code>TipeMeja.REGULER/VIP</code>?</h2>
+<p>Enum kategori bisa menyimpan label, tetapi perilaku <code>minimalOrang()</code> akan tetap harus dicek di layanan dengan <code>if</code>/<code>switch</code>. Dengan subclass, layanan cukup memanggil <code>meja.minimalOrang()</code>; aturan melekat pada objeknya.</p>
+<p>Jika nanti ada kategori dengan aturan lain (misalnya VIP dengan minimum pembelian), subclass baru dapat menambahkan perilaku tanpa mengubah <code>LayananReservasi</code>.</p>
+<h2>4. Bagaimana Liskov Substitution Principle dibuktikan?</h2>
+<p>Referensi <code>Meja</code> dapat berisi <code>MejaReguler</code> atau <code>MejaVIP</code>:</p>
+<pre class="code code--java"><code>Meja meja = denah.cari(&quot;MO10&quot;);
+System.out.println(meja.kategori());      // VIP
+System.out.println(meja.minimalOrang());  // 4</code></pre>
+<p><code>LayananReservasi</code> hanya memakai kontrak <code>Meja</code>. Kedua subclass memenuhi <code>kategori()</code> dan <code>minimalOrang()</code>; subclass tidak mengubah arti method induk. Karena itu substitusi aman.</p>
+<h2>5. Bagaimana Open/Closed Principle diterapkan?</h2>
+<p>Menambah tipe meja baru cukup membuat subclass <code>Meja</code> dan mendaftarkannya di <code>DenahMeja</code>. <code>LayananReservasi</code> tidak diubah karena hanya memanggil method abstrak.</p>
+<p>Aturan reservasi yang sepenuhnya baru — misalnya ketersediaan per tanggal/jam dengan kebijakan berbeda — masih akan mengubah layanan. Untuk itu, strategi <code>KebijakanKetersediaan</code> dapat ditambahkan. Jadi OCP terpenuhi untuk variasi tipe meja, belum untuk semua kemungkinan kebijakan.</p>
+<h2>6. Mengapa memakai interface <code>KatalogMeja</code>?</h2>
+<p><code>LayananReservasi</code> hanya butuh dua kemampuan: mencari meja dan membaca semua meja.</p>
+<pre class="code code--java"><code>public interface KatalogMeja {
+    Meja cari(String id);
+    List&lt;Meja&gt; semuaMeja();
+}</code></pre>
+<p><code>DenahMeja implements KatalogMeja</code>, dan <code>LayananReservasi</code> menerima <code>KatalogMeja</code>, bukan <code>DenahMeja</code> konkret. Sumber denah bisa diganti tanpa mengubah aturan reservasi. Ini DIP sekaligus ISP karena kontraknya sempit.</p>
+<h2>7. Mengapa ada interface <code>PemeriksaMeja</code>?</h2>
+<p>Modul pemesanan hanya butuh “reservasi aktif pelanggan”, bukan seluruh API reservasi.</p>
+<pre class="code code--java"><code>public interface PemeriksaMeja {
+    Reservasi aktifUntuk(Pelanggan pelanggan);
+}</code></pre>
+<p><code>LayananReservasi implements PemeriksaMeja</code>; <code>LayananPemesanan</code> menerima interface itu. Dengan begitu pemesanan tidak bergantung pada <code>LayananReservasi</code> konkret, dan pengujian bisa memakai pemeriksa palsu.</p>
+<h2>8. Mengapa <code>Reservasi</code> tidak mewarisi <code>Meja</code>?</h2>
+<p>Karena hubungannya bukan <strong>is-a</strong>, melainkan <strong>has-a</strong>. Reservasi bukan jenis meja; reservasi menunjuk meja yang dipesan dan pelanggan yang memesan.</p>
+<pre class="code code--java"><code>private final Meja meja;
+private final Pelanggan pelanggan;</code></pre>
+<p>Warisan yang dipaksakan seperti <code>Reservasi extends Meja</code> akan membawa field yang tidak relevan dan merusak model.</p>
+<h2>9. Mengapa hanya ada satu <code>ReservasiException</code>?</h2>
+<p>Karena semua kegagalan reservasi masih bisa dijelaskan satu tipe: login belum, meja tidak dikenal, nama kosong, jumlah orang tidak valid, meja dipakai, tanggal/waktu salah. Satu tipe cukup dan lebih sederhana untuk ditangkap.</p>
+<p>Jika nanti perlu membedakan konflik meja secara khusus, subclass seperti <code>MejaTerpakaiException extends ReservasiException</code> dapat ditambahkan tanpa mengubah pemanggil yang sudah menangkap <code>ReservasiException</code>.</p>
+<h2>10. Apakah versi Java sudah menerapkan reservasi per tanggal seperti PHP?</h2>
+<p>Belum. Versi Java masih memakai satu reservasi aktif per meja, sedangkan aplikasi PHP sudah memakai ketersediaan per tanggal. Perbedaan ini disengaja karena proyek Java adalah demo OOP in-memory, bukan salinan penuh aplikasi PHP. Untuk menyamakan, <code>Reservasi</code> perlu menyimpan tanggal sebagai bagian identitas ketersediaan dan <code>LayananReservasi</code> perlu memeriksa meja + tanggal.</p>
+<h2>Ringkasan jawaban singkat</h2>
+<table><thead><tr><th>Pertanyaan</th><th>Jawaban singkat</th></tr></thead><tbody><tr><td>Inheritance</td><td><code>Meja</code> → <code>MejaReguler</code>/<code>MejaVIP</code></td></tr><tr><td>Abstract class</td><td><code>Meja.kategori()</code>, <code>Meja.minimalOrang()</code></td></tr><tr><td>Interface</td><td><code>KatalogMeja</code>, <code>PemeriksaMeja</code></td></tr><tr><td>Aturan VIP</td><td>minimal 4 orang, MO10</td></tr><tr><td>LSP</td><td><code>Meja meja = denah.cari(...)</code>; override aman</td></tr><tr><td>OCP</td><td>subclass meja baru tanpa mengubah layanan</td></tr><tr><td>DIP</td><td>layanan bergantung <code>KatalogMeja</code>/<code>PemeriksaMeja</code></td></tr><tr><td>Exception</td><td><code>ReservasiException</code> tunggal + <code>IllegalArgumentException</code> untuk invariant</td></tr></tbody></table>
+</body>
+</html>

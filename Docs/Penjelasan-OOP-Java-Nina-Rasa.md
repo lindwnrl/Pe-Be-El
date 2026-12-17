@@ -2,7 +2,7 @@
 
 Dokumen ini menjelaskan penerapan **Object-Oriented Programming (OOP)** pada proyek `java-ninarasa`: pewarisan, abstract class, interface, polimorfisme, enkapsulasi, komposisi, exception, enum, serta sejauh mana prinsip **SOLID** diterapkan.
 
-Proyek ini adalah versi Java murni dari aplikasi Nina Rasa dan terdiri atas empat modul: login, reservasi kursi, pemesanan, dan pembayaran. Seluruh data disimpan di memori; tidak ada database, HTTP, atau framework. Program utama ada di `src/ninarasa/Main.java`, dan pemeriksaan perilaku ada di `test/ninarasa/UjiNinaRasa.java` (79 pemeriksaan).
+Proyek ini adalah versi Java murni dari aplikasi Nina Rasa dan terdiri atas empat modul: login, reservasi kursi, pemesanan, dan pembayaran. Seluruh data disimpan di memori; tidak ada database, HTTP, atau framework. Program utama ada di `src/ninarasa/Main.java`, dan pemeriksaan perilaku ada di `test/ninarasa/UjiNinaRasa.java` (83 pemeriksaan).
 
 ## Peta kelas
 
@@ -22,13 +22,23 @@ ninarasa.login
     └── UsernameTerpakaiException
 
 ninarasa.reservasi
-  Meja, DenahMeja, Reservasi, StatusReservasi
-  LayananReservasi  aturan pemesanan meja
+  Meja (abstract)
+  ├── MejaReguler   minimal 1 orang
+  └── MejaVIP       minimal 4 orang
+  KatalogMeja (interface)
+  └── DenahMeja
+  PemeriksaMeja (interface)
+  └── LayananReservasi
+  Reservasi, StatusReservasi
   exception/ReservasiException
 
 ninarasa.pemesanan
-  Menu, ItemPesanan, JenisPesanan, StatusPesanan, Pesanan
-  LayananPemesanan  katalog, pembuatan pesanan, stok, penyelesaian
+  Menu, ItemPesanan, KatalogMenu
+  Pesanan (abstract)
+  ├── PesananDineIn    wajib meja
+  └── PesananTakeaway  tanpa meja
+  JenisPesanan (enum + factory), StatusPesanan
+  LayananPemesanan  pesanan, stok, penyelesaian
   exception/
     PemesananException
     └── StokTidakCukupException
@@ -175,6 +185,28 @@ public class PembayaranGopay extends Pembayaran {
 
 Kedua subclass berbagi seluruh mekanisme: `orderId`, `jumlah`, `status`, `token`, `redirectUrl`, `paidAt`, `catatTransaksi()`, `terapkanStatus()`, `terbayar()`, `mati()`. Yang berbeda hanya nama metode.
 
+### Hierarki meja
+
+```java
+public abstract class Meja { ... }
+public class MejaReguler extends Meja { minimalOrang() = 1 }
+public class MejaVIP     extends Meja { minimalOrang() = 4 }
+```
+
+`Meja` menyimpan id dan kapasitas; subclass mengisi kategori dan minimal orang. MO10 adalah `MejaVIP`, sisanya `MejaReguler`.
+
+### Hierarki pesanan
+
+```java
+public abstract class Pesanan {
+    public abstract boolean memakaiMeja();
+}
+public class PesananDineIn   extends Pesanan { memakaiMeja() = true }
+public class PesananTakeaway extends Pesanan { memakaiMeja() = false }
+```
+
+State umum (id, pelanggan, item, total, status) diwarisi; aturan meja diisi subclass. `JenisPesanan` menjadi factory untuk memilih subclass.
+
 ### Hierarki exception
 
 ```text
@@ -200,11 +232,13 @@ Subclass harus bisa menggantikan induk tanpa merusak perilaku. Di proyek ini:
 - `Akun` dipegang oleh map `Map<String, Akun>`; isinya boleh `Pelanggan`, `Admin`, atau `Owner`.
 - Pemanggil hanya memakai kontrak `Akun`: `getUsername()`, `peran()`, `cocokPassword()`, `profilLengkap()`.
 - `Pembayaran` dipegang oleh `List<Pembayaran>`; `getMetode()`, `terbayar()`, `mati()` tetap bermakna untuk semua subclass.
+- `Meja` dipegang oleh katalog; `MejaReguler` dan `MejaVIP` tetap memenuhi `kategori()` dan `minimalOrang()`.
+- `Pesanan` dipegang oleh layanan/pembayaran; `PesananDineIn` dan `PesananTakeaway` tetap memenuhi `memakaiMeja()`, `total()`, dan `ubahStatus()`.
 - Subclass tidak memperketat precondition constructor atau mengubah arti method induk.
 
 ## 3. Abstract Class
 
-Ada dua abstract class: `Akun` dan `Pembayaran`.
+Ada empat abstract class: `Akun`, `Pembayaran`, `Meja`, dan `Pesanan`. Dua yang pertama dibahas di sini; `Meja` dan `Pesanan` mengikuti pola yang sama dan dijelaskan pada dokumen per modul.
 
 ### Mengapa `Akun` abstract?
 
@@ -396,7 +430,7 @@ Satu kelas sebaiknya punya satu alasan untuk berubah.
 
 Pemisahan terlihat dari struktur paket: model, layanan, exception, dan utilitas tidak dicampur.
 
-Namun tidak sempurna. `LayananPemesanan` menangani tiga hal sekaligus: katalog menu (`tambahMenu`, `cariMenu`), pembuatan pesanan, dan penyelesaian pesanan oleh admin. Untuk proyek sekelas ini masih wajar, tetapi jika katalog berkembang, `KatalogMenu` bisa dipisah dari `LayananPemesanan`.
+`LayananPemesanan` sekarang dibantu `KatalogMenu`: katalog menu punya kelas sendiri, sedangkan layanan menangani pembuatan pesanan, stok, dan penyelesaian. Ini memperbaiki SRP dibanding versi awal yang merangkap katalog.
 
 `LayananPembayaran` juga menangani verifikasi tanda tangan, pencocokan nominal, dan rekomputasi status pesanan. Verifikasi tanda tangan bisa dipindah ke kelas `TandaTanganMidtrans` bila modul pembayaran membesar.
 
@@ -461,11 +495,14 @@ LayananPembayaran layananPembayaran =
 
 Ini **constructor injection** sederhana. Di kode uji, gateway yang sama bisa disetel gagal tanpa mengubah layanan.
 
-**Yang belum diterapkan sepenuhnya:**
+**Yang sudah membaik:**
+
+- `LayananPemesanan` sekarang bergantung pada interface `PemeriksaMeja`, bukan `LayananReservasi` konkret.
+- `LayananReservasi` sekarang bergantung pada interface `KatalogMeja`, bukan `DenahMeja` konkret.
+
+**Yang masih terbuka:**
 
 - `LayananPembayaran` masih bergantung pada kelas konkret `LayananPemesanan`, bukan interface.
-- `LayananPemesanan` bergantung pada kelas konkret `LayananReservasi`.
-- `LayananReservasi` bergantung pada `DenahMeja` konkret.
 
 Untuk aplikasi tanpa database dan tanpa framework, ini trade-off yang wajar: membuat interface untuk setiap layanan akan menambah banyak file tanpa variasi implementasi. Jika proyek berkembang, interface seperti `PenyimpananPesanan`, `PenyimpananReservasi`, dan `PenyediaPembayaran` dapat ditambahkan.
 
@@ -743,7 +780,7 @@ Struktur paket mencerminkan pemisahan lapisan:
 
 Arah dependensi dijaga: model tidak mengimpor layanan; layanan mengimpor model; `Main` merakit semuanya. Tidak ada kode UI atau SQL di dalam model, sehingga aturan bisnis bisa diuji tanpa database.
 
-Kode uji `UjiNinaRasa` juga mengikuti gaya OOP: satu method per modul (`ujiLogin`, `ujiReservasi`, `ujiPemesanan`, `ujiPembayaran`), helper `cek()` dan `harusGagal()`, serta interface `Aksi` untuk lambda. Hasilnya 79 pemeriksaan, termasuk jalur gagal (password lemah, akses ditolak, stok habis, tanda tangan palsu, gateway mati).
+Kode uji `UjiNinaRasa` juga mengikuti gaya OOP: satu method per modul (`ujiLogin`, `ujiReservasi`, `ujiPemesanan`, `ujiPembayaran`), helper `cek()` dan `harusGagal()`, serta interface `Aksi` untuk lambda. Hasilnya 83 pemeriksaan, termasuk jalur gagal (password lemah, akses ditolak, stok habis, tanda tangan palsu, gateway mati).
 
 ## 12. Kesesuaian dengan Gaya Jobsheet10
 

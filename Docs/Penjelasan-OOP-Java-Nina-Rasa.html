@@ -162,7 +162,7 @@ svg { display: block; margin: 2mm auto 4mm auto; max-width: 100%; }
 <body>
 <h1>Analisis OOP pada Proyek Java Nina Rasa</h1>
 <p>Dokumen ini menjelaskan penerapan <strong>Object-Oriented Programming (OOP)</strong> pada proyek <code>java-ninarasa</code>: pewarisan, abstract class, interface, polimorfisme, enkapsulasi, komposisi, exception, enum, serta sejauh mana prinsip <strong>SOLID</strong> diterapkan.</p>
-<p>Proyek ini adalah versi Java murni dari aplikasi Nina Rasa dan terdiri atas empat modul: login, reservasi kursi, pemesanan, dan pembayaran. Seluruh data disimpan di memori; tidak ada database, HTTP, atau framework. Program utama ada di <code>src/ninarasa/Main.java</code>, dan pemeriksaan perilaku ada di <code>test/ninarasa/UjiNinaRasa.java</code> (79 pemeriksaan).</p>
+<p>Proyek ini adalah versi Java murni dari aplikasi Nina Rasa dan terdiri atas empat modul: login, reservasi kursi, pemesanan, dan pembayaran. Seluruh data disimpan di memori; tidak ada database, HTTP, atau framework. Program utama ada di <code>src/ninarasa/Main.java</code>, dan pemeriksaan perilaku ada di <code>test/ninarasa/UjiNinaRasa.java</code> (83 pemeriksaan).</p>
 <h2>Peta kelas</h2>
 <pre class="code code--text"><code>ninarasa.login
   Akun (abstract)
@@ -179,13 +179,23 @@ svg { display: block; margin: 2mm auto 4mm auto; max-width: 100%; }
     └── UsernameTerpakaiException
 
 ninarasa.reservasi
-  Meja, DenahMeja, Reservasi, StatusReservasi
-  LayananReservasi  aturan pemesanan meja
+  Meja (abstract)
+  ├── MejaReguler   minimal 1 orang
+  └── MejaVIP       minimal 4 orang
+  KatalogMeja (interface)
+  └── DenahMeja
+  PemeriksaMeja (interface)
+  └── LayananReservasi
+  Reservasi, StatusReservasi
   exception/ReservasiException
 
 ninarasa.pemesanan
-  Menu, ItemPesanan, JenisPesanan, StatusPesanan, Pesanan
-  LayananPemesanan  katalog, pembuatan pesanan, stok, penyelesaian
+  Menu, ItemPesanan, KatalogMenu
+  Pesanan (abstract)
+  ├── PesananDineIn    wajib meja
+  └── PesananTakeaway  tanpa meja
+  JenisPesanan (enum + factory), StatusPesanan
+  LayananPemesanan  pesanan, stok, penyelesaian
   exception/
     PemesananException
     └── StokTidakCukupException
@@ -285,6 +295,18 @@ public class PembayaranGopay extends Pembayaran {
     @Override public String getMetode() { return &quot;gopay&quot;; }
 }</code></pre>
 <p>Kedua subclass berbagi seluruh mekanisme: <code>orderId</code>, <code>jumlah</code>, <code>status</code>, <code>token</code>, <code>redirectUrl</code>, <code>paidAt</code>, <code>catatTransaksi()</code>, <code>terapkanStatus()</code>, <code>terbayar()</code>, <code>mati()</code>. Yang berbeda hanya nama metode.</p>
+<h3>Hierarki meja</h3>
+<pre class="code code--java"><code>public abstract class Meja { ... }
+public class MejaReguler extends Meja { minimalOrang() = 1 }
+public class MejaVIP     extends Meja { minimalOrang() = 4 }</code></pre>
+<p><code>Meja</code> menyimpan id dan kapasitas; subclass mengisi kategori dan minimal orang. MO10 adalah <code>MejaVIP</code>, sisanya <code>MejaReguler</code>.</p>
+<h3>Hierarki pesanan</h3>
+<pre class="code code--java"><code>public abstract class Pesanan {
+    public abstract boolean memakaiMeja();
+}
+public class PesananDineIn   extends Pesanan { memakaiMeja() = true }
+public class PesananTakeaway extends Pesanan { memakaiMeja() = false }</code></pre>
+<p>State umum (id, pelanggan, item, total, status) diwarisi; aturan meja diisi subclass. <code>JenisPesanan</code> menjadi factory untuk memilih subclass.</p>
 <h3>Hierarki exception</h3>
 <pre class="code code--text"><code>LoginException
 ├── AksesDitolakException
@@ -300,9 +322,9 @@ PembayaranException
 <p>Ini juga pewarisan. Tujuannya bukan berbagi data, melainkan <strong>taksonomi kesalahan</strong>: pemanggil bisa menangkap <code>LoginException</code> untuk semua kesalahan login, atau <code>PasswordLemahException</code> bila hanya peduli aturan password. <code>StokTidakCukupException</code> adalah kasus khusus <code>PemesananException</code>, sehingga kode yang menangkap tipe induk tetap menangani stok habis.</p>
 <h3>Prinsip substitusi Liskov</h3>
 <p>Subclass harus bisa menggantikan induk tanpa merusak perilaku. Di proyek ini:</p>
-<ul><li><code>Akun</code> dipegang oleh map <code>Map&lt;String, Akun&gt;</code>; isinya boleh <code>Pelanggan</code>, <code>Admin</code>, atau <code>Owner</code>.</li><li>Pemanggil hanya memakai kontrak <code>Akun</code>: <code>getUsername()</code>, <code>peran()</code>, <code>cocokPassword()</code>, <code>profilLengkap()</code>.</li><li><code>Pembayaran</code> dipegang oleh <code>List&lt;Pembayaran&gt;</code>; <code>getMetode()</code>, <code>terbayar()</code>, <code>mati()</code> tetap bermakna untuk semua subclass.</li><li>Subclass tidak memperketat precondition constructor atau mengubah arti method induk.</li></ul>
+<ul><li><code>Akun</code> dipegang oleh map <code>Map&lt;String, Akun&gt;</code>; isinya boleh <code>Pelanggan</code>, <code>Admin</code>, atau <code>Owner</code>.</li><li>Pemanggil hanya memakai kontrak <code>Akun</code>: <code>getUsername()</code>, <code>peran()</code>, <code>cocokPassword()</code>, <code>profilLengkap()</code>.</li><li><code>Pembayaran</code> dipegang oleh <code>List&lt;Pembayaran&gt;</code>; <code>getMetode()</code>, <code>terbayar()</code>, <code>mati()</code> tetap bermakna untuk semua subclass.</li><li><code>Meja</code> dipegang oleh katalog; <code>MejaReguler</code> dan <code>MejaVIP</code> tetap memenuhi <code>kategori()</code> dan <code>minimalOrang()</code>.</li><li><code>Pesanan</code> dipegang oleh layanan/pembayaran; <code>PesananDineIn</code> dan <code>PesananTakeaway</code> tetap memenuhi <code>memakaiMeja()</code>, <code>total()</code>, dan <code>ubahStatus()</code>.</li><li>Subclass tidak memperketat precondition constructor atau mengubah arti method induk.</li></ul>
 <h2>3. Abstract Class</h2>
-<p>Ada dua abstract class: <code>Akun</code> dan <code>Pembayaran</code>.</p>
+<p>Ada empat abstract class: <code>Akun</code>, <code>Pembayaran</code>, <code>Meja</code>, dan <code>Pesanan</code>. Dua yang pertama dibahas di sini; <code>Meja</code> dan <code>Pesanan</code> mengikuti pola yang sama dan dijelaskan pada dokumen per modul.</p>
 <h3>Mengapa <code>Akun</code> abstract?</h3>
 <p><code>Akun</code> tidak boleh dibuat langsung karena “akun” tanpa peran tidak punya arti di aplikasi. Yang boleh dibuat hanya <code>Pelanggan</code>, <code>Admin</code>, atau <code>Owner</code>. Dengan <code>abstract</code>, compiler mencegah <code>new Akun(...)</code>.</p>
 <p><code>Akun</code> menyimpan <strong>state bersama</strong> (id, username, hash, profil) dan <strong>perilaku konkret</strong> (hashing dicek lewat <code>cocokPassword</code>, profil lengkap, getter). Yang tidak bisa ditentukan di induk adalah dua hal yang bergantung pada peran:</p>
@@ -387,7 +409,7 @@ pembayaran.catatTransaksi(transaksi);</code></pre>
 <p>Satu kelas sebaiknya punya satu alasan untuk berubah.</p>
 <table><thead><tr><th>Kelas</th><th>Tanggung jawab</th></tr></thead><tbody><tr><td><code>Password</code></td><td>hash dan verifikasi password</td></tr><tr><td><code>Rupiah</code></td><td>format angka rupiah</td></tr><tr><td><code>Menu</code></td><td>data menu + stok</td></tr><tr><td><code>Pesanan</code></td><td>data pesanan + total + transisi status</td></tr><tr><td><code>StatusPesanan</code></td><td>aturan transisi status</td></tr><tr><td><code>Profil</code></td><td>data profil</td></tr><tr><td><code>DenahMeja</code></td><td>katalog meja</td></tr><tr><td><code>NotifikasiPembayaran</code>, <code>TransaksiSnap</code></td><td>membawa data (DTO)</td></tr><tr><td><code>LayananLogin</code></td><td>orkestrasi akun/login</td></tr><tr><td><code>LayananReservasi</code></td><td>orkestrasi meja/reservasi</td></tr><tr><td><code>LayananPemesanan</code></td><td>orkestrasi pesanan/stok</td></tr><tr><td><code>LayananPembayaran</code></td><td>orkestrasi pembayaran/notifikasi</td></tr></tbody></table>
 <p>Pemisahan terlihat dari struktur paket: model, layanan, exception, dan utilitas tidak dicampur.</p>
-<p>Namun tidak sempurna. <code>LayananPemesanan</code> menangani tiga hal sekaligus: katalog menu (<code>tambahMenu</code>, <code>cariMenu</code>), pembuatan pesanan, dan penyelesaian pesanan oleh admin. Untuk proyek sekelas ini masih wajar, tetapi jika katalog berkembang, <code>KatalogMenu</code> bisa dipisah dari <code>LayananPemesanan</code>.</p>
+<p><code>LayananPemesanan</code> sekarang dibantu <code>KatalogMenu</code>: katalog menu punya kelas sendiri, sedangkan layanan menangani pembuatan pesanan, stok, dan penyelesaian. Ini memperbaiki SRP dibanding versi awal yang merangkap katalog.</p>
 <p><code>LayananPembayaran</code> juga menangani verifikasi tanda tangan, pencocokan nominal, dan rekomputasi status pesanan. Verifikasi tanda tangan bisa dipindah ke kelas <code>TandaTanganMidtrans</code> bila modul pembayaran membesar.</p>
 <h3>O — Open/Closed Principle</h3>
 <p>Kelas seharusnya terbuka untuk ekstensi, tertutup untuk modifikasi.</p>
@@ -418,8 +440,10 @@ pembayaran.catatTransaksi(transaksi);</code></pre>
 LayananPembayaran layananPembayaran =
         new LayananPembayaran(gateway, layananPemesanan, SECRET);</code></pre>
 <p>Ini <strong>constructor injection</strong> sederhana. Di kode uji, gateway yang sama bisa disetel gagal tanpa mengubah layanan.</p>
-<p><strong>Yang belum diterapkan sepenuhnya:</strong></p>
-<ul><li><code>LayananPembayaran</code> masih bergantung pada kelas konkret <code>LayananPemesanan</code>, bukan interface.</li><li><code>LayananPemesanan</code> bergantung pada kelas konkret <code>LayananReservasi</code>.</li><li><code>LayananReservasi</code> bergantung pada <code>DenahMeja</code> konkret.</li></ul>
+<p><strong>Yang sudah membaik:</strong></p>
+<ul><li><code>LayananPemesanan</code> sekarang bergantung pada interface <code>PemeriksaMeja</code>, bukan <code>LayananReservasi</code> konkret.</li><li><code>LayananReservasi</code> sekarang bergantung pada interface <code>KatalogMeja</code>, bukan <code>DenahMeja</code> konkret.</li></ul>
+<p><strong>Yang masih terbuka:</strong></p>
+<ul><li><code>LayananPembayaran</code> masih bergantung pada kelas konkret <code>LayananPemesanan</code>, bukan interface.</li></ul>
 <p>Untuk aplikasi tanpa database dan tanpa framework, ini trade-off yang wajar: membuat interface untuk setiap layanan akan menambah banyak file tanpa variasi implementasi. Jika proyek berkembang, interface seperti <code>PenyimpananPesanan</code>, <code>PenyimpananReservasi</code>, dan <code>PenyediaPembayaran</code> dapat ditambahkan.</p>
 <h2>8. Exception per Modul</h2>
 <p>Proyek membedakan dua kelompok kesalahan:</p>
@@ -565,7 +589,7 @@ public BigDecimal subtotal() {
 <p>Struktur paket mencerminkan pemisahan lapisan:</p>
 <table><thead><tr><th>Lapisan</th><th>Isi</th><th>Contoh</th></tr></thead><tbody><tr><td>Model/domain</td><td>objek data dan aturan lokal</td><td><code>Menu</code>, <code>Pesanan</code>, <code>Reservasi</code>, <code>Akun</code></td></tr><tr><td>Layanan</td><td>orkestrasi banyak objek</td><td><code>LayananLogin</code>, <code>LayananReservasi</code>, <code>LayananPemesanan</code>, <code>LayananPembayaran</code></td></tr><tr><td>Kontrak</td><td>interface</td><td><code>GatewayPembayaran</code></td></tr><tr><td>Exception</td><td>kesalahan domain</td><td><code>LoginException</code>, <code>StokTidakCukupException</code></td></tr><tr><td>Utilitas</td><td>fungsi statis murni</td><td><code>Password</code>, <code>Rupiah</code></td></tr><tr><td>Demo/uji</td><td>pemakaian</td><td><code>Main</code>, <code>UjiNinaRasa</code></td></tr></tbody></table>
 <p>Arah dependensi dijaga: model tidak mengimpor layanan; layanan mengimpor model; <code>Main</code> merakit semuanya. Tidak ada kode UI atau SQL di dalam model, sehingga aturan bisnis bisa diuji tanpa database.</p>
-<p>Kode uji <code>UjiNinaRasa</code> juga mengikuti gaya OOP: satu method per modul (<code>ujiLogin</code>, <code>ujiReservasi</code>, <code>ujiPemesanan</code>, <code>ujiPembayaran</code>), helper <code>cek()</code> dan <code>harusGagal()</code>, serta interface <code>Aksi</code> untuk lambda. Hasilnya 79 pemeriksaan, termasuk jalur gagal (password lemah, akses ditolak, stok habis, tanda tangan palsu, gateway mati).</p>
+<p>Kode uji <code>UjiNinaRasa</code> juga mengikuti gaya OOP: satu method per modul (<code>ujiLogin</code>, <code>ujiReservasi</code>, <code>ujiPemesanan</code>, <code>ujiPembayaran</code>), helper <code>cek()</code> dan <code>harusGagal()</code>, serta interface <code>Aksi</code> untuk lambda. Hasilnya 83 pemeriksaan, termasuk jalur gagal (password lemah, akses ditolak, stok habis, tanda tangan palsu, gateway mati).</p>
 <h2>12. Kesesuaian dengan Gaya Jobsheet10</h2>
 <p>Kemiripan dengan Jobsheet10:</p>
 <ul><li>abstract class dengan subclass dan <code>@Override</code>;</li><li>interface dan implementasi konkret;</li><li>field <code>protected</code> pada kelas induk;</li><li><code>Main</code> yang membuat objek, memanggil method, dan mencetak hasil;</li><li>exception kustom untuk aturan yang dilanggar.</li></ul>

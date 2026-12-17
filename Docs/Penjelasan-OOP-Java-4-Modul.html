@@ -165,8 +165,8 @@ svg { display: block; margin: 2mm auto 4mm auto; max-width: 100%; }
 <ol><li>Gambaran dan kelas</li><li>Enkapsulasi</li><li>Pewarisan</li><li>Abstract class</li><li>Interface</li><li>Polimorfisme</li><li>Komposisi</li><li>SOLID</li><li>Exception</li><li>Ringkasan</li></ol>
 <p>Tujuannya agar setiap anggota tim dapat membaca bagian modulnya sendiri tanpa kehilangan konteks konsep OOP yang dipakai proyek secara keseluruhan.</p>
 <h2>Matriks konsep antar-modul</h2>
-<table><thead><tr><th>Konsep</th><th>Login</th><th>Reservasi</th><th>Pemesanan</th><th>Pembayaran</th></tr></thead><tbody><tr><td>Enkapsulasi</td><td>Ya</td><td>Ya</td><td>Ya</td><td>Ya</td></tr><tr><td>Pewarisan domain</td><td><code>Akun</code> → 3 subclass</td><td>Tidak ada</td><td>Tidak ada</td><td><code>Pembayaran</code> → 2 subclass</td></tr><tr><td>Pewarisan exception</td><td>Ya</td><td>Ya</td><td>Ya</td><td>Ya</td></tr><tr><td>Abstract class</td><td><code>Akun</code></td><td>Tidak ada</td><td>Tidak ada</td><td><code>Pembayaran</code></td></tr><tr><td>Interface</td><td>Tidak ada</td><td>Tidak ada</td><td>Tidak ada</td><td><code>GatewayPembayaran</code></td></tr><tr><td>Polimorfisme</td><td>Ya</td><td>Minimal (enum)</td><td>Ya (enum + exception)</td><td>Ya (kuat)</td></tr><tr><td>Komposisi</td><td><code>Akun</code> → <code>Profil</code></td><td><code>Reservasi</code> → <code>Meja</code>/<code>Pelanggan</code></td><td><code>Pesanan</code> → <code>ItemPesanan</code></td><td><code>Pembayaran</code> → <code>Pesanan</code></td></tr><tr><td>SOLID</td><td>Sebagian</td><td>Sebagian</td><td>Sebagian</td><td>Paling lengkap</td></tr><tr><td>Exception domain</td><td>4 kelas</td><td>1 kelas</td><td>2 kelas</td><td>3 kelas</td></tr></tbody></table>
-<p>Tidak setiap modul memakai semua konsep. Kolom “Tidak ada” tetap dibahas beserta alasannya, karena keputusan <strong>tidak memakai</strong> abstraksi juga bagian dari desain OOP.</p>
+<table><thead><tr><th>Konsep</th><th>Login</th><th>Reservasi</th><th>Pemesanan</th><th>Pembayaran</th></tr></thead><tbody><tr><td>Enkapsulasi</td><td>Ya</td><td>Ya</td><td>Ya</td><td>Ya</td></tr><tr><td>Pewarisan domain</td><td><code>Akun</code> → 3 subclass</td><td><code>Meja</code> → <code>MejaReguler</code>/<code>MejaVIP</code></td><td><code>Pesanan</code> → <code>PesananDineIn</code>/<code>PesananTakeaway</code></td><td><code>Pembayaran</code> → 2 subclass</td></tr><tr><td>Pewarisan exception</td><td>Ya</td><td>Ya</td><td>Ya</td><td>Ya</td></tr><tr><td>Abstract class</td><td><code>Akun</code></td><td><code>Meja</code></td><td><code>Pesanan</code></td><td><code>Pembayaran</code></td></tr><tr><td>Interface</td><td>Tidak ada</td><td><code>KatalogMeja</code>, <code>PemeriksaMeja</code></td><td><code>PemeriksaMeja</code></td><td><code>GatewayPembayaran</code></td></tr><tr><td>Polimorfisme</td><td>Ya</td><td>Ya (<code>Meja</code>, interface)</td><td>Ya (factory + subclass)</td><td>Ya (kuat)</td></tr><tr><td>Komposisi</td><td><code>Akun</code> → <code>Profil</code></td><td><code>Reservasi</code> → <code>Meja</code>/<code>Pelanggan</code></td><td><code>Pesanan</code> → <code>ItemPesanan</code></td><td><code>Pembayaran</code> → <code>Pesanan</code></td></tr><tr><td>SOLID</td><td>Sebagian</td><td>Lebih lengkap</td><td>Lebih lengkap</td><td>Paling lengkap</td></tr><tr><td>Exception domain</td><td>4 kelas</td><td>1 kelas + invariant</td><td>2 kelas + invariant</td><td>3 kelas</td></tr></tbody></table>
+<p>Hampir semua modul sekarang memakai abstract class/pewarisan. Hanya Login yang tidak membutuhkan interface domain karena kontraknya sudah diwakili abstract class <code>Akun</code>.</p>
 <h1>Modul 1 — Login</h1>
 <p>Paket: <code>ninarasa.login</code></p>
 <p>Kelas: <code>Akun</code>, <code>Pelanggan</code>, <code>Admin</code>, <code>Owner</code>, <code>Profil</code>, <code>Password</code>, <code>LayananLogin</code>, serta empat exception.</p>
@@ -258,119 +258,180 @@ protected Akun(int id, String username, String password) {
 <table><thead><tr><th>Konsep</th><th>Bukti</th></tr></thead><tbody><tr><td>Enkapsulasi</td><td>field <code>Akun</code>, <code>Profil.ubah()</code>, <code>Password</code> final</td></tr><tr><td>Pewarisan</td><td><code>Akun</code> → <code>Pelanggan</code>/<code>Admin</code>/<code>Owner</code>; exception berjenjang</td></tr><tr><td>Abstract class</td><td><code>Akun.peran()</code>, <code>Akun.minimalPanjangPassword()</code></td></tr><tr><td>Interface</td><td>tidak ada; kontrak lewat abstract class</td></tr><tr><td>Polimorfisme</td><td><code>Akun masuk = login(...)</code>, <code>peran()</code></td></tr><tr><td>Komposisi</td><td><code>Akun</code> memiliki <code>Profil</code>; layanan memiliki map akun</td></tr><tr><td>SOLID</td><td>SRP/OCP/LSP baik; DIP belum penuh; ISP tidak relevan</td></tr><tr><td>Exception</td><td>4 kelas, checked, pesan berbahasa pengguna</td></tr></tbody></table>
 <h1>Modul 2 — Reservasi Kursi</h1>
 <p>Paket: <code>ninarasa.reservasi</code></p>
-<p>Kelas: <code>Meja</code>, <code>DenahMeja</code>, <code>Reservasi</code>, <code>StatusReservasi</code>, <code>LayananReservasi</code>, <code>ReservasiException</code>.</p>
+<p>Kelas: <code>Meja</code> (abstract), <code>MejaReguler</code>, <code>MejaVIP</code>, <code>KatalogMeja</code> (interface), <code>DenahMeja</code>, <code>PemeriksaMeja</code> (interface), <code>Reservasi</code>, <code>StatusReservasi</code>, <code>LayananReservasi</code>, <code>ReservasiException</code>.</p>
 <h2>2.1 Gambaran dan kelas</h2>
-<p>Modul ini mengatur meja dan reservasi aktif. <code>DenahMeja</code> menyimpan katalog meja; <code>LayananReservasi</code> menyimpan semua baris reservasi dan menegakkan aturan:</p>
-<ul><li>satu meja hanya punya satu reservasi aktif;</li><li>satu pelanggan hanya memegang satu meja;</li><li>pindah meja melepas meja lama;</li><li>booking ulang meja yang sama memperbarui baris yang sama;</li><li>jumlah orang tidak boleh melebihi kapasitas.</li></ul>
-<pre class="code code--text"><code>DenahMeja ──memiliki──&gt; Meja
-LayananReservasi ──memiliki──&gt; DenahMeja
-Reservasi ──memiliki──&gt; Meja, Pelanggan
-StatusReservasi: AKTIF, SELESAI</code></pre>
+<p>Modul ini mengatur meja dan reservasi aktif. <code>DenahMeja</code> adalah katalog meja; <code>LayananReservasi</code> menyimpan semua baris reservasi dan menegakkan aturan:</p>
+<ul><li>satu meja hanya punya satu reservasi aktif;</li><li>satu pelanggan hanya memegang satu meja;</li><li>pindah meja melepas meja lama;</li><li>booking ulang meja yang sama memperbarui baris yang sama;</li><li>jumlah orang tidak boleh kurang dari minimal orang meja;</li><li>jumlah orang tidak boleh melebihi kapasitas meja.</li></ul>
+<pre class="code code--text"><code>Meja (abstract)
+├── MejaReguler   kategori &quot;Reguler&quot;, minimal 1 orang
+└── MejaVIP       kategori &quot;VIP&quot;, minimal 4 orang
+
+KatalogMeja (interface)
+└── DenahMeja     MO1..MO9 reguler, MO10 VIP
+
+PemeriksaMeja (interface)
+└── LayananReservasi
+
+Reservasi         satu baris pemesanan
+StatusReservasi   AKTIF, SELESAI</code></pre>
 <h2>2.2 Enkapsulasi</h2>
-<p><code>Meja</code> menyimpan <code>id</code> dan <code>kapasitas</code> sebagai <code>private final</code>; tidak ada setter. <code>DenahMeja</code> menyimpan <code>Map&lt;String, Meja&gt;</code> private dan hanya membuka <code>cari()</code> serta <code>semuaMeja()</code>.</p>
-<p><code>Reservasi</code> menjaga statusnya:</p>
+<p><code>Meja</code> menyimpan <code>id</code> dan <code>kapasitas</code> sebagai <code>private final</code>; subclass tidak bisa mengganti nilainya. Constructor memvalidasi id dan kapasitas.</p>
+<p><code>MejaVIP</code> menambah aturan sendiri:</p>
+<pre class="code code--java"><code>public MejaVIP(String id, int kapasitas, int minimalOrang) {
+    super(id, kapasitas);
+    if (minimalOrang &lt; 1 || minimalOrang &gt; kapasitas) {
+        throw new IllegalArgumentException(...);
+    }
+    this.minimalOrang = minimalOrang;
+}</code></pre>
+<p><code>DenahMeja</code> menyimpan <code>Map&lt;String, Meja&gt;</code> private dan hanya membuka <code>cari()</code> serta <code>semuaMeja()</code>. <code>Reservasi</code> menjaga statusnya lewat <code>lepas()</code>:</p>
 <pre class="code code--java"><code>public void lepas() {
     if (status == StatusReservasi.AKTIF) {
         status = StatusReservasi.SELESAI;
         dirilisPada = Instant.now();
     }
 }</code></pre>
-<p>Pemanggil tidak bisa menulis <code>reservasi.status = SELESAI</code> secara langsung. Perubahan rincian juga lewat <code>ubah()</code>, bukan setter per field.</p>
-<p><code>LayananReservasi</code> menyembunyikan <code>Map&lt;Integer, Reservasi&gt;</code> dan counter id. Semua operasi lewat method <code>pesan()</code>, <code>lepas()</code>, <code>aktifUntuk()</code>, dan <code>aktifUntukMeja()</code>.</p>
+<p>Pemanggil tidak bisa menulis <code>reservasi.status = SELESAI</code> dari luar. <code>LayananReservasi</code> menyembunyikan map reservasi dan counter id.</p>
 <h2>2.3 Pewarisan</h2>
-<p>Modul ini <strong>tidak memiliki pewarisan domain</strong>. <code>Reservasi</code> bukan subclass <code>Meja</code>, dan <code>LayananReservasi</code> bukan subclass <code>DenahMeja</code>; hubungannya komposisi.</p>
-<p>Pewarisan hanya ada pada exception:</p>
-<pre class="code code--java"><code>public class ReservasiException extends Exception { ... }</code></pre>
-<p>Tidak ada subclass <code>ReservasiException</code> karena semua kegagalan masih bisa dijelaskan oleh satu tipe. Jika nanti perlu menangani “meja bentrok” secara khusus, subclass seperti <code>MejaTerpakaiException</code> dapat ditambahkan tanpa mengubah pemanggil yang sudah menangkap tipe induk.</p>
-<h2>2.4 Abstract class</h2>
-<p>Tidak ada abstract class di modul ini. <code>Meja</code>, <code>Reservasi</code>, dan <code>LayananReservasi</code> semuanya konkret karena tidak ada variasi perilaku yang perlu diisi subclass.</p>
-<p>Membuat <code>AbstractMeja</code> atau <code>AbstractReservasi</code> hanya akan menambah lapisan tanpa perbedaan implementasi. Abstract class dipakai ketika ada state/perilaku bersama yang ingin diwarisi, bukan sebagai formalitas.</p>
-<h2>2.5 Interface</h2>
-<p>Tidak ada interface di modul reservasi. <code>LayananReservasi</code> adalah satu-satunya implementasi aturan reservasi; tidak ada alternatif penyimpanan atau algoritma yang perlu dikontrakkan.</p>
-<p>Jika nanti reservasi disimpan ke database dan di memori, interface <code>PenyimpananReservasi</code> dapat ditambahkan. Sekarang, menambah interface hanya memindahkan kompleksitas tanpa manfaat.</p>
-<h2>2.6 Polimorfisme</h2>
-<p>Polimorfisme domain minimal karena tidak ada subclass. Yang tetap ada:</p>
-<ul><li><code>StatusReservasi</code> adalah enum; <code>aktif()</code> membandingkan status, bukan string.</li><li>Exception dapat ditangkap sebagai <code>ReservasiException</code>.</li><li>Method <code>pesan()</code> menerima <code>Pelanggan</code> (tipe induk akun), sehingga pelanggan dari modul login dapat dipakai tanpa modul reservasi tahu detail subclass.</li></ul>
-<p>Tidak ada <code>instanceof</code> di modul ini; aturan “hanya pelanggan” ditegakkan oleh tipe parameter <code>Pelanggan</code>, bukan percabangan runtime.</p>
-<h2>2.7 Komposisi</h2>
-<p><code>LayananReservasi</code> memiliki <code>DenahMeja</code>:</p>
-<pre class="code code--java"><code>private final DenahMeja denah;
+<p>Sekarang ada pewarisan domain yang nyata:</p>
+<pre class="code code--java"><code>public abstract class Meja { ... }
 
-public LayananReservasi(DenahMeja denah) {
-    this.denah = denah;
+public class MejaReguler extends Meja {
+    @Override public String kategori() { return &quot;Reguler&quot;; }
+    @Override public int minimalOrang() { return 1; }
+}
+
+public class MejaVIP extends Meja {
+    @Override public String kategori() { return &quot;VIP&quot;; }
+    @Override public int minimalOrang() { return minimalOrang; }
 }</code></pre>
+<p><code>Meja</code> menyimpan state bersama (<code>id</code>, <code>kapasitas</code>) dan constructor; subclass mengisi dua perilaku yang berbeda: kategori dan minimal orang. <code>LayananReservasi</code> tidak perlu tahu kelas meja konkret:</p>
+<pre class="code code--java"><code>Meja meja = denah.cari(mejaId);
+if (jumlahOrang &lt; meja.minimalOrang()) { ... }</code></pre>
+<p>Pewarisan exception tetap ada:</p>
+<pre class="code code--text"><code>ReservasiException extends Exception</code></pre>
+<p>Tidak ada subclass exception karena semua kegagalan reservasi masih bisa dijelaskan satu tipe; subclass dapat ditambahkan nanti tanpa mengubah penangkap tipe induk.</p>
+<h2>2.4 Abstract class</h2>
+<p><code>Meja</code> abstract karena “meja” tanpa kategori tidak punya aturan minimal orang yang jelas. Dua method abstract mewakili variasi itu:</p>
+<pre class="code code--java"><code>public abstract String kategori();
+public abstract int minimalOrang();</code></pre>
+<p>Sisanya konkret: constructor, validasi id/kapasitas, dan getter. Ini pola template: induk mengatur state dan validasi umum, subclass mengisi kebijakan yang berbeda.</p>
+<p><code>Meja</code> tidak dibuat interface karena ia menyimpan state (<code>id</code>, <code>kapasitas</code>) dan constructor. Interface tidak bisa menyimpan state instance.</p>
+<h2>2.5 Interface</h2>
+<p>Ada dua interface dengan tanggung jawab sempit.</p>
+<p><strong>KatalogMeja</strong> — kontrak sumber denah:</p>
+<pre class="code code--java"><code>public interface KatalogMeja {
+    Meja cari(String id);
+    List&lt;Meja&gt; semuaMeja();
+}</code></pre>
+<p><code>DenahMeja implements KatalogMeja</code>. <code>LayananReservasi</code> menerima <code>KatalogMeja</code>, bukan <code>DenahMeja</code> konkret:</p>
+<pre class="code code--java"><code>public LayananReservasi(KatalogMeja denah) { ... }</code></pre>
+<p>Dengan begitu sumber denah bisa diganti (in-memory, database, fake test) tanpa mengubah aturan reservasi.</p>
+<p><strong>PemeriksaMeja</strong> — kontrak untuk modul pemesanan:</p>
+<pre class="code code--java"><code>public interface PemeriksaMeja {
+    Reservasi aktifUntuk(Pelanggan pelanggan);
+}</code></pre>
+<p><code>LayananReservasi implements PemeriksaMeja</code>. Modul pemesanan hanya butuh satu kemampuan ini, bukan seluruh method reservasi. Ini interface segregation yang nyata.</p>
+<h2>2.6 Polimorfisme</h2>
+<p>Referensi <code>Meja</code> menunjuk objek <code>MejaReguler</code> atau <code>MejaVIP</code>; pemanggilan <code>minimalOrang()</code> memilih override subclass:</p>
+<pre class="code code--java"><code>Meja meja = denah.cari(&quot;MO10&quot;);
+System.out.println(meja.kategori());      // VIP
+System.out.println(meja.minimalOrang());  // 4</code></pre>
+<p><code>LayananReservasi</code> memakai <code>Meja</code> sebagai tipe, bukan <code>MejaReguler</code>/<code>MejaVIP</code>. Jika nanti ada <code>MejaBar</code>, aturan reservasi tidak berubah.</p>
+<p>Interface juga dipakai secara polimorfik:</p>
+<ul><li><code>LayananReservasi</code> melihat <code>KatalogMeja</code>, bukan <code>DenahMeja</code>;</li><li><code>LayananPemesanan</code> melihat <code>PemeriksaMeja</code>, bukan <code>LayananReservasi</code>.</li></ul>
+<p>Tidak ada <code>instanceof</code> di modul ini; tipe parameter dan interface sudah cukup.</p>
+<h2>2.7 Komposisi</h2>
+<p><code>LayananReservasi</code> memiliki <code>KatalogMeja</code>:</p>
+<pre class="code code--java"><code>private final KatalogMeja denah;</code></pre>
 <p><code>Reservasi</code> memiliki <code>Meja</code> dan <code>Pelanggan</code>:</p>
 <pre class="code code--java"><code>private final Meja meja;
 private final Pelanggan pelanggan;</code></pre>
-<p>Ini komposisi/agregasi yang tepat. <code>Reservasi</code> tidak mewarisi <code>Meja</code>; ia menunjuk meja yang dipesan. <code>LayananReservasi</code> tidak mewarisi <code>DenahMeja</code>; ia memakai denah untuk mencari meja.</p>
+<p>Ini komposisi/agregasi yang tepat. <code>Reservasi</code> tidak mewarisi <code>Meja</code>; ia menunjuk meja yang dipesan. <code>LayananReservasi</code> tidak mewarisi <code>DenahMeja</code>; ia memakai katalog.</p>
 <h2>2.8 SOLID</h2>
-<p><strong>SRP.</strong> <code>Meja</code> hanya data meja; <code>DenahMeja</code> hanya katalog; <code>Reservasi</code> hanya satu baris reservasi; <code>LayananReservasi</code> mengatur alur. Pemisahan ini baik.</p>
-<p><strong>OCP.</strong> Aturan baru (misalnya reservasi per tanggal atau per jam) menuntut perubahan <code>LayananReservasi</code>, karena semua aturan berada di satu kelas. Untuk kebutuhan saat ini masih sederhana; jika aturan terus bertambah, kebijakan dapat dipecah menjadi kelas strategi.</p>
-<p><strong>LSP.</strong> Hanya exception yang memiliki subclass; substitusi tipe induk tetap aman.</p>
-<p><strong>ISP.</strong> Tidak ada interface, jadi tidak ada pemaksaan method yang tidak dipakai.</p>
-<p><strong>DIP.</strong> <code>LayananReservasi</code> bergantung pada kelas konkret <code>DenahMeja</code>, bukan interface. Ini trade-off yang wajar untuk katalog statis; interface <code>KatalogMeja</code> baru berguna jika denah bisa berasal dari database atau konfigurasi lain.</p>
+<p><strong>SRP.</strong> <code>Meja</code> dan subclass hanya model meja; <code>DenahMeja</code> hanya katalog; <code>Reservasi</code> hanya satu baris; <code>LayananReservasi</code> mengatur alur. Pemisahan ini baik.</p>
+<p><strong>OCP.</strong> Menambah kategori meja baru cukup membuat subclass <code>Meja</code> baru dan mendaftarkannya di <code>DenahMeja</code>; aturan <code>minimalOrang()</code> dan <code>kategori()</code> tidak perlu diubah di layanan. Menambah sumber katalog cukup implementasi <code>KatalogMeja</code>. Aturan reservasi yang benar-benar baru (misalnya per tanggal/jam) masih akan mengubah <code>LayananReservasi</code>; untuk itu strategi terpisah baru diperlukan.</p>
+<p><strong>LSP.</strong> <code>MejaReguler</code> dan <code>MejaVIP</code> dapat dipakai sebagai <code>Meja</code> tanpa merusak kontrak. Keduanya memenuhi <code>kategori()</code> dan <code>minimalOrang()</code>; subclass tidak memperketat kontrak induk.</p>
+<p><strong>ISP.</strong> <code>KatalogMeja</code> hanya dua method yang memang dipakai; <code>PemeriksaMeja</code> hanya satu method. Tidak ada interface besar yang memaksa implementasi method tidak relevan.</p>
+<p><strong>DIP.</strong> <code>LayananReservasi</code> bergantung pada <code>KatalogMeja</code> (abstraksi), bukan <code>DenahMeja</code> konkret. Modul pemesanan bergantung pada <code>PemeriksaMeja</code>, bukan <code>LayananReservasi</code>. Ini memperbaiki DIP yang sebelumnya lemah.</p>
 <h2>2.9 Exception</h2>
-<table><thead><tr><th>Exception</th><th>Induk</th><th>Kapan muncul</th></tr></thead><tbody><tr><td><code>ReservasiException</code></td><td><code>Exception</code></td><td>Login belum dilakukan, meja tidak dikenal, nama kosong, jumlah orang &lt; 1, melebihi kapasitas, meja dipakai orang lain, tanggal tidak valid, waktu tidak valid</td></tr></tbody></table>
-<p>Contoh:</p>
-<pre class="code code--java"><code>if (jumlahOrang &gt; meja.getKapasitas()) {
-    throw new ReservasiException(&quot;Jumlah orang melebihi kapasitas meja &quot;
-            + meja.getId() + &quot; (&quot; + meja.getKapasitas() + &quot; kursi).&quot;);
-}
-
-if (pemegang != null &amp;&amp; pemegang != milikSendiri) {
-    throw new ReservasiException(&quot;Meja &quot; + mejaId
-            + &quot; sedang dipakai. Silakan pilih meja lain.&quot;);
+<table><thead><tr><th>Exception</th><th>Induk</th><th>Kapan muncul</th></tr></thead><tbody><tr><td><code>ReservasiException</code></td><td><code>Exception</code></td><td>Login belum, meja tidak dikenal, nama kosong, jumlah orang &lt; 1, kurang dari minimal orang VIP, melebihi kapasitas, meja dipakai orang lain, tanggal tidak valid, waktu tidak valid</td></tr><tr><td><code>IllegalArgumentException</code></td><td><code>RuntimeException</code></td><td>Constructor <code>Meja</code>/<code>MejaVIP</code> menerima id, kapasitas, atau minimal orang yang tidak masuk akal</td></tr></tbody></table>
+<p>Contoh aturan VIP:</p>
+<pre class="code code--java"><code>if (jumlahOrang &lt; meja.minimalOrang()) {
+    throw new ReservasiException(&quot;Meja &quot; + meja.getId() + &quot; (&quot; + meja.kategori()
+            + &quot;) minimal &quot; + meja.minimalOrang() + &quot; orang.&quot;);
 }</code></pre>
-<p>Perhatikan urutan pengecekan: konflik meja diperiksa <strong>sebelum</strong> melepas reservasi lama pelanggan. Jika tidak, percobaan yang gagal bisa ikut melepas meja yang sedang dipegang. Ini contoh aturan bisnis yang penting dan tidak boleh disederhanakan.</p>
+<p>Urutan pengecekan tetap penting: konflik meja diperiksa sebelum melepas reservasi lama pelanggan, supaya percobaan gagal tidak ikut melepas meja yang sedang dipegang.</p>
 <h2>2.10 Ringkasan modul reservasi</h2>
-<table><thead><tr><th>Konsep</th><th>Bukti</th></tr></thead><tbody><tr><td>Enkapsulasi</td><td>field final <code>Meja</code>, <code>Reservasi.lepas()</code>, map private</td></tr><tr><td>Pewarisan</td><td>hanya <code>ReservasiException extends Exception</code></td></tr><tr><td>Abstract class</td><td>tidak ada; tidak ada variasi subclass</td></tr><tr><td>Interface</td><td>tidak ada; satu implementasi aturan</td></tr><tr><td>Polimorfisme</td><td>enum status dan parameter <code>Pelanggan</code></td></tr><tr><td>Komposisi</td><td><code>Reservasi</code> memiliki <code>Meja</code>/<code>Pelanggan</code>; layanan memiliki denah</td></tr><tr><td>SOLID</td><td>SRP baik; OCP/DIP terbatas; ISP tidak relevan</td></tr><tr><td>Exception</td><td><code>ReservasiException</code>, satu tipe untuk semua aturan</td></tr></tbody></table>
+<table><thead><tr><th>Konsep</th><th>Bukti</th></tr></thead><tbody><tr><td>Enkapsulasi</td><td>field final <code>Meja</code>, validasi <code>MejaVIP</code>, <code>Reservasi.lepas()</code>, map private</td></tr><tr><td>Pewarisan</td><td><code>Meja</code> → <code>MejaReguler</code>/<code>MejaVIP</code>; <code>ReservasiException</code></td></tr><tr><td>Abstract class</td><td><code>Meja.kategori()</code>, <code>Meja.minimalOrang()</code></td></tr><tr><td>Interface</td><td><code>KatalogMeja</code> → <code>DenahMeja</code>; <code>PemeriksaMeja</code> → <code>LayananReservasi</code></td></tr><tr><td>Polimorfisme</td><td><code>Meja meja = denah.cari(...)</code>; <code>minimalOrang()</code>/<code>kategori()</code></td></tr><tr><td>Komposisi</td><td><code>Reservasi</code> → <code>Meja</code>/<code>Pelanggan</code>; layanan → <code>KatalogMeja</code></td></tr><tr><td>SOLID</td><td>SRP, OCP, LSP, ISP, DIP terpenuhi untuk kebutuhan saat ini</td></tr><tr><td>Exception</td><td><code>ReservasiException</code> + <code>IllegalArgumentException</code> untuk invariant</td></tr></tbody></table>
 <h1>Modul 3 — Pemesanan</h1>
 <p>Paket: <code>ninarasa.pemesanan</code></p>
-<p>Kelas: <code>Menu</code>, <code>ItemPesanan</code>, <code>JenisPesanan</code>, <code>StatusPesanan</code>, <code>Pesanan</code>, <code>LayananPemesanan</code>, dua exception.</p>
+<p>Kelas: <code>Menu</code>, <code>ItemPesanan</code>, <code>KatalogMenu</code>, <code>JenisPesanan</code>, <code>StatusPesanan</code>, <code>Pesanan</code> (abstract), <code>PesananDineIn</code>, <code>PesananTakeaway</code>, <code>LayananPemesanan</code>, <code>PemesananException</code>, <code>StokTidakCukupException</code>, serta <code>PemeriksaMeja</code> (interface dari paket reservasi).</p>
 <h2>3.1 Gambaran dan kelas</h2>
 <p>Modul ini mengubah pilihan menu menjadi pesanan, memotong stok, dan mengubah status pesanan.</p>
 <pre class="code code--text"><code>Menu              id, nama, harga BigDecimal, stok
 ItemPesanan       Menu + jumlah, subtotal()
-Pesanan           pelanggan, jenis, meja, catatan, List&lt;ItemPesanan&gt;, status
-LayananPemesanan  katalog menu, pembuatan pesanan, stok, penyelesaian
-JenisPesanan      DINE_IN, TAKEAWAY
-StatusPesanan     state machine pesanan</code></pre>
+KatalogMenu       menyimpan dan mencari Menu
+
+Pesanan (abstract)
+├── PesananDineIn    wajib meja
+└── PesananTakeaway  tanpa meja
+
+JenisPesanan      enum + factory subclass
+StatusPesanan     state machine pesanan
+LayananPemesanan  pesanan, stok, penyelesaian</code></pre>
 <h2>3.2 Enkapsulasi</h2>
-<p><code>Menu</code> tidak membuka setter stok; perubahan hanya lewat:</p>
-<pre class="code code--java"><code>public void kurangiStok(int jumlah) { this.stok -= jumlah; }
-public void tambahStok(int jumlah)   { this.stok += jumlah; }
-public boolean tersedia()            { return stok &gt; 0; }</code></pre>
-<p>Constructor <code>Menu</code> menolak id negatif, nama kosong, harga negatif, dan stok negatif. <code>ItemPesanan</code> menolak menu null dan jumlah &lt; 1. <code>Pesanan</code> menolak daftar item kosong, Dine-in tanpa meja, dan Takeaway dengan meja.</p>
-<p><code>Pesanan</code> menyalin daftar item:</p>
+<p><code>Menu</code> tidak membuka setter stok; perubahan hanya lewat <code>kurangiStok()</code>, <code>tambahStok()</code>, dan <code>tersedia()</code>.</p>
+<p><code>Pesanan</code> menyimpan state umum dan menyalin daftar item:</p>
 <pre class="code code--java"><code>this.items = List.copyOf(items);</code></pre>
-<p>Pemanggil tidak bisa menambah item setelah pesanan dibuat. Status pesanan hanya berubah lewat <code>ubahStatus()</code>, yang memeriksa transisi.</p>
+<p>Status hanya berubah lewat <code>ubahStatus()</code> yang memeriksa transisi. Subclass menjaga aturan meja:</p>
+<pre class="code code--java"><code>public PesananDineIn(...) {
+    super(id, pelanggan, JenisPesanan.DINE_IN, meja, catatan, items);
+    if (getMeja() == null) {
+        throw new IllegalArgumentException(&quot;Pesanan Dine-in wajib punya meja.&quot;);
+    }
+}</code></pre>
+<p><code>PesananTakeaway</code> selalu memanggil <code>super(..., null, ...)</code> dan mengoverride <code>memakaiMeja()</code> menjadi <code>false</code>. Pemanggil tidak bisa membuat takeaway yang membawa meja lewat constructor itu.</p>
 <h2>3.3 Pewarisan</h2>
-<p>Tidak ada pewarisan domain di modul ini. <code>Menu</code>, <code>ItemPesanan</code>, <code>Pesanan</code>, dan <code>LayananPemesanan</code> semuanya konkret dan tidak saling mewarisi; hubungannya komposisi.</p>
-<p>Pewarisan exception:</p>
+<p>Sekarang ada pewarisan domain:</p>
+<pre class="code code--java"><code>public abstract class Pesanan { ... }
+
+public class PesananDineIn extends Pesanan {
+    @Override public boolean memakaiMeja() { return true; }
+}
+
+public class PesananTakeaway extends Pesanan {
+    @Override public boolean memakaiMeja() { return false; }
+}</code></pre>
+<p>State dan perilaku umum tinggal di <code>Pesanan</code>: id, pelanggan, jenis, catatan, item, total, status, <code>ubahStatus()</code>, <code>takeaway()</code>. Subclass mengisi aturan meja yang berbeda.</p>
+<p>Pewarisan exception tetap:</p>
 <pre class="code code--text"><code>PemesananException
 └── StokTidakCukupException</code></pre>
-<p><code>StokTidakCukupException</code> adalah kasus khusus yang layak ditangkap terpisah. Exception lain (profil belum lengkap, meja belum dipilih, menu tidak tersedia, transisi status salah) tetap <code>PemesananException</code>.</p>
+<p><code>Pesanan</code> juga memakai abstract method <code>memakaiMeja()</code>, sehingga <code>takeaway()</code> dapat diturunkan dari perilaku subclass, bukan dari percabangan jenis.</p>
 <h2>3.4 Abstract class</h2>
-<p>Tidak ada abstract class. Tidak ada state/perilaku bersama yang perlu diwarisi antarobjek pesanan. <code>Pesanan</code> dan <code>ItemPesanan</code> memiliki peran yang jelas berbeda; memaksakan abstract class hanya akan mengaburkan model.</p>
+<p><code>Pesanan</code> abstract karena pesanan harus jelas jenisnya: Dine-in atau Takeaway. Constructor-nya <code>protected</code> dan hanya dipanggil subclass.</p>
+<p>Method abstract:</p>
+<pre class="code code--java"><code>public abstract boolean memakaiMeja();</code></pre>
+<p>Method konkret: total, <code>ubahStatus()</code>, getter, dan <code>takeaway()</code> yang memakai hasil <code>memakaiMeja()</code>.</p>
+<p><code>Pesanan</code> tidak dibuat interface karena menyimpan state instance dan constructor. Interface hanya akan kehilangan state bersama yang sekarang diwarisi subclass.</p>
 <h2>3.5 Interface</h2>
-<p>Tidak ada interface di modul pemesanan. Modul ini bergantung pada <code>LayananReservasi</code> konkret untuk mengecek meja aktif. Jika ingin memperkuat DIP, interface <code>PemeriksaMeja</code> atau <code>PenyimpananPesanan</code> dapat ditambahkan, tetapi untuk aplikasi in-memory saat ini belum perlu.</p>
+<p><code>LayananPemesanan</code> memakai interface dari modul reservasi:</p>
+<pre class="code code--java"><code>public Pesanan buatPesanan(..., PemeriksaMeja pemeriksaMeja)</code></pre>
+<p>Dengan begitu pemesanan tidak bergantung pada <code>LayananReservasi</code> konkret. Ini memperbaiki DIP dan memudahkan fake pemeriksa pada pengujian.</p>
+<p><code>KatalogMenu</code> adalah <strong>kelas</strong>, bukan interface, karena tidak ada variasi sumber menu saat ini. Yang dipisahkan adalah tanggung jawabnya dari <code>LayananPemesanan</code> (SRP), bukan kontraknya.</p>
 <h2>3.6 Polimorfisme</h2>
-<p>Polimorfisme paling terasa lewat enum:</p>
-<pre class="code code--java"><code>public boolean bolehBerubahKe(StatusPesanan tujuan) {
-    return switch (this) {
-        case MENUNGGU_PEMBAYARAN -&gt; tujuan == DIBAYAR || tujuan == GAGAL || tujuan == DIBATALKAN;
-        case DIBAYAR -&gt; tujuan == SELESAI || tujuan == DIBATALKAN;
-        case SELESAI, GAGAL, DIBATALKAN -&gt; false;
-    };
-}</code></pre>
-<p><code>Pesanan.ubahStatus()</code> tidak perlu menulis aturan transisi sendiri; ia bertanya kepada status saat ini. Ini “tell, don’t ask”: objek status yang tahu aturannya.</p>
-<p><code>instanceof</code> dipakai untuk otorisasi penyelesaian:</p>
-<pre class="code code--java"><code>if (!(pelaku instanceof Admin)) {
-    throw new PemesananException(&quot;Hanya admin yang dapat menyelesaikan pesanan.&quot;);
-}</code></pre>
-<p><code>Menu</code> juga punya constructor overloading (<code>long</code> dan <code>BigDecimal</code>), tetapi itu overloading, bukan polimorfisme runtime.</p>
+<p><code>JenisPesanan</code> menjadi factory dan berperilaku seperti subtype:</p>
+<pre class="code code--java"><code>Pesanan pesanan = jenis.buat(nomorPesanan++, pelanggan, meja, catatan, items);</code></pre>
+<p>Referensi <code>Pesanan</code> bisa berisi <code>PesananDineIn</code> atau <code>PesananTakeaway</code>. Pemanggilan <code>memakaiMeja()</code> memilih override subclass.</p>
+<p>Enum juga menyimpan aturan yang berbeda per konstanta:</p>
+<pre class="code code--java"><code>DINE_IN ... butuhMeja() = true,  melepasMeja() = false
+TAKEAWAY ... butuhMeja() = false, melepasMeja() = true</code></pre>
+<p><code>LayananPemesanan</code> memakai <code>jenis.butuhMeja()</code> dan <code>jenis.melepasMeja()</code> tanpa <code>if (jenis == ...)</code>.</p>
+<p><code>instanceof</code> masih dipakai untuk otorisasi admin:</p>
+<pre class="code code--java"><code>if (!(pelaku instanceof Admin)) { ... }</code></pre>
+<p>Ini pemeriksaan identitas/kapabilitas, bukan variasi perilaku pesanan.</p>
 <h2>3.7 Komposisi</h2>
-<p><code>Pesanan</code> memiliki <code>List&lt;ItemPesanan&gt;</code>; <code>ItemPesanan</code> memiliki <code>Menu</code>; <code>LayananPemesanan</code> memiliki map menu dan map pesanan.</p>
+<p><code>Pesanan</code> memiliki <code>List&lt;ItemPesanan&gt;</code>; <code>ItemPesanan</code> memiliki <code>Menu</code>; <code>KatalogMenu</code> memiliki map menu; <code>LayananPemesanan</code> memiliki katalog dan map pesanan.</p>
 <pre class="code code--java"><code>public BigDecimal total() {
     BigDecimal total = BigDecimal.ZERO;
     for (ItemPesanan item : items) {
@@ -378,16 +439,15 @@ public boolean tersedia()            { return stok &gt; 0; }</code></pre>
     }
     return total;
 }</code></pre>
-<p>Total selalu dihitung dari baris, bukan disimpan sebagai angka terpisah yang bisa menyimpang. <code>ItemPesanan.subtotal()</code> memakai harga <code>Menu</code> saat ini. Ini agregasi yang disengaja: menu adalah entitas bersama.</p>
-<p><code>LayananPemesanan</code> juga bergantung pada <code>LayananReservasi</code> untuk mengambil meja aktif. Hubungan ini komposisi layanan, bukan warisan.</p>
+<p>Total selalu dihitung dari baris. <code>KatalogMenu</code> dipisahkan agar layanan tidak merangkap katalog.</p>
 <h2>3.8 SOLID</h2>
-<p><strong>SRP.</strong> <code>Menu</code>, <code>ItemPesanan</code>, <code>Pesanan</code>, dan <code>StatusPesanan</code> punya tanggung jawab sempit. <code>LayananPemesanan</code> lebih lebar: katalog menu, pembuatan pesanan, pengembalian stok, dan penyelesaian pesanan. Untuk proyek ini masih terbaca, tetapi katalog bisa dipisah menjadi <code>KatalogMenu</code> jika berkembang.</p>
-<p><strong>OCP.</strong> Menambah status baru mengharuskan perubahan <code>StatusPesanan</code> dan <code>switch</code> di <code>bolehBerubahKe()</code>. Menambah jenis pesanan mengharuskan perubahan <code>JenisPesanan</code> dan validasi <code>Pesanan</code>. Ini belum sepenuhnya tertutup untuk modifikasi, tetapi state machine tetap terpusat dan mudah diaudit.</p>
-<p><strong>LSP.</strong> <code>StokTidakCukupException</code> dapat ditangkap sebagai <code>PemesananException</code>; subclass tidak mengubah kontrak.</p>
-<p><strong>ISP.</strong> Tidak ada interface; tidak ada pemaksaan method.</p>
-<p><strong>DIP.</strong> <code>LayananPemesanan</code> bergantung pada <code>LayananReservasi</code> konkret. Ini titik yang bisa diperbaiki dengan interface bila modul reservasi punya beberapa implementasi.</p>
+<p><strong>SRP.</strong> <code>KatalogMenu</code> sekarang hanya katalog; <code>LayananPemesanan</code> menangani pembuatan pesanan, stok, dan penyelesaian. <code>Pesanan</code> hanya data/status pesanan. Tanggung jawab lebih sempit daripada sebelumnya.</p>
+<p><strong>OCP.</strong> Menambah jenis pesanan baru berarti menambah subclass <code>Pesanan</code> dan konstanta <code>JenisPesanan</code> dengan factory; <code>LayananPemesanan</code> tidak perlu <code>if/else</code> jenis. Menambah status tetap mengubah <code>StatusPesanan</code>/<code>bolehBerubahKe()</code>; state machine sengaja terpusat.</p>
+<p><strong>LSP.</strong> <code>PesananDineIn</code> dan <code>PesananTakeaway</code> dapat dipakai sebagai <code>Pesanan</code>. Keduanya memenuhi kontrak <code>memakaiMeja()</code>, <code>total()</code>, <code>ubahStatus()</code>, dan tidak memperketat method induk.</p>
+<p><strong>ISP.</strong> <code>PemeriksaMeja</code> hanya satu method; <code>LayananPemesanan</code> tidak dipaksa bergantung pada seluruh API reservasi.</p>
+<p><strong>DIP.</strong> <code>LayananPemesanan</code> bergantung pada <code>PemeriksaMeja</code> (abstraksi), bukan <code>LayananReservasi</code> konkret. <code>KatalogMenu</code> masih kelas konkret; interface <code>KatalogMenu</code> dapat ditambahkan jika sumber menu beragam.</p>
 <h2>3.9 Exception</h2>
-<table><thead><tr><th>Exception</th><th>Induk</th><th>Kapan muncul</th></tr></thead><tbody><tr><td><code>PemesananException</code></td><td><code>Exception</code></td><td>Login belum, profil belum lengkap, jenis pesanan tidak dikenal, item kosong/tidak valid, meja belum dipilih, menu tidak tersedia, pesanan tidak ditemukan, bukan admin yang menyelesaikan, transisi status tidak sah</td></tr><tr><td><code>StokTidakCukupException</code></td><td><code>PemesananException</code></td><td>Jumlah yang diminta melebihi stok menu</td></tr><tr><td><code>IllegalArgumentException</code></td><td><code>RuntimeException</code></td><td>Constructor <code>Menu</code>, <code>ItemPesanan</code>, <code>Pesanan</code> menerima argumen yang melanggar invariant</td></tr></tbody></table>
+<table><thead><tr><th>Exception</th><th>Induk</th><th>Kapan muncul</th></tr></thead><tbody><tr><td><code>PemesananException</code></td><td><code>Exception</code></td><td>Login belum, profil belum lengkap, jenis pesanan tidak dikenal, item kosong/tidak valid, meja belum dipilih, menu tidak tersedia, pesanan tidak ditemukan, bukan admin yang menyelesaikan, transisi status tidak sah</td></tr><tr><td><code>StokTidakCukupException</code></td><td><code>PemesananException</code></td><td>Jumlah yang diminta melebihi stok menu</td></tr><tr><td><code>IllegalArgumentException</code></td><td><code>RuntimeException</code></td><td>Constructor <code>Menu</code>, <code>ItemPesanan</code>, <code>PesananDineIn</code>, <code>Pesanan</code> menerima argumen yang melanggar invariant</td></tr></tbody></table>
 <p>Contoh pembedaan stok:</p>
 <pre class="code code--java"><code>if (!menu.tersedia()) {
     throw new PemesananException(menu.getNama() + &quot; sedang tidak tersedia.&quot;);
@@ -395,9 +455,9 @@ public boolean tersedia()            { return stok &gt; 0; }</code></pre>
 if (menu.getStok() &lt; jumlah) {
     throw new StokTidakCukupException(&quot;Stok &quot; + menu.getNama() + &quot; tidak mencukupi.&quot;);
 }</code></pre>
-<p>Validasi stok dilakukan untuk <strong>semua</strong> item terlebih dahulu, baru stok dikurangi. Jika satu item kurang, tidak ada stok yang terlanjur berkurang. Ini konsistensi yang dijaga oleh urutan kode, bukan oleh transaksi database.</p>
+<p>Validasi stok dilakukan untuk semua item terlebih dahulu, baru stok dikurangi. Jika satu item kurang, tidak ada stok yang terlanjur berkurang.</p>
 <h2>3.10 Ringkasan modul pemesanan</h2>
-<table><thead><tr><th>Konsep</th><th>Bukti</th></tr></thead><tbody><tr><td>Enkapsulasi</td><td>stok lewat method, <code>Pesanan.ubahStatus()</code>, <code>List.copyOf</code></td></tr><tr><td>Pewarisan</td><td><code>PemesananException</code> → <code>StokTidakCukupException</code></td></tr><tr><td>Abstract class</td><td>tidak ada; model sudah konkret dan berbeda peran</td></tr><tr><td>Interface</td><td>tidak ada; dependensi masih konkret</td></tr><tr><td>Polimorfisme</td><td>enum state machine, exception subclass, <code>instanceof Admin</code></td></tr><tr><td>Komposisi</td><td><code>Pesanan</code> → <code>ItemPesanan</code> → <code>Menu</code>; layanan memiliki map</td></tr><tr><td>SOLID</td><td>SRP sebagian; OCP/DIP terbatas</td></tr><tr><td>Exception</td><td>2 exception domain + <code>IllegalArgumentException</code></td></tr></tbody></table>
+<table><thead><tr><th>Konsep</th><th>Bukti</th></tr></thead><tbody><tr><td>Enkapsulasi</td><td>stok lewat method, <code>Pesanan.ubahStatus()</code>, <code>List.copyOf</code>, validasi subclass</td></tr><tr><td>Pewarisan</td><td><code>Pesanan</code> → <code>PesananDineIn</code>/<code>PesananTakeaway</code>; <code>PemesananException</code> → <code>StokTidakCukupException</code></td></tr><tr><td>Abstract class</td><td><code>Pesanan.memakaiMeja()</code></td></tr><tr><td>Interface</td><td><code>PemeriksaMeja</code> → <code>LayananReservasi</code></td></tr><tr><td>Polimorfisme</td><td><code>jenis.buat(...)</code>, referensi <code>Pesanan</code>, override <code>memakaiMeja()</code></td></tr><tr><td>Komposisi</td><td><code>Pesanan</code> → <code>ItemPesanan</code> → <code>Menu</code>; <code>LayananPemesanan</code> → <code>KatalogMenu</code></td></tr><tr><td>SOLID</td><td>SRP, OCP, LSP, ISP, DIP terpenuhi untuk kebutuhan saat ini</td></tr><tr><td>Exception</td><td>2 exception domain + <code>IllegalArgumentException</code></td></tr></tbody></table>
 <h1>Modul 4 — Pembayaran</h1>
 <p>Paket: <code>ninarasa.pembayaran</code></p>
 <p>Kelas: <code>GatewayPembayaran</code> (interface), <code>MidtransSimulasi</code>, <code>Pembayaran</code> (abstract), <code>PembayaranQris</code>, <code>PembayaranGopay</code>, <code>StatusPembayaran</code>, <code>TransaksiSnap</code>, <code>NotifikasiPembayaran</code>, <code>LayananPembayaran</code>, tiga exception.</p>
@@ -521,10 +581,10 @@ protected final BigDecimal jumlah;</code></pre>
 <h2>4.10 Ringkasan modul pembayaran</h2>
 <table><thead><tr><th>Konsep</th><th>Bukti</th></tr></thead><tbody><tr><td>Enkapsulasi</td><td>status lewat <code>terapkanStatus()</code>, DTO final, secret private</td></tr><tr><td>Pewarisan</td><td><code>Pembayaran</code> → <code>Qris</code>/<code>Gopay</code>; exception berjenjang</td></tr><tr><td>Abstract class</td><td><code>Pembayaran.getMetode()</code></td></tr><tr><td>Interface</td><td><code>GatewayPembayaran</code> + <code>Aksi</code> di kode uji</td></tr><tr><td>Polimorfisme</td><td>gateway, subclass pembayaran, enum status</td></tr><tr><td>Komposisi</td><td>layanan memiliki gateway; <code>Pembayaran</code> memiliki <code>Pesanan</code></td></tr><tr><td>SOLID</td><td>SRP/OCP/LSP/ISP/DIP paling lengkap; OCP dan DIP masih bisa diperkuat</td></tr><tr><td>Exception</td><td>3 exception domain + <code>IllegalStateException</code></td></tr></tbody></table>
 <h1>Perbandingan antar-modul</h1>
-<table><thead><tr><th>Aspek</th><th>Login</th><th>Reservasi</th><th>Pemesanan</th><th>Pembayaran</th></tr></thead><tbody><tr><td>Kelas dengan state paling banyak</td><td><code>Akun</code></td><td><code>Reservasi</code></td><td><code>Pesanan</code></td><td><code>Pembayaran</code></td></tr><tr><td>Menggunakan abstract class</td><td>Ya</td><td>Tidak</td><td>Tidak</td><td>Ya</td></tr><tr><td>Menggunakan interface</td><td>Tidak</td><td>Tidak</td><td>Tidak</td><td>Ya</td></tr><tr><td>Menggunakan <code>instanceof</code></td><td>Ya (<code>Owner</code>)</td><td>Tidak</td><td>Ya (<code>Admin</code>)</td><td>Tidak</td></tr><tr><td>Exception domain</td><td>4</td><td>1</td><td>2</td><td>3</td></tr><tr><td>Bagian SOLID terkuat</td><td>LSP</td><td>SRP</td><td>Enkapsulasi</td><td>DIP/ISP</td></tr><tr><td>Bagian SOLID terlemah</td><td>DIP</td><td>OCP</td><td>DIP</td><td>OCP</td></tr></tbody></table>
+<table><thead><tr><th>Aspek</th><th>Login</th><th>Reservasi</th><th>Pemesanan</th><th>Pembayaran</th></tr></thead><tbody><tr><td>Kelas dengan state paling banyak</td><td><code>Akun</code></td><td><code>Reservasi</code></td><td><code>Pesanan</code></td><td><code>Pembayaran</code></td></tr><tr><td>Menggunakan abstract class</td><td>Ya</td><td>Ya (<code>Meja</code>)</td><td>Ya (<code>Pesanan</code>)</td><td>Ya</td></tr><tr><td>Menggunakan interface</td><td>Tidak</td><td>Ya (<code>KatalogMeja</code>, <code>PemeriksaMeja</code>)</td><td>Ya (<code>PemeriksaMeja</code>)</td><td>Ya</td></tr><tr><td>Menggunakan <code>instanceof</code></td><td>Ya (<code>Owner</code>)</td><td>Tidak</td><td>Ya (<code>Admin</code>)</td><td>Tidak</td></tr><tr><td>Exception domain</td><td>4</td><td>1</td><td>2</td><td>3</td></tr><tr><td>Bagian SOLID terkuat</td><td>LSP</td><td>OCP/DIP</td><td>OCP/DIP</td><td>DIP/ISP</td></tr><tr><td>Bagian SOLID terlemah</td><td>DIP</td><td>Aturan tanggal/waktu masih di layanan</td><td>Status masih <code>switch</code></td><td>OCP metode bayar</td></tr></tbody></table>
 <h2>Kesimpulan</h2>
-<p>Keempat modul tidak memaksakan semua konsep OOP. Pola yang muncul:</p>
-<ul><li><strong>Login</strong> memakai abstract class dan pewarisan karena ada tiga peran dengan state bersama.</li><li><strong>Reservasi</strong> memakai komposisi dan exception; abstract class/interface tidak diperlukan karena tidak ada variasi implementasi.</li><li><strong>Pemesanan</strong> memakai enkapsulasi kuat, enum state machine, dan exception berjenjang; pewarisan domain tidak diperlukan.</li><li><strong>Pembayaran</strong> memakai hampir semua konsep: abstract class, interface, pewarisan, polimorfisme, dependency injection, dan exception berjenjang.</li></ul>
-<p>Ini justru menunjukkan pemahaman OOP: abstraksi dipakai ketika ada variasi dan state bersama, bukan sekadar agar setiap modul terlihat “menggunakan abstract class” atau “menggunakan interface”.</p>
+<p>Keempat modul kini memakai abstraksi yang sesuai dengan variasi nyata di domainnya:</p>
+<ul><li><strong>Login</strong> memakai abstract class dan pewarisan karena ada tiga peran dengan state bersama.</li><li><strong>Reservasi</strong> memakai abstract <code>Meja</code> dengan <code>MejaReguler</code>/<code>MejaVIP</code>, serta interface <code>KatalogMeja</code> dan <code>PemeriksaMeja</code>. Perbedaan VIP (minimal 4 orang) adalah aturan nyata, bukan label.</li><li><strong>Pemesanan</strong> memakai abstract <code>Pesanan</code> dengan <code>PesananDineIn</code>/<code>PesananTakeaway</code>, factory <code>JenisPesanan</code>, <code>KatalogMenu</code> untuk SRP, dan <code>PemeriksaMeja</code> untuk DIP.</li><li><strong>Pembayaran</strong> tetap menjadi contoh terlengkap: abstract class, interface, pewarisan, polimorfisme, dependency injection, dan exception berjenjang.</li></ul>
+<p>Prinsipnya: abstraksi dipakai saat ada state/perilaku bersama atau variasi implementasi. Setelah update ini, variasi itu memang ada di Reservasi dan Pemesanan, sehingga inheritance/abstract class/interface menjadi beralasan, bukan sekadar formalitas.</p>
 </body>
 </html>
