@@ -10,25 +10,42 @@ import ninarasa.login.Admin;
 import ninarasa.login.Pelanggan;
 import ninarasa.pemesanan.exception.PemesananException;
 import ninarasa.pemesanan.exception.StokTidakCukupException;
-import ninarasa.reservasi.LayananReservasi;
+import ninarasa.reservasi.PemeriksaMeja;
 import ninarasa.reservasi.Reservasi;
 
 /**
- * Modul pemesanan: katalog menu, pembuatan pesanan, pemotongan stok, dan
- * penyelesaian pesanan oleh admin.
+ * Modul pemesanan: pembuatan pesanan, pemotongan stok, dan penyelesaian.
+ *
+ * <p>Katalog menu dipisahkan ke {@link KatalogMenu}. Ketergantungan ke modul
+ * reservasi memakai interface {@link PemeriksaMeja}, bukan LayananReservasi
+ * konkret, sehingga aturan ini dapat diuji dengan pemeriksa palsu.</p>
+ *
+ * <p>Pemilihan subclass Pesanan dilakukan oleh {@link JenisPesanan}; layanan
+ * tidak lagi memakai if/else untuk Dine-in vs Takeaway.</p>
  */
 public class LayananPemesanan {
 
-    private final Map<Integer, Menu> daftarMenu = new LinkedHashMap<>();
+    private final KatalogMenu katalog;
     private final Map<Integer, Pesanan> daftarPesanan = new LinkedHashMap<>();
     private int nomorPesanan = 1;
 
+    public LayananPemesanan() {
+        this(new KatalogMenu());
+    }
+
+    public LayananPemesanan(KatalogMenu katalog) {
+        if (katalog == null) {
+            throw new IllegalArgumentException("Katalog menu wajib diisi.");
+        }
+        this.katalog = katalog;
+    }
+
     public void tambahMenu(Menu menu) {
-        daftarMenu.put(menu.getId(), menu);
+        katalog.tambah(menu);
     }
 
     public Pesanan buatPesanan(Pelanggan pelanggan, JenisPesanan jenis, List<ItemPesanan> items,
-                               String catatan, LayananReservasi layananReservasi)
+                               String catatan, PemeriksaMeja pemeriksaMeja)
             throws PemesananException {
 
         if (pelanggan == null) {
@@ -43,11 +60,15 @@ public class LayananPemesanan {
         if (items == null || items.isEmpty()) {
             throw new PemesananException("Pesanan harus memiliki minimal satu item.");
         }
+        if (pemeriksaMeja == null) {
+            throw new PemesananException("Pemeriksa meja tidak tersedia.");
+        }
 
+        Reservasi reservasiAktif = pemeriksaMeja.aktifUntuk(pelanggan);
+
+        // Aturan "butuh meja" dimiliki JenisPesanan, bukan if/else di layanan.
         String meja = null;
-        Reservasi reservasiAktif = layananReservasi.aktifUntuk(pelanggan);
-
-        if (jenis == JenisPesanan.DINE_IN) {
+        if (jenis.butuhMeja()) {
             if (reservasiAktif == null) {
                 throw new PemesananException("Pilih meja terlebih dahulu sebelum memesan.");
             }
@@ -79,12 +100,13 @@ public class LayananPemesanan {
             entri.getKey().kurangiStok(entri.getValue());
         }
 
-        Pesanan pesanan = new Pesanan(nomorPesanan++, pelanggan, jenis, meja, catatan, items);
+        // JenisPesanan adalah factory: DineIn/Takeaway memilih subclass Pesanan.
+        Pesanan pesanan = jenis.buat(nomorPesanan++, pelanggan, meja, catatan, items);
         daftarPesanan.put(pesanan.getId(), pesanan);
 
         // Takeaway melepas meja setelah pesanan berhasil dibuat, bukan sebelumnya:
         // kalau validasi gagal, pelanggan tetap memegang mejanya.
-        if (jenis == JenisPesanan.TAKEAWAY && reservasiAktif != null) {
+        if (jenis.melepasMeja() && reservasiAktif != null) {
             reservasiAktif.lepas();
         }
 
@@ -93,7 +115,7 @@ public class LayananPemesanan {
 
     /**
      * Admin menandai pesanan yang sudah dibayar sebagai selesai (disajikan).
-     * Hanya admin; owner tidak bisa (sama seperti api/admin/orders.php).
+     * Hanya admin; owner tidak bisa.
      */
     public void selesaikan(Akun pelaku, Pesanan pesanan) throws PemesananException {
         if (!(pelaku instanceof Admin)) {
@@ -131,7 +153,7 @@ public class LayananPemesanan {
     }
 
     public Menu cariMenu(int id) {
-        return daftarMenu.get(id);
+        return katalog.cari(id);
     }
 
     public Pesanan cariPesanan(int id) {
@@ -139,7 +161,7 @@ public class LayananPemesanan {
     }
 
     public List<Menu> semuaMenu() {
-        return new ArrayList<>(daftarMenu.values());
+        return katalog.semua();
     }
 
     public List<Pesanan> semuaPesanan() {

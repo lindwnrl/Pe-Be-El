@@ -117,6 +117,9 @@ public class Main {
         Reservasi r1 = layananReservasi.pesan(budi, "MO8", "", 2, "2026-12-20", "19:00");
         System.out.println("Budi memesan meja " + r1.getMeja().getId()
                 + " untuk " + r1.getJumlahOrang() + " orang");
+        System.out.println("Kategori meja " + r1.getMeja().getId() + ": "
+                + r1.getMeja().kategori() + "; MO10: " + denah.cari("MO10").kategori()
+                + " minimal " + denah.cari("MO10").minimalOrang() + " orang");
 
         try {
             layananReservasi.pesan(sari, "MO8", "", 2, "2026-12-20", "19:00");
@@ -150,6 +153,7 @@ public class Main {
                 + " meja " + pesananBudi.getMeja()
                 + ", total " + Rupiah.format(pesananBudi.total())
                 + ", status " + pesananBudi.getStatus().label());
+        System.out.println("Subclass pesanan: " + pesananBudi.getClass().getSimpleName());
         System.out.println("Stok Bakso Solo Campur berkurang menjadi " + bakso.getStok());
 
         Pesanan pesananSari = layananPemesanan.buatPesanan(

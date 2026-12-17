@@ -18,15 +18,19 @@ import ninarasa.reservasi.exception.ReservasiException;
  * - satu meja hanya boleh punya satu reservasi AKTIF;
  * - satu pelanggan hanya memegang satu meja; pindah meja melepas yang lama;
  * - booking ulang meja yang sama memperbarui barisnya, bukan membuat baru;
+ * - jumlah orang tidak boleh kurang dari minimal orang meja (VIP minimal 4);
  * - jumlah orang tidak boleh melebihi kapasitas meja.
+ *
+ * Layanan bergantung pada interface {@link KatalogMeja}, bukan DenahMeja
+ * konkret, sehingga sumber denah bisa diganti tanpa mengubah aturan.
  */
-public class LayananReservasi {
+public class LayananReservasi implements PemeriksaMeja {
 
-    private final DenahMeja denah;
+    private final KatalogMeja denah;
     private final Map<Integer, Reservasi> semuaReservasi = new LinkedHashMap<>();
     private int nomorReservasi = 1;
 
-    public LayananReservasi(DenahMeja denah) {
+    public LayananReservasi(KatalogMeja denah) {
         this.denah = denah;
     }
 
@@ -52,6 +56,10 @@ public class LayananReservasi {
 
         if (jumlahOrang < 1) {
             throw new ReservasiException("Jumlah orang minimal 1.");
+        }
+        if (jumlahOrang < meja.minimalOrang()) {
+            throw new ReservasiException("Meja " + meja.getId() + " (" + meja.kategori()
+                    + ") minimal " + meja.minimalOrang() + " orang.");
         }
         if (jumlahOrang > meja.getKapasitas()) {
             throw new ReservasiException("Jumlah orang melebihi kapasitas meja " + meja.getId()
@@ -89,6 +97,7 @@ public class LayananReservasi {
     }
 
     /** Meja yang sedang dipegang pelanggan ini, atau null. */
+    @Override
     public Reservasi aktifUntuk(Pelanggan pelanggan) {
         if (pelanggan == null) {
             return null;
@@ -130,7 +139,7 @@ public class LayananReservasi {
         return new ArrayList<>(semuaReservasi.values());
     }
 
-    public DenahMeja getDenah() {
+    public KatalogMeja getDenah() {
         return denah;
     }
 

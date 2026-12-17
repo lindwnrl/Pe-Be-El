@@ -7,8 +7,16 @@ import java.util.List;
 import ninarasa.login.Pelanggan;
 import ninarasa.pemesanan.exception.PemesananException;
 
-/** Satu pesanan pelanggan beserta baris-barisnya. */
-public class Pesanan {
+/**
+ * Induk semua pesanan pelanggan.
+ *
+ * <p>State dan perilaku umum (id, pelanggan, item, status, total) tinggal di
+ * kelas ini. Perbedaan Dine-in dan Takeaway diwakili subclass:
+ * {@link PesananDineIn} mewajibkan meja, sedangkan {@link PesananTakeaway}
+ * tidak membawa meja. Layanan pemesanan tidak perlu menulis percabangan jenis
+ * untuk membuat objek; {@link JenisPesanan} yang menjadi factory.</p>
+ */
+public abstract class Pesanan {
 
     private final int id;
     private final Pelanggan pelanggan;
@@ -19,8 +27,8 @@ public class Pesanan {
     private final Instant dibuatPada;
     private StatusPesanan status;
 
-    public Pesanan(int id, Pelanggan pelanggan, JenisPesanan jenis, String meja,
-                   String catatan, List<ItemPesanan> items) {
+    protected Pesanan(int id, Pelanggan pelanggan, JenisPesanan jenis, String meja,
+                      String catatan, List<ItemPesanan> items) {
         if (id <= 0) {
             throw new IllegalArgumentException("Id pesanan harus positif.");
         }
@@ -34,19 +42,10 @@ public class Pesanan {
             throw new IllegalArgumentException("Pesanan harus punya minimal satu item.");
         }
 
-        String mejaBersih = (meja == null || meja.isBlank()) ? null : meja.trim();
-
-        if (jenis == JenisPesanan.DINE_IN && mejaBersih == null) {
-            throw new IllegalArgumentException("Pesanan Dine-in wajib punya meja.");
-        }
-        if (jenis == JenisPesanan.TAKEAWAY && mejaBersih != null) {
-            throw new IllegalArgumentException("Pesanan Takeaway tidak boleh punya meja.");
-        }
-
         this.id = id;
         this.pelanggan = pelanggan;
         this.jenis = jenis;
-        this.meja = mejaBersih;
+        this.meja = (meja == null || meja.isBlank()) ? null : meja.trim();
         this.catatan = (catatan == null || catatan.isBlank()) ? null : catatan.trim();
         this.items = List.copyOf(items);
         this.dibuatPada = Instant.now();
@@ -70,8 +69,11 @@ public class Pesanan {
         this.status = baru;
     }
 
+    /** Apakah pesanan ini memakai meja? Subclass yang menentukan. */
+    public abstract boolean memakaiMeja();
+
     public boolean takeaway() {
-        return jenis == JenisPesanan.TAKEAWAY;
+        return !memakaiMeja();
     }
 
     public int getId() {

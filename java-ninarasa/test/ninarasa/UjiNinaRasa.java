@@ -24,6 +24,8 @@ import ninarasa.pemesanan.JenisPesanan;
 import ninarasa.pemesanan.LayananPemesanan;
 import ninarasa.pemesanan.Menu;
 import ninarasa.pemesanan.Pesanan;
+import ninarasa.pemesanan.PesananDineIn;
+import ninarasa.pemesanan.PesananTakeaway;
 import ninarasa.pemesanan.StatusPesanan;
 import ninarasa.pemesanan.exception.PemesananException;
 import ninarasa.pemesanan.exception.StokTidakCukupException;
@@ -122,6 +124,9 @@ public class UjiNinaRasa {
 
         cek(denah.semuaMeja().size() == 10, "denah punya 10 meja");
         cek(denah.cari("MO10").getKapasitas() == 8, "MO10 berkapasitas 8");
+        cek(denah.cari("MO10").kategori().equals("VIP"), "MO10 adalah meja VIP");
+        harusGagal("VIP minimal 4 orang ditolak", ReservasiException.class,
+                () -> sr.pesan(p1, "MO10", "", 2, "2026-12-20", "19:00"));
 
         harusGagal("meja tidak dikenal ditolak", ReservasiException.class,
                 () -> sr.pesan(p1, "MO99", "", 2, "2026-12-20", "19:00"));
@@ -193,6 +198,7 @@ public class UjiNinaRasa {
                 List.of(new ItemPesanan(bakso, 2), new ItemPesanan(teh, 1)), "pedas", sr);
 
         cek(pesanan.getStatus() == StatusPesanan.MENUNGGU_PEMBAYARAN, "pesanan baru menunggu pembayaran");
+        cek(pesanan instanceof PesananDineIn, "dine-in memakai subclass PesananDineIn");
         cek("MO1".equals(pesanan.getMeja()), "dine-in memakai meja reservasi, bukan input");
         cek(pesanan.total().compareTo(new BigDecimal("45000")) == 0, "total dihitung dari baris");
         cek(bakso.getStok() == 8 && teh.getStok() == 4, "stok berkurang sesuai jumlah");
@@ -206,6 +212,7 @@ public class UjiNinaRasa {
         Pesanan takeaway = sp.buatPesanan(p, JenisPesanan.TAKEAWAY,
                 List.of(new ItemPesanan(bakso, 1)), "", sr);
         cek(takeaway.getMeja() == null && takeaway.takeaway(), "takeaway tidak membawa meja");
+        cek(takeaway instanceof PesananTakeaway, "takeaway memakai subclass PesananTakeaway");
         cek(sr.aktifUntukMeja("MO1") == null, "takeaway melepas meja");
 
         harusGagal("selesaikan pesanan belum dibayar ditolak", PemesananException.class,
