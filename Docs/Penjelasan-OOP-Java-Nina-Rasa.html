@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Analisis OOP pada Proyek Java Nina Rasa</title>
+<style>
+@page { size: A4; margin: 18mm 16mm 20mm 16mm; }
+@page { @bottom-center { content: counter(page); } }
+
+:root {
+    --navy: #20265B;
+    --indigo: #5B63E8;
+    --orange: #F28C28;
+    --ink: #20243A;
+    --muted: #6B7280;
+    --line: #D8DCE6;
+    --surface: #F7F8FC;
+    --ok: #1E9B70;
+    --danger: #D94B4B;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-size: 10pt;
+    line-height: 1.6;
+    color: var(--ink);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+h1 {
+    font-size: 19pt;
+    color: var(--navy);
+    margin: 0 0 4mm 0;
+    padding-bottom: 2mm;
+    border-bottom: 2pt solid var(--navy);
+    page-break-after: avoid;
+}
+
+h2 {
+    font-size: 14pt;
+    color: var(--navy);
+    margin: 8mm 0 3mm 0;
+    page-break-after: avoid;
+}
+
+h3 {
+    font-size: 11.5pt;
+    color: var(--ink);
+    margin: 6mm 0 2mm 0;
+    page-break-after: avoid;
+}
+
+h4 { font-size: 10pt; margin: 4mm 0 1.5mm 0; page-break-after: avoid; }
+
+p { margin: 0 0 2.5mm 0; text-align: justify; }
+
+ul, ol { margin: 0 0 3mm 0; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+
+code {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 8.6pt;
+    background: var(--surface);
+    border: 0.5pt solid var(--line);
+    border-radius: 1mm;
+    padding: 0.2mm 1mm;
+    color: var(--navy);
+}
+
+pre.code {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 8pt;
+    line-height: 1.45;
+    background: var(--surface);
+    border: 0.5pt solid var(--line);
+    border-left: 2.5pt solid var(--indigo);
+    border-radius: 0 1.5mm 1.5mm 0;
+    padding: 3mm 4mm;
+    margin: 0 0 3mm 0;
+    white-space: pre-wrap;
+    page-break-inside: avoid;
+    color: #1a1d2e;
+}
+
+pre.code code { background: none; border: none; padding: 0; font-size: inherit; color: inherit; }
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.6pt;
+    margin: 0 0 4mm 0;
+    page-break-inside: avoid;
+}
+
+thead th {
+    background: var(--navy);
+    color: #fff;
+    text-align: left;
+    font-weight: 600;
+    padding: 1.8mm 2.2mm;
+    font-size: 8.2pt;
+}
+
+tbody td {
+    padding: 1.5mm 2.2mm;
+    border-bottom: 0.5pt solid var(--line);
+    vertical-align: top;
+}
+
+tbody tr:nth-child(even) { background: var(--surface); }
+
+blockquote {
+    margin: 0 0 3mm 0;
+    padding: 2mm 4mm;
+    border-left: 2.5pt solid var(--orange);
+    background: #FFF8F0;
+    font-size: 9pt;
+}
+
+hr { border: none; border-top: 0.5pt solid var(--line); margin: 5mm 0; }
+
+.page-break { page-break-before: always; }
+
+svg { display: block; margin: 2mm auto 4mm auto; max-width: 100%; }
+
+.cover-meta {
+    margin: 10mm 0 0 0;
+    padding: 5mm;
+    border: 0.8pt solid var(--line);
+    border-left: 4pt solid var(--navy);
+    background: var(--surface);
+    font-size: 9pt;
+    line-height: 1.9;
+}
+
+.cover-meta p { margin: 0; text-align: left; }
+
+.cover-note {
+    margin: 6mm 0 0 0;
+    padding: 4mm 5mm;
+    background: #FFF8F0;
+    border-left: 3pt solid var(--orange);
+    font-size: 9pt;
+}
+
+.cover-note p { margin: 0; text-align: left; }
+
+.closing {
+    padding: 5mm;
+    border: 0.8pt solid var(--line);
+    border-left: 4pt solid var(--ok);
+    background: #F5FBF8;
+}
+
+.closing h2 { margin-top: 0; }
+</style>
+</head>
+<body>
+<h1>Analisis OOP pada Proyek Java Nina Rasa</h1>
+<p>Dokumen ini menjelaskan penerapan <strong>Object-Oriented Programming (OOP)</strong> pada proyek <code>java-ninarasa</code>: pewarisan, abstract class, interface, polimorfisme, enkapsulasi, komposisi, exception, enum, serta sejauh mana prinsip <strong>SOLID</strong> diterapkan.</p>
+<p>Proyek ini adalah versi Java murni dari aplikasi Nina Rasa dan terdiri atas empat modul: login, reservasi kursi, pemesanan, dan pembayaran. Seluruh data disimpan di memori; tidak ada database, HTTP, atau framework. Program utama ada di <code>src/ninarasa/Main.java</code>, dan pemeriksaan perilaku ada di <code>test/ninarasa/UjiNinaRasa.java</code> (79 pemeriksaan).</p>
+<h2>Peta kelas</h2>
+<pre class="code code--text"><code>ninarasa.login
+  Akun (abstract)
+  ├── Pelanggan     peran() = &quot;pengguna&quot;, password minimal 6
+  ├── Admin         peran() = &quot;admin&quot;,    password minimal 8
+  └── Owner         peran() = &quot;owner&quot;,    password minimal 8
+  Profil            data profil pelanggan/staf
+  Password          utilitas hash SHA-256 + salt
+  LayananLogin      pendaftaran, login, pembuatan staf, profil
+  exception/
+    LoginException
+    ├── AksesDitolakException
+    ├── PasswordLemahException
+    └── UsernameTerpakaiException
+
+ninarasa.reservasi
+  Meja, DenahMeja, Reservasi, StatusReservasi
+  LayananReservasi  aturan pemesanan meja
+  exception/ReservasiException
+
+ninarasa.pemesanan
+  Menu, ItemPesanan, JenisPesanan, StatusPesanan, Pesanan
+  LayananPemesanan  katalog, pembuatan pesanan, stok, penyelesaian
+  exception/
+    PemesananException
+    └── StokTidakCukupException
+
+ninarasa.pembayaran
+  GatewayPembayaran (interface)
+  └── MidtransSimulasi
+  Pembayaran (abstract)
+  ├── PembayaranQris
+  └── PembayaranGopay
+  StatusPembayaran, TransaksiSnap, NotifikasiPembayaran
+  LayananPembayaran
+  exception/
+    PembayaranException
+    ├── GatewayException
+    └── NotifikasiTidakSahException
+
+ninarasa.util.Rupiah  format rupiah</code></pre>
+<h2>1. Enkapsulasi</h2>
+<p>Enkapsulasi berarti data disimpan di dalam objek dan hanya dapat diubah melalui method yang menjaga aturan. Proyek ini menerapkannya di beberapa tingkat.</p>
+<p><strong>Field tidak dibuka langsung.</strong></p>
+<pre class="code code--java"><code>public abstract class Akun {
+    protected int id;
+    protected String username;
+    protected String passwordHash;
+    protected Profil profil;</code></pre>
+<p><code>passwordHash</code> tidak pernah punya setter. Password asli tidak disimpan; constructor memanggil <code>Password.hash(password)</code> dan verifikasi dilakukan oleh <code>cocokPassword()</code>.</p>
+<p><strong>Validasi berada di constructor.</strong></p>
+<pre class="code code--java"><code>public Menu(int id, String nama, BigDecimal harga, int stok) {
+    if (id &lt;= 0) {
+        throw new IllegalArgumentException(&quot;Id menu harus positif.&quot;);
+    }
+    if (nama == null || nama.isBlank()) {
+        throw new IllegalArgumentException(&quot;Nama menu wajib diisi.&quot;);
+    }
+    if (harga == null || harga.signum() &lt; 0) {
+        throw new IllegalArgumentException(&quot;Harga menu tidak boleh negatif.&quot;);
+    }
+    if (stok &lt; 0) {
+        throw new IllegalArgumentException(&quot;Stok menu tidak boleh negatif.&quot;);
+    }</code></pre>
+<p>Objek <code>Menu</code> yang berhasil dibuat selalu valid. Aturan yang sama ada di <code>Pesanan</code> (Dine-in wajib meja, Takeaway tidak boleh meja, minimal satu item) dan <code>ItemPesanan</code> (jumlah minimal 1).</p>
+<p><strong>Perubahan state melewati method yang memeriksa aturan.</strong></p>
+<p><code>Pesanan.status</code> bersifat <code>private</code>. Perubahan hanya lewat <code>ubahStatus()</code>:</p>
+<pre class="code code--java"><code>public void ubahStatus(StatusPesanan baru) throws PemesananException {
+    if (!status.bolehBerubahKe(baru)) {
+        throw new PemesananException(...);
+    }
+    this.status = baru;
+}</code></pre>
+<p>Status tidak bisa “dilompati”, misalnya dari <code>MENUNGGU_PEMBAYARAN</code> langsung ke <code>SELESAI</code>, karena <code>StatusPesanan.bolehBerubahKe()</code> mendefinisikan transisi yang sah.</p>
+<p><strong>Koleksi dikembalikan sebagai salinan.</strong></p>
+<pre class="code code--java"><code>this.items = List.copyOf(items);
+
+public List&lt;ItemPesanan&gt; getItems() {
+    return items;
+}</code></pre>
+<p>Pemanggil tidak bisa menambah atau menghapus item dari luar; daftar item hanya bisa ditentukan saat <code>Pesanan</code> dibuat.</p>
+<p><strong>Stok tidak punya setter publik.</strong> <code>Menu</code> menyediakan <code>kurangiStok()</code> dan <code>tambahStok()</code>; pemanggil tidak bisa menulis <code>menu.stok = -5</code>. <code>tersedia()</code> menjadi satu-satunya cara membaca apakah menu bisa dipesan.</p>
+<p><strong>Utilitas tanpa instance.</strong> <code>Password</code> dan <code>Rupiah</code> adalah <code>final</code> dengan constructor <code>private</code>. Keduanya hanya berisi method statis, sehingga tidak masuk akal untuk dibuat sebagai objek.</p>
+<p>Catatan kecil: field <code>Profil</code> memakai <code>protected</code>, padahal <code>Profil</code> tidak punya subclass. Secara desain bisa dibuat <code>private</code>; <code>protected</code> di sini mengikuti gaya Jobsheet10 dan tidak menimbulkan bug karena akses tetap melalui method.</p>
+<h2>2. Pewarisan (Inheritance)</h2>
+<p>Pewarisan dipakai ketika ada hubungan <strong>is-a</strong> yang nyata dan subclass berbagi state/perilaku induk.</p>
+<h3>Hierarki akun</h3>
+<pre class="code code--java"><code>public abstract class Akun { ... }
+
+public class Pelanggan extends Akun {
+    @Override public String peran() { return &quot;pengguna&quot;; }
+    @Override public int minimalPanjangPassword() { return 6; }
+}
+
+public class Admin extends Akun {
+    @Override public String peran() { return &quot;admin&quot;; }
+    @Override public int minimalPanjangPassword() { return 8; }
+}
+
+public class Owner extends Akun {
+    @Override public String peran() { return &quot;owner&quot;; }
+    @Override public int minimalPanjangPassword() { return 8; }
+}</code></pre>
+<p>Yang diwarisi:</p>
+<ul><li><code>id</code>, <code>username</code>, <code>passwordHash</code>, <code>profil</code></li><li>constructor <code>Akun(int, String, String)</code></li><li><code>cocokPassword()</code>, <code>profilLengkap()</code>, <code>getId()</code>, <code>getUsername()</code>, <code>getProfil()</code></li></ul>
+<p>Yang wajib di-override:</p>
+<ul><li><code>peran()</code> — identitas peran</li><li><code>minimalPanjangPassword()</code> — aturan password berbeda per peran</li></ul>
+<p>Keuntungannya: <code>LayananLogin</code> tidak perlu menulis tiga versi <code>cocokPassword()</code>. Perbedaan antarperan cukup dinyatakan sebagai override.</p>
+<h3>Hierarki pembayaran</h3>
+<pre class="code code--java"><code>public abstract class Pembayaran {
+    ...
+    public abstract String getMetode();
+}
+
+public class PembayaranQris extends Pembayaran {
+    @Override public String getMetode() { return &quot;qris&quot;; }
+}
+
+public class PembayaranGopay extends Pembayaran {
+    @Override public String getMetode() { return &quot;gopay&quot;; }
+}</code></pre>
+<p>Kedua subclass berbagi seluruh mekanisme: <code>orderId</code>, <code>jumlah</code>, <code>status</code>, <code>token</code>, <code>redirectUrl</code>, <code>paidAt</code>, <code>catatTransaksi()</code>, <code>terapkanStatus()</code>, <code>terbayar()</code>, <code>mati()</code>. Yang berbeda hanya nama metode.</p>
+<h3>Hierarki exception</h3>
+<pre class="code code--text"><code>LoginException
+├── AksesDitolakException
+├── PasswordLemahException
+└── UsernameTerpakaiException
+
+PemesananException
+└── StokTidakCukupException
+
+PembayaranException
+├── GatewayException
+└── NotifikasiTidakSahException</code></pre>
+<p>Ini juga pewarisan. Tujuannya bukan berbagi data, melainkan <strong>taksonomi kesalahan</strong>: pemanggil bisa menangkap <code>LoginException</code> untuk semua kesalahan login, atau <code>PasswordLemahException</code> bila hanya peduli aturan password. <code>StokTidakCukupException</code> adalah kasus khusus <code>PemesananException</code>, sehingga kode yang menangkap tipe induk tetap menangani stok habis.</p>
+<h3>Prinsip substitusi Liskov</h3>
+<p>Subclass harus bisa menggantikan induk tanpa merusak perilaku. Di proyek ini:</p>
+<ul><li><code>Akun</code> dipegang oleh map <code>Map&lt;String, Akun&gt;</code>; isinya boleh <code>Pelanggan</code>, <code>Admin</code>, atau <code>Owner</code>.</li><li>Pemanggil hanya memakai kontrak <code>Akun</code>: <code>getUsername()</code>, <code>peran()</code>, <code>cocokPassword()</code>, <code>profilLengkap()</code>.</li><li><code>Pembayaran</code> dipegang oleh <code>List&lt;Pembayaran&gt;</code>; <code>getMetode()</code>, <code>terbayar()</code>, <code>mati()</code> tetap bermakna untuk semua subclass.</li><li>Subclass tidak memperketat precondition constructor atau mengubah arti method induk.</li></ul>
+<h2>3. Abstract Class</h2>
+<p>Ada dua abstract class: <code>Akun</code> dan <code>Pembayaran</code>.</p>
+<h3>Mengapa <code>Akun</code> abstract?</h3>
+<p><code>Akun</code> tidak boleh dibuat langsung karena “akun” tanpa peran tidak punya arti di aplikasi. Yang boleh dibuat hanya <code>Pelanggan</code>, <code>Admin</code>, atau <code>Owner</code>. Dengan <code>abstract</code>, compiler mencegah <code>new Akun(...)</code>.</p>
+<p><code>Akun</code> menyimpan <strong>state bersama</strong> (id, username, hash, profil) dan <strong>perilaku konkret</strong> (hashing dicek lewat <code>cocokPassword</code>, profil lengkap, getter). Yang tidak bisa ditentukan di induk adalah dua hal yang bergantung pada peran:</p>
+<pre class="code code--java"><code>public abstract String peran();
+public abstract int minimalPanjangPassword();</code></pre>
+<p>Ini pola <strong>template</strong>: induk mengatur kerangka, subclass mengisi bagian yang bervariasi.</p>
+<h3>Mengapa <code>Pembayaran</code> abstract?</h3>
+<p><code>Pembayaran</code> menyimpan data yang sama untuk semua percobaan bayar dan method konkret untuk menerapkan status. Namun nama metode (<code>qris</code>, <code>gopay</code>) hanya diketahui subclass:</p>
+<pre class="code code--java"><code>public abstract String getMetode();</code></pre>
+<p>Membuat <code>new Pembayaran(...)</code> langsung tidak masuk akal karena tidak ada metode pembayaran yang bisa disebut.</p>
+<h3>Abstract class vs interface</h3>
+<table><thead><tr><th>Aspek</th><th>Abstract class</th><th>Interface</th></tr></thead><tbody><tr><td>State instance</td><td>Boleh (<code>id</code>, <code>passwordHash</code>, <code>status</code>)</td><td>Tidak boleh</td></tr><tr><td>Constructor</td><td>Boleh</td><td>Tidak ada</td></tr><tr><td>Method konkret</td><td>Boleh</td><td>Boleh (<code>default</code>), tetapi di proyek ini tidak dipakai</td></tr><tr><td>Pewarisan</td><td>Satu induk</td><td>Bisa banyak</td></tr><tr><td>Kapan dipakai</td><td>Ada state/perilaku bersama dan hubungan is-a</td><td>Hanya kontrak perilaku, tanpa state</td></tr><tr><td>Contoh di proyek</td><td><code>Akun</code>, <code>Pembayaran</code></td><td><code>GatewayPembayaran</code></td></tr></tbody></table>
+<p><code>Akun</code> cocok menjadi abstract class karena butuh constructor, field, dan method bersama. <code>GatewayPembayaran</code> cocok menjadi interface karena hanya mendefinisikan satu kemampuan yang bisa dimiliki implementasi apa pun, tanpa state yang perlu diwarisi.</p>
+<h2>4. Interface</h2>
+<p>Hanya ada satu interface domain, yaitu <code>GatewayPembayaran</code>:</p>
+<pre class="code code--java"><code>public interface GatewayPembayaran {
+    TransaksiSnap buatTransaksi(String orderId, BigDecimal jumlah, String deskripsi)
+            throws GatewayException;
+}</code></pre>
+<p>Implementasinya:</p>
+<pre class="code code--java"><code>public class MidtransSimulasi implements GatewayPembayaran {
+    @Override
+    public TransaksiSnap buatTransaksi(...) throws GatewayException {
+        if (paksaGagal) {
+            throw new GatewayException(&quot;Midtrans tidak dapat dihubungi (simulasi).&quot;);
+        }
+        ...
+    }
+}</code></pre>
+<p>Manfaat interface di sini:</p>
+<ol><li><strong>Batas modul.</strong> <code>LayananPembayaran</code> tidak tahu apakah gateway memakai HTTP, library, atau simulasi. Ia hanya tahu ada method <code>buatTransaksi</code>.</li><li><strong>Dependency injection.</strong> <code>LayananPembayaran</code> menerima <code>GatewayPembayaran</code> lewat constructor; implementasi bisa diganti tanpa mengubah layanan.</li><li><strong>Pengujian.</strong> <code>MidtransSimulasi</code> bisa disetel <code>setPaksaGagal(true)</code> untuk menguji jalur gagal tanpa jaringan.</li><li><strong>Kontrak yang sempit.</strong> Interface hanya punya satu method; pemakai tidak dipaksa mengimplementasikan method yang tidak relevan.</li></ol>
+<p>Interface kedua ada di kode uji, bukan domain:</p>
+<pre class="code code--java"><code>@FunctionalInterface
+interface Aksi {
+    void jalankan() throws Exception;
+}</code></pre>
+<p>Interface ini memungkinkan <code>harusGagal(...)</code> menerima blok kode sebagai lambda. Ini contoh interface fungsional murni: satu method, tanpa state.</p>
+<p><strong>Mengapa tidak semua kelas dibuat interface?</strong> Interface yang tidak menambah kemampuan nyata hanya menambah lapisan. <code>Meja</code>, <code>Menu</code>, <code>Profil</code> adalah data dengan perilaku sederhana; membuat <code>IMeja</code>, <code>IMenu</code>, dan sebagainya justru melanggar semangat “interface segregation” karena memecah kontrak tanpa manfaat.</p>
+<h2>5. Polimorfisme</h2>
+<p>Polimorfisme berarti satu tipe referensi dapat menunjuk banyak bentuk objek, dan method yang dipanggil mengikuti objek sebenarnya.</p>
+<h3>Referensi induk, objek subclass</h3>
+<pre class="code code--java"><code>Akun masuk = layananLogin.login(&quot;budi&quot;, &quot;rahasia123&quot;);
+System.out.println(masuk.getUsername() + &quot; (&quot; + masuk.peran() + &quot;)&quot;);</code></pre>
+<p><code>login()</code> mengembalikan <code>Akun</code>, tetapi objeknya bisa <code>Pelanggan</code>, <code>Admin</code>, atau <code>Owner</code>. Pemanggilan <code>peran()</code> memilih implementasi subclass saat runtime (dynamic dispatch).</p>
+<h3>Koleksi heterogen</h3>
+<pre class="code code--java"><code>private final Map&lt;String, Akun&gt; semuaAkun = new LinkedHashMap&lt;&gt;();</code></pre>
+<p>Satu map menyimpan semua jenis akun. <code>cariAkun()</code> mengembalikan <code>Akun</code>; pemanggil tidak perlu tahu kelas konkretnya. Saat reset password atau login, method <code>cocokPassword()</code> yang dipanggil adalah method yang diwarisi, bukan salinan per kelas.</p>
+<h3>Polymorphism pada pembayaran</h3>
+<pre class="code code--java"><code>Pembayaran pembayaran;
+if (&quot;qris&quot;.equalsIgnoreCase(metode)) {
+    pembayaran = new PembayaranQris(...);
+} else if (&quot;gopay&quot;.equalsIgnoreCase(metode)) {
+    pembayaran = new PembayaranGopay(...);
+}
+...
+pembayaran.catatTransaksi(transaksi);</code></pre>
+<p>Variabel bertipe <code>Pembayaran</code>, objeknya subclass. <code>catatTransaksi()</code> adalah method konkret induk; <code>getMetode()</code> akan memanggil override subclass.</p>
+<h3><code>instanceof</code> untuk otorisasi</h3>
+<pre class="code code--java"><code>if (!(pelaku instanceof Owner)) {
+    throw new AksesDitolakException(&quot;Hanya owner yang dapat membuat akun staf.&quot;);
+}</code></pre>
+<p>Di sini polimorfisme tidak dipakai untuk mengganti percabangan peran, karena aturannya memang <strong>siapa pelakunya</strong>. <code>instanceof</code> tepat ketika yang diperiksa adalah kapabilitas/identitas objek, bukan variasi perilaku. Contoh lain:</p>
+<pre class="code code--java"><code>if (!(pelaku instanceof Admin)) {
+    throw new PemesananException(&quot;Hanya admin yang dapat menyelesaikan pesanan.&quot;);
+}</code></pre>
+<p>Namun perlu dicatat: <code>instanceof</code> yang tersebar bisa menjadi tanda bahwa aturan akses sebaiknya dipusatkan (misalnya method <code>bolehMembuatStaf()</code> pada <code>Akun</code>). Saat ini aturan tersebut masih tersebar di <code>LayananLogin</code> dan <code>LayananPemesanan</code>.</p>
+<h3>Enum juga berpolimorfisme internal</h3>
+<p><code>StatusPesanan</code> dan <code>StatusPembayaran</code> adalah enum dengan field dan method. <code>switch</code> pada enum tetap type-safe; setiap konstanta boleh punya perilaku berbeda melalui method seperti <code>terbayar()</code>, <code>mati()</code>, dan <code>bolehBerubahKe()</code>.</p>
+<h2>6. Komposisi dan Agregasi</h2>
+<p>Proyek ini lebih banyak memakai komposisi daripada pewarisan dalam membangun objek.</p>
+<table><thead><tr><th>Objek</th><th>Terdiri atas / memakai</th><th>Jenis hubungan</th></tr></thead><tbody><tr><td><code>Reservasi</code></td><td><code>Meja</code>, <code>Pelanggan</code></td><td>agregasi (objek yang sudah ada)</td></tr><tr><td><code>Pesanan</code></td><td><code>List&lt;ItemPesanan&gt;</code></td><td>komposisi (salinan daftar)</td></tr><tr><td><code>ItemPesanan</code></td><td><code>Menu</code></td><td>agregasi (menu dipakai bersama)</td></tr><tr><td><code>LayananReservasi</code></td><td><code>DenahMeja</code></td><td>komposisi</td></tr><tr><td><code>LayananPembayaran</code></td><td><code>GatewayPembayaran</code>, <code>LayananPemesanan</code></td><td>dependency injection</td></tr><tr><td><code>Pembayaran</code></td><td><code>Pesanan</code></td><td>agregasi</td></tr><tr><td><code>DenahMeja</code></td><td><code>Map&lt;String, Meja&gt;</code></td><td>komposisi</td></tr></tbody></table>
+<p>Contoh:</p>
+<pre class="code code--java"><code>public Reservasi(int id, Meja meja, Pelanggan pelanggan, ...) {
+    this.meja = meja;
+    this.pelanggan = pelanggan;
+    ...
+}</code></pre>
+<p><code>Reservasi</code> tidak mewarisi <code>Meja</code> atau <code>Pelanggan</code>; ia <strong>memiliki</strong> keduanya. Ini menghindari hierarki warisan yang salah, misalnya <code>Reservasi extends Meja</code> yang tidak masuk akal.</p>
+<p><code>Pesanan</code> menerima <code>List&lt;ItemPesanan&gt;</code>, lalu menyimpan <code>List.copyOf(items)</code>. <code>ItemPesanan</code> menyimpan referensi <code>Menu</code>, sehingga perubahan stok pada <code>Menu</code> terlihat oleh semua item yang memakainya. Ini agregasi yang disengaja: menu adalah entitas bersama, bukan salinan per pesanan.</p>
+<h2>7. Prinsip SOLID</h2>
+<h3>S — Single Responsibility Principle</h3>
+<p>Satu kelas sebaiknya punya satu alasan untuk berubah.</p>
+<table><thead><tr><th>Kelas</th><th>Tanggung jawab</th></tr></thead><tbody><tr><td><code>Password</code></td><td>hash dan verifikasi password</td></tr><tr><td><code>Rupiah</code></td><td>format angka rupiah</td></tr><tr><td><code>Menu</code></td><td>data menu + stok</td></tr><tr><td><code>Pesanan</code></td><td>data pesanan + total + transisi status</td></tr><tr><td><code>StatusPesanan</code></td><td>aturan transisi status</td></tr><tr><td><code>Profil</code></td><td>data profil</td></tr><tr><td><code>DenahMeja</code></td><td>katalog meja</td></tr><tr><td><code>NotifikasiPembayaran</code>, <code>TransaksiSnap</code></td><td>membawa data (DTO)</td></tr><tr><td><code>LayananLogin</code></td><td>orkestrasi akun/login</td></tr><tr><td><code>LayananReservasi</code></td><td>orkestrasi meja/reservasi</td></tr><tr><td><code>LayananPemesanan</code></td><td>orkestrasi pesanan/stok</td></tr><tr><td><code>LayananPembayaran</code></td><td>orkestrasi pembayaran/notifikasi</td></tr></tbody></table>
+<p>Pemisahan terlihat dari struktur paket: model, layanan, exception, dan utilitas tidak dicampur.</p>
+<p>Namun tidak sempurna. <code>LayananPemesanan</code> menangani tiga hal sekaligus: katalog menu (<code>tambahMenu</code>, <code>cariMenu</code>), pembuatan pesanan, dan penyelesaian pesanan oleh admin. Untuk proyek sekelas ini masih wajar, tetapi jika katalog berkembang, <code>KatalogMenu</code> bisa dipisah dari <code>LayananPemesanan</code>.</p>
+<p><code>LayananPembayaran</code> juga menangani verifikasi tanda tangan, pencocokan nominal, dan rekomputasi status pesanan. Verifikasi tanda tangan bisa dipindah ke kelas <code>TandaTanganMidtrans</code> bila modul pembayaran membesar.</p>
+<h3>O — Open/Closed Principle</h3>
+<p>Kelas seharusnya terbuka untuk ekstensi, tertutup untuk modifikasi.</p>
+<p><strong>Yang sudah baik:</strong></p>
+<ul><li>Menambah metode pembayaran baru bisa dilakukan dengan subclass <code>Pembayaran</code> baru (<code>PembayaranShopeepay</code>) tanpa mengubah <code>Pembayaran</code>.</li><li>Gateway baru cukup mengimplementasikan <code>GatewayPembayaran</code>; <code>LayananPembayaran</code> tidak berubah.</li><li>Menambah jenis exception baru cukup menambah subclass tanpa mengubah penanganan induk.</li></ul>
+<p><strong>Yang belum sepenuhnya tertutup:</strong></p>
+<ul><li><code>LayananPembayaran.mulaiPembayaran()</code> masih memakai <code>if/else</code> berdasarkan string metode. Menambah metode baru berarti mengubah method tersebut.</li><li><code>StatusPembayaran.dariMidtrans()</code> dan <code>StatusPesanan.bolehBerubahKe()</code> memakai <code>switch</code>; menambah status berarti mengubah dua tempat itu.</li><li><code>LayananLogin.buatStaf()</code> juga memakai percabangan string peran.</li></ul>
+<p>Untuk skala kecil, percabangan ini lebih mudah dibaca daripada memaksakan registry/factory. Jika metode pembayaran bertambah banyak, pola factory atau map <code>Map&lt;String, Supplier&lt;Pembayaran&gt;&gt;</code> dapat menggantikan <code>if/else</code>.</p>
+<h3>L — Liskov Substitution Principle</h3>
+<p>Subclass harus dapat menggantikan induk tanpa mengubah kebenaran program.</p>
+<ul><li><code>Pelanggan</code>, <code>Admin</code>, <code>Owner</code> dapat disimpan sebagai <code>Akun</code>; method yang dipanggil tetap berperilaku sesuai kontrak.</li><li><code>PembayaranQris</code> dan <code>PembayaranGopay</code> dapat disimpan sebagai <code>Pembayaran</code>.</li><li>Exception subclass dapat ditangkap sebagai tipe induknya.</li><li>Subclass tidak melemahkan validasi induk; justru menambah aturan yang sesuai.</li></ul>
+<p>Satu hal yang perlu dijaga: <code>LayananLogin.buatAdmin()</code> melakukan cast hasil <code>buatStaf()</code> ke <code>Admin</code>. Cast ini aman karena <code>buatStaf</code> hanya membuat <code>Admin</code> saat <code>peran</code> bernilai <code>&quot;admin&quot;</code>, tetapi cast adalah sinyal bahwa tipe kembalian sebenarnya bisa dibuat lebih eksplisit.</p>
+<h3>I — Interface Segregation Principle</h3>
+<p>Klien tidak boleh dipaksa bergantung pada method yang tidak dipakainya.</p>
+<p><code>GatewayPembayaran</code> hanya memiliki satu method: <code>buatTransaksi()</code>. <code>LayananPembayaran</code> tidak perlu tahu <code>refund</code>, <code>cekStatus</code>, atau <code>batalkan</code> karena tidak memakainya. Interface <code>Aksi</code> di kode uji juga hanya satu method, sehingga bisa dipakai sebagai lambda.</p>
+<p>Tidak ada “god interface” seperti <code>IPembayaran</code> yang memuat semua operasi gateway, status, dan notifikasi sekaligus. Pemisahan ini membuat implementasi lebih kecil dan mudah diuji.</p>
+<h3>D — Dependency Inversion Principle</h3>
+<p>Modul tingkat tinggi sebaiknya bergantung pada abstraksi, bukan implementasi konkret.</p>
+<pre class="code code--java"><code>public LayananPembayaran(GatewayPembayaran gateway,
+                         LayananPemesanan layananPemesanan,
+                         String signatureSecret) {
+    this.gateway = gateway;
+    this.layananPemesanan = layananPemesanan;
+    this.signatureSecret = signatureSecret;
+}</code></pre>
+<p><code>LayananPembayaran</code> bergantung pada interface <code>GatewayPembayaran</code>, bukan <code>MidtransSimulasi</code>. <code>Main</code> yang merakit implementasinya:</p>
+<pre class="code code--java"><code>MidtransSimulasi gateway = new MidtransSimulasi(false);
+LayananPembayaran layananPembayaran =
+        new LayananPembayaran(gateway, layananPemesanan, SECRET);</code></pre>
+<p>Ini <strong>constructor injection</strong> sederhana. Di kode uji, gateway yang sama bisa disetel gagal tanpa mengubah layanan.</p>
+<p><strong>Yang belum diterapkan sepenuhnya:</strong></p>
+<ul><li><code>LayananPembayaran</code> masih bergantung pada kelas konkret <code>LayananPemesanan</code>, bukan interface.</li><li><code>LayananPemesanan</code> bergantung pada kelas konkret <code>LayananReservasi</code>.</li><li><code>LayananReservasi</code> bergantung pada <code>DenahMeja</code> konkret.</li></ul>
+<p>Untuk aplikasi tanpa database dan tanpa framework, ini trade-off yang wajar: membuat interface untuk setiap layanan akan menambah banyak file tanpa variasi implementasi. Jika proyek berkembang, interface seperti <code>PenyimpananPesanan</code>, <code>PenyimpananReservasi</code>, dan <code>PenyediaPembayaran</code> dapat ditambahkan.</p>
+<h2>8. Exception Berjenjang</h2>
+<p>Proyek membedakan dua jenis kesalahan:</p>
+<p><strong>Kesalahan pemrograman → unchecked exception (<code>IllegalArgumentException</code>).</strong></p>
+<p>Dipakai di constructor <code>Menu</code>, <code>ItemPesanan</code>, dan <code>Pesanan</code> ketika argumen mustahil diproses, misalnya id negatif atau daftar item kosong. Ini seharusnya tidak terjadi jika kode benar.</p>
+<p><strong>Kesalahan aturan bisnis → checked exception (<code>LoginException</code>, <code>ReservasiException</code>, <code>PemesananException</code>, <code>PembayaranException</code>).</strong></p>
+<p>Pemanggil dipaksa menangani atau meneruskannya. Contoh:</p>
+<pre class="code code--java"><code>public Reservasi pesan(...) throws ReservasiException {
+    if (pelanggan == null) {
+        throw new ReservasiException(&quot;Login diperlukan untuk memesan meja.&quot;);
+    }
+    ...
+}</code></pre>
+<p>Keuntungan hierarki:</p>
+<ul><li><code>catch (LoginException e)</code> menangkap semua kesalahan login.</li><li><code>catch (StokTidakCukupException e)</code> menangkap kasus stok saja.</li><li><code>harusGagal(nama, PasswordLemahException.class, ...)</code> di kode uji memeriksa tipe exception yang tepat.</li></ul>
+<p>Pesan exception ditulis dalam bahasa yang bisa dibaca pengguna, bukan pesan teknis. Detail teknis seperti <code>NoSuchAlgorithmException</code> dibungkus <code>IllegalStateException</code> di <code>Password</code>.</p>
+<h2>9. Enum sebagai State Machine</h2>
+<p><code>StatusPesanan</code> bukan sekadar daftar konstanta; ia memuat aturan transisi:</p>
+<pre class="code code--java"><code>public boolean bolehBerubahKe(StatusPesanan tujuan) {
+    if (tujuan == null || tujuan == this) {
+        return false;
+    }
+    return switch (this) {
+        case MENUNGGU_PEMBAYARAN -&gt; tujuan == DIBAYAR || tujuan == GAGAL || tujuan == DIBATALKAN;
+        case DIBAYAR -&gt; tujuan == SELESAI || tujuan == DIBATALKAN;
+        case SELESAI, GAGAL, DIBATALKAN -&gt; false;
+    };
+}</code></pre>
+<p>Tabel transisi:</p>
+<table><thead><tr><th>Dari</th><th>Boleh ke</th></tr></thead><tbody><tr><td><code>MENUNGGU_PEMBAYARAN</code></td><td><code>DIBAYAR</code>, <code>GAGAL</code>, <code>DIBATALKAN</code></td></tr><tr><td><code>DIBAYAR</code></td><td><code>SELESAI</code>, <code>DIBATALKAN</code></td></tr><tr><td><code>SELESAI</code></td><td>tidak ada</td></tr><tr><td><code>GAGAL</code></td><td>tidak ada</td></tr><tr><td><code>DIBATALKAN</code></td><td>tidak ada</td></tr></tbody></table>
+<p>Dengan aturan ini, <code>Pesanan.ubahStatus()</code> tidak perlu menulis <code>if</code> panjang; ia cukup bertanya kepada status saat ini. Ini contoh <strong>tell, don’t ask</strong>: objek status yang tahu aturannya.</p>
+<p><code>StatusPembayaran</code> juga punya perilaku:</p>
+<pre class="code code--java"><code>public boolean terbayar() {
+    return this == CAPTURE || this == SETTLEMENT;
+}
+
+public boolean mati() {
+    return this == DENY || this == CANCEL || this == EXPIRE || this == FAILURE;
+}</code></pre>
+<p><code>LayananPembayaran</code> memakai <code>terbayar()</code> dan <code>mati()</code> untuk menghitung status pesanan dari seluruh percobaan. Logika “apa arti status ini” tetap berada di enum, bukan tersebar di layanan.</p>
+<p><code>JenisPesanan</code> menyimpan label tampilan (<code>Dine-in</code>, <code>Takeaway</code>), sehingga kode lain tidak perlu menulis string berulang.</p>
+<h2>10. Immutability dan Keamanan Nilai</h2>
+<p>Beberapa kelas dirancang tidak bisa diubah setelah dibuat:</p>
+<ul><li><code>Meja</code>: <code>id</code> dan <code>kapasitas</code> final.</li><li><code>ItemPesanan</code>: <code>menu</code> dan <code>jumlah</code> final; <code>subtotal()</code> dihitung.</li><li><code>TransaksiSnap</code>: <code>orderId</code>, <code>token</code>, <code>redirectUrl</code> final.</li><li><code>NotifikasiPembayaran</code>: seluruh field final.</li><li><code>Pesanan</code>: <code>items</code> disalin dengan <code>List.copyOf</code>.</li></ul>
+<p>Uang memakai <code>BigDecimal</code>, bukan <code>double</code>:</p>
+<pre class="code code--java"><code>private final BigDecimal harga;
+...
+public BigDecimal subtotal() {
+    return menu.getHarga().multiply(BigDecimal.valueOf(jumlah));
+}</code></pre>
+<p>Ini menghindari galat pembulatan floating point. Waktu memakai <code>Instant</code>/<code>LocalDate</code>/<code>LocalTime</code>, bukan string mentah, sehingga perbandingan dan format tidak bergantung pada parsing manual.</p>
+<p><code>Password</code> menyimpan hash dan salt, bukan password asli, serta membandingkan dengan <code>MessageDigest.isEqual()</code> (waktu konstan). Ini bukan enkripsi reversibel; password asli tidak bisa dipulihkan dari hash.</p>
+<h2>11. Layering dan Tanggung Jawab</h2>
+<p>Struktur paket mencerminkan pemisahan lapisan:</p>
+<table><thead><tr><th>Lapisan</th><th>Isi</th><th>Contoh</th></tr></thead><tbody><tr><td>Model/domain</td><td>objek data dan aturan lokal</td><td><code>Menu</code>, <code>Pesanan</code>, <code>Reservasi</code>, <code>Akun</code></td></tr><tr><td>Layanan</td><td>orkestrasi banyak objek</td><td><code>LayananLogin</code>, <code>LayananReservasi</code>, <code>LayananPemesanan</code>, <code>LayananPembayaran</code></td></tr><tr><td>Kontrak</td><td>interface</td><td><code>GatewayPembayaran</code></td></tr><tr><td>Exception</td><td>kesalahan domain</td><td><code>LoginException</code>, <code>StokTidakCukupException</code></td></tr><tr><td>Utilitas</td><td>fungsi statis murni</td><td><code>Password</code>, <code>Rupiah</code></td></tr><tr><td>Demo/uji</td><td>pemakaian</td><td><code>Main</code>, <code>UjiNinaRasa</code></td></tr></tbody></table>
+<p>Arah dependensi dijaga: model tidak mengimpor layanan; layanan mengimpor model; <code>Main</code> merakit semuanya. Tidak ada kode UI atau SQL di dalam model, sehingga aturan bisnis bisa diuji tanpa database.</p>
+<p>Kode uji <code>UjiNinaRasa</code> juga mengikuti gaya OOP: satu method per modul (<code>ujiLogin</code>, <code>ujiReservasi</code>, <code>ujiPemesanan</code>, <code>ujiPembayaran</code>), helper <code>cek()</code> dan <code>harusGagal()</code>, serta interface <code>Aksi</code> untuk lambda. Hasilnya 79 pemeriksaan, termasuk jalur gagal (password lemah, akses ditolak, stok habis, tanda tangan palsu, gateway mati).</p>
+<h2>12. Kesesuaian dengan Gaya Jobsheet10</h2>
+<p>Kemiripan dengan Jobsheet10:</p>
+<ul><li>abstract class dengan subclass dan <code>@Override</code>;</li><li>interface dan implementasi konkret;</li><li>field <code>protected</code> pada kelas induk;</li><li><code>Main</code> yang membuat objek, memanggil method, dan mencetak hasil;</li><li>exception kustom untuk aturan yang dilanggar.</li></ul>
+<p>Yang lebih jauh dari Jobsheet10:</p>
+<ul><li>pemisahan paket per modul (<code>login</code>, <code>reservasi</code>, <code>pemesanan</code>, <code>pembayaran</code>);</li><li>lapisan layanan (<code>Layanan...</code>) yang memisahkan aturan dari objek data;</li><li>dependency injection untuk gateway;</li><li>uji otomatis tanpa JUnit;</li><li>penggunaan <code>BigDecimal</code>, <code>Instant</code>, <code>List.copyOf</code>, dan enum berperilaku.</li></ul>
+<p>Jadi gaya OOP-nya tetap sejalan dengan Jobsheet10, tetapi strukturnya lebih rapi untuk proyek empat modul.</p>
+<h2>13. Penilaian Jujur dan Saran</h2>
+<p><strong>Kekuatan:</strong></p>
+<ul><li>Hierarki <code>Akun</code> dan <code>Pembayaran</code> sederhana dan tepat guna.</li><li>Enkapsulasi state penting (status pesanan, stok, password).</li><li>Pemisahan modul jelas; tidak ada ketergantungan melingkar.</li><li>Interface gateway kecil dan diinjeksi, mudah diganti/diuji.</li><li>Exception berjenjang dan pesan yang bisa dibaca pengguna.</li><li>Enum memegang aturan transisi, bukan hanya label.</li></ul>
+<p><strong>Yang bisa ditingkatkan:</strong></p>
+<ul><li><code>LayananPemesanan</code> bisa dipecah menjadi katalog dan pemrosesan pesanan.</li><li><code>LayananPembayaran.mulaiPembayaran()</code> masih memakai <code>if/else</code>; factory map akan lebih terbuka.</li><li><code>LayananPemesanan</code> dan <code>LayananPembayaran</code> bergantung pada kelas layanan konkret; interface akan memperkuat DIP.</li><li><code>instanceof</code> untuk otorisasi bisa dipusatkan menjadi method pada <code>Akun</code> (misalnya <code>bolehMembuatStaf()</code>).</li><li><code>Profil</code> bisa memakai field <code>private</code> karena tidak punya subclass.</li><li><code>Main</code> cukup panjang karena berfungsi sebagai demo; memecahnya per skenario akan memudahkan presentasi.</li></ul>
+<h2>Ringkasan</h2>
+<table><thead><tr><th>Konsep OOP</th><th>Bukti di proyek</th></tr></thead><tbody><tr><td>Enkapsulasi</td><td>field private/protected, validasi constructor, <code>List.copyOf</code>, <code>Pesanan.ubahStatus()</code></td></tr><tr><td>Pewarisan</td><td><code>Akun</code> → <code>Pelanggan</code>/<code>Admin</code>/<code>Owner</code>; <code>Pembayaran</code> → <code>Qris</code>/<code>Gopay</code>; exception berjenjang</td></tr><tr><td>Abstract class</td><td><code>Akun</code> (<code>peran</code>, <code>minimalPanjangPassword</code>), <code>Pembayaran</code> (<code>getMetode</code>)</td></tr><tr><td>Interface</td><td><code>GatewayPembayaran</code> → <code>MidtransSimulasi</code>; <code>Aksi</code> di kode uji</td></tr><tr><td>Polimorfisme</td><td><code>Akun masuk = login(...)</code>, <code>peran()</code>; <code>Pembayaran.getMetode()</code>; enum berperilaku</td></tr><tr><td>Komposisi</td><td><code>Reservasi</code> memiliki <code>Meja</code>/<code>Pelanggan</code>; <code>Pesanan</code> memiliki <code>ItemPesanan</code>; layanan memiliki dependensi</td></tr><tr><td>SOLID</td><td>SRP pemisahan model/layanan/utilitas; OCP subclass pembayaran; LSP subclass akun; ISP interface sempit; DIP constructor injection</td></tr><tr><td>Exception</td><td>checked exception domain + hierarki; <code>IllegalArgumentException</code> untuk kesalahan programmer</td></tr><tr><td>Enum</td><td><code>StatusPesanan</code> state machine, <code>StatusPembayaran</code> makna status, <code>JenisPesanan</code> label</td></tr><tr><td>Immutability</td><td><code>final</code>, <code>BigDecimal</code>, <code>Instant</code>, <code>List.copyOf</code>, kelas DTO tanpa setter</td></tr></tbody></table>
+<p>Dengan struktur ini, proyek tidak hanya “menggunakan class”, tetapi menerapkan gagasan OOP untuk menjaga aturan bisnis: siapa yang boleh melakukan apa, kapan status boleh berubah, kapan stok berkurang, dan bagaimana pembayaran diverifikasi.</p>
+</body>
+</html>
