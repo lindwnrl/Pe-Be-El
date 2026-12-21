@@ -1,0 +1,88 @@
+classDiagram
+    class Pesanan {
+        <<abstract>>
+        -int id
+        -Pelanggan pelanggan
+        -JenisPesanan jenis
+        -String meja
+        -StatusPesanan status
+        +total() BigDecimal
+        +ubahStatus(StatusPesanan) void
+        +memakaiMeja()* boolean
+        +takeaway() boolean
+    }
+
+    class PesananDineIn {
+        +memakaiMeja() boolean
+    }
+
+    class PesananTakeaway {
+        +memakaiMeja() boolean
+    }
+
+    class ItemPesanan {
+        -Menu menu
+        -int jumlah
+        +subtotal() BigDecimal
+    }
+
+    class Menu {
+        -int id
+        -String nama
+        -BigDecimal harga
+        -int stok
+        +tersedia() boolean
+        +kurangiStok(int) void
+        +tambahStok(int) void
+    }
+
+    class StatusPesanan {
+        <<enumeration>>
+        MENUNGGU_PEMBAYARAN
+        DIBAYAR
+        SELESAI
+        GAGAL
+        DIBATALKAN
+        +label() String
+        +bolehBerubahKe(StatusPesanan) boolean
+    }
+
+    class JenisPesanan {
+        <<enumeration>>
+        DINE_IN
+        TAKEAWAY
+        +buat(...) Pesanan
+        +butuhMeja() boolean
+        +melepasMeja() boolean
+    }
+
+    class PemeriksaMeja {
+        <<interface>>
+        +aktifUntuk(Pelanggan) Reservasi
+    }
+
+    class LayananPemesanan {
+        -KatalogMenu katalog
+        -Map daftarPesanan
+        +buatPesanan(Pelanggan, JenisPesanan, List, String, PemeriksaMeja) Pesanan
+        +selesaikan(Akun, Pesanan) void
+        +kembalikanStok(Pesanan) void
+    }
+
+    class KatalogMenu {
+        -Map daftarMenu
+        +tambah(Menu) void
+        +cari(int) Menu
+        +semua() List~Menu~
+    }
+
+    Pesanan <|-- PesananDineIn
+    Pesanan <|-- PesananTakeaway
+    Pesanan "1" *-- "*" ItemPesanan : items
+    ItemPesanan "*" --> "1" Menu : menu
+    Pesanan --> StatusPesanan : status
+    LayananPemesanan ..> Pesanan : membuat
+    LayananPemesanan --> KatalogMenu : katalog
+    LayananPemesanan ..> PemeriksaMeja : memakai
+    JenisPesanan ..> Pesanan : factory
+    LayananPemesanan ..> JenisPesanan : memilih
