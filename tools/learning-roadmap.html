@@ -268,7 +268,7 @@
 
     <dl class="cover__meta">
         <div><dt>Acuan</dt><dd>Sistem Nina Rasa (NIMIE)</dd></div>
-        <div><dt>Skala</dt><dd>46 berkas PHP · 6.777 baris · 18 endpoint · 10 tabel</dd></div>
+        <div><dt>Skala</dt><dd>54 berkas PHP · 9.893 baris · 22 endpoint · 11 tabel</dd></div>
         <div><dt>Tanpa</dt><dd>Framework, Composer, build step</dd></div>
         <div><dt>Perkiraan</dt><dd>12 minggu, 8–12 jam per minggu</dd></div>
     </dl>
@@ -294,7 +294,7 @@
     <li>Autentikasi, sesi, dan pemulihan password</li>
     <li>JavaScript sisi klien</li>
     <li>Keamanan <span>— apa yang benar-benar menyerang aplikasi seperti ini</span></li>
-    <li>Operasional dan deployment</li>
+    <li>Operasional dan deployment <span>— nginx, PHP-FPM, HTTPS, environment, verifikasi</span></li>
     <li>Rencana 12 minggu</li>
     <li>Urutan membangun ulang proyek ini <span>— 8 milestone</span></li>
     <li>Kesalahan yang paling mahal</li>
@@ -323,9 +323,9 @@
         <tr><th style="width:34%">Bagian</th><th style="width:20%">Teknologi</th><th>Ukuran nyata</th></tr>
     </thead>
     <tbody>
-        <tr><td>Halaman server</td><td>PHP 8.1, tanpa framework</td><td>46 berkas, 6.777 baris</td></tr>
-        <tr><td>Endpoint API</td><td>PHP + JSON</td><td>18 endpoint</td></tr>
-        <tr><td>Basis data</td><td>PostgreSQL 18</td><td>10 tabel, 14 migrasi</td></tr>
+        <tr><td>Halaman server</td><td>PHP 8.1, tanpa framework</td><td>54 berkas, 9.893 baris</td></tr>
+        <tr><td>Endpoint API</td><td>PHP + JSON</td><td>22 endpoint</td></tr>
+        <tr><td>Basis data</td><td>PostgreSQL 18</td><td>11 tabel, 16 migrasi</td></tr>
         <tr><td>Antarmuka</td><td>JavaScript biasa + CSS tulis sendiri</td><td>2.678 + 3.580 baris</td></tr>
         <tr><td>Struk</td><td>PDF ditulis manual</td><td>1 kelas, tanpa pustaka</td></tr>
         <tr><td>Email</td><td>SMTP (Gmail)</td><td>1 berkas pengirim</td></tr>
@@ -679,7 +679,7 @@ require_json_request();  // tolak body yang bukan application/json</code></pre>
 </p>
 
 <h4>Bukti di repo</h4>
-<p><code>includes/auth.php</code> (semua penjaga), <code>api/db.php</code> (<code>json_response</code>, <code>require_json_request</code>), <code>api/</code> (18 endpoint).</p>
+<p><code>includes/auth.php</code> (semua penjaga), <code>api/db.php</code> (<code>json_response</code>, <code>require_json_request</code>), <code>api/</code> (22 endpoint).</p>
 
 <!-- ══════════════════════ 8 ══════════════════════ -->
 <h2 class="page-break">8. Autentikasi, sesi, dan pemulihan password</h2>
@@ -850,6 +850,8 @@ WHERE username = :u AND crypt(:p, password_hash) = password_hash</code></pre>
     <tbody>
         <tr><td><strong>Migrasi skema</strong></td><td>Database berubah setelah berisi data. Setiap perubahan = satu berkas bernomor, aman dijalankan ulang.</td></tr>
         <tr><td><strong>Environment variable</strong></td><td>Kredensial tidak boleh ada di kode. Satu set untuk lokal, satu untuk server.</td></tr>
+        <tr><td><strong>nginx + PHP-FPM</strong></td><td>Web server menerima request, PHP-FPM menjalankan PHP; keduanya harus menunjuk direktori dan socket yang benar.</td></tr>
+        <tr><td><strong>HTTPS</strong></td><td>Cookie sesi hanya bisa ditandai <code>Secure</code> bila PHP tahu request datang lewat HTTPS.</td></tr>
         <tr><td><strong>Log</strong></td><td>Tanpa <code>error_log</code>, kegagalan hanya terlihat sebagai "tidak berhasil".</td></tr>
         <tr><td><strong>Backup</strong></td><td><code>pg_dump</code> berkala; uji restore, bukan hanya membuat file.</td></tr>
         <tr><td><strong>Menyembunyikan berkas</strong></td><td><code>sql/</code>, <code>includes/</code>, <code>.env</code> tidak boleh bisa diunduh.</td></tr>
@@ -858,8 +860,164 @@ WHERE username = :u AND crypt(:p, password_hash) = password_hash</code></pre>
     </tbody>
 </table>
 
+<h3>11.1 Menyiapkan server: nginx + PHP-FPM</h3>
+
+<p>
+    Di server, aplikasi ini tidak dijalankan dengan <code>php -S</code>. Request
+    masuk ke nginx, lalu nginx menyerahkan berkas <code>.php</code> ke PHP-FPM
+    lewat socket Unix. Dua hal yang paling sering salah: <code>root</code> tidak
+    menunjuk ke checkout yang sedang dipakai, dan <code>fastcgi_pass</code>
+    menunjuk socket yang tidak ada.
+</p>
+
+<pre><code># 1. Satu checkout, dan itu yang dilayani. Jangan pernah dua salinan.
+sudo mkdir -p /var/www
+sudo git clone https://github.com/lindwnrl/Pe-Be-El.git /var/www/nina-rasa
+sudo chown -R www-data:www-data /var/www/nina-rasa
+
+# 2. Konfigurasi nginx
+sudo cp deploy/nginx.conf /etc/nginx/sites-available/nina-rasa
+sudo ln -sf /etc/nginx/sites-available/nina-rasa /etc/nginx/sites-enabled/nina-rasa
+sudo rm -f /etc/nginx/sites-enabled/default
+
+# 3. Rahasia: pemilik root, grup www-data, tidak bisa dibaca world
+sudo install -m 640 -g www-data .env /var/www/nina-rasa/.env
+
+# 4. Uji konfigurasi lalu reload
+sudo nginx -t &amp;&amp; sudo systemctl reload nginx</code></pre>
+
+<p>
+    <code>deploy/nginx.conf</code> mengasumsikan direktori
+    <code>/var/www/nina-rasa</code>, PHP 8.3, dan domain
+    <code>ninarasa.lindhu.dev</code>. Sesuaikan <code>root</code> dan
+    <code>fastcgi_pass</code> dengan server Anda. <code>root</code> harus
+    menunjuk direktori yang berisi <code>Dashboard.php</code>, dan
+    <code>fastcgi_pass</code> harus menunjuk socket yang benar-benar ada di
+    <code>/run/php/</code> (cek dengan <code>ls /run/php/</code>).
+</p>
+
+<h4>Satu direktori, atau tidak ada yang bekerja</h4>
+<table>
+    <thead><tr><th style="width:42%">Gejala</th><th>Penyebab</th></tr></thead>
+    <tbody>
+        <tr><td><code>git pull</code> bilang "Already up to date" tetapi situs masih kode lama</td><td>Anda menarik di clone kedua yang tidak dilayani nginx</td></tr>
+        <tr><td><code>Permission denied</code> pada <code>includes/</code> saat dijalankan sebagai <code>www-data</code></td><td>Checkout berada di <code>/home/&lt;user&gt;</code> yang mode <code>750</code> dan tidak bisa dibaca user web</td></tr>
+    </tbody>
+</table>
+<p>
+    Cek direktori yang benar-benar dilayani dengan
+    <code>grep -r "root " /etc/nginx/sites-enabled/</code>, lalu pastikan
+    <code>git status</code> di direktori itu menyatakan branch yang benar.
+    Update dilakukan dengan
+    <code>sudo -u www-data git -C /var/www/nina-rasa pull</code>, bukan menyalin
+    berkas.
+</p>
+
+<h4>HTTPS dengan Let's Encrypt</h4>
+<pre><code>sudo apt install certbot python3-certbot-nginx
+sudo certbot --nginx -d ninarasa.lindhu.dev</code></pre>
+<p>
+    Certbot butuh port 80 terbuka lebih dulu. Konfigurasi di
+    <code>deploy/nginx.conf</code> sudah menyiapkan
+    <code>location ^~ /.well-known/acme-challenge/</code> untuk verifikasi.
+    Setelah sertifikat terpasang, blok HTTPS meneruskan
+    <code>fastcgi_param HTTPS on</code> ke PHP agar cookie sesi bisa memakai
+    flag <code>Secure</code>.
+</p>
+
+<h3>11.2 Environment variable dan koneksi database</h3>
+
+<p>
+    Aplikasi tidak membaca kredensial dari kode. <code>includes/env.php</code>
+    membaca berkas <code>.env</code> di root repo dan mengisi environment;
+    environment asli dari host selalu menang. Nilai kosong tidak menimpa nilai
+    dari <code>.env</code> — ini mencegah variabel kosong di shell mematikan
+    konfigurasi yang sebenarnya sudah benar.
+</p>
+
+<p>Urutan pembacaan koneksi di <code>api/db.php</code>:</p>
+<ol>
+    <li><code>DATABASE_URL</code> (atau <code>POSTGRES_URL</code>) — connection string penuh, misalnya <code>postgresql://user:pass@host:5432/ninarasa</code>.</li>
+    <li><code>DB_HOST</code>, <code>DB_PORT</code>, <code>DB_NAME</code>, <code>DB_USER</code>, <code>DB_PASS</code>.</li>
+    <li>Default lokal: <code>localhost</code>, port <code>5432</code>, user <code>postgres</code>.</li>
+</ol>
+
+<pre><code># Bentuk ringkas isi .env (lihat .env.example untuk daftar lengkap)
+DATABASE_URL=postgresql://user:password@localhost:5432/ninarasa
+APP_URL=https://domain-anda
+APP_ENV=production
+# atau, bila memakai bagian terpisah:
+# DB_HOST=localhost
+# DB_PORT=5432
+# DB_NAME=ninarasa
+# DB_USER=postgres
+# DB_PASS=postgres</code></pre>
+
+<ul>
+    <li><strong>Jangan commit <code>.env</code>.</strong> Yang ikut repo hanya <code>.env.example</code>; <code>.env</code> diabaikan git dan ditolak web server.</li>
+    <li><strong>Hak akses:</strong> <code>sudo install -m 640 -g www-data .env /var/www/nina-rasa/.env</code> — hanya pemilik dan grup web yang bisa membaca.</li>
+    <li><strong>Zona waktu:</strong> PHP mengunci <code>Asia/Jakarta</code> lewat <code>includes/bootstrap.php</code>, dan koneksi PDO menjalankan <code>SET TIME ZONE</code> agar nilai <code>TIMESTAMPTZ</code> dirender dan dikelompokkan per hari dengan benar.</li>
+    <li><strong>Shell tidak membaca <code>.env</code>.</strong> Saat menjalankan <code>psql</code> atau skrip dari terminal, variabel <code>$DATABASE_URL</code> belum tentu ada. Untuk migrasi di server, jalankan lewat bootstrap aplikasi:
+    <pre><code>sudo -u www-data php -r 'require "api/db.php"; db()-&gt;exec(file_get_contents("sql/migrations/016_reservasi_hold.sql")); echo "MIGRATION OK\n";'</code></pre>
+    Ini memakai <code>.env</code> dengan aturan yang sama seperti aplikasi.</li>
+</ul>
+
+<h3>11.3 Aturan yang ditegakkan nginx</h3>
+
+<table>
+    <thead><tr><th style="width:38%">Aturan</th><th>Alasan</th></tr></thead>
+    <tbody>
+        <tr><td><code>client_max_body_size 4m</code></td><td>Konsol owner mengirim gambar base64; default nginx 1m menolaknya dengan HTML 413.</td></tr>
+        <tr><td><code>set_real_ip_from …</code> + <code>real_ip_header CF-Connecting-IP</code></td><td><code>REMOTE_ADDR</code> harus alamat pengunjung, bukan edge Cloudflare, agar rate limit per IP bekerja.</td></tr>
+        <tr><td><code>location ~ ^/(sql|includes|tools|pbl)(/|$)</code> → 404</td><td>Direktori internal tidak boleh pernah dilayani.</td></tr>
+        <tr><td><code>location ~ /\.(?!well-known)</code> → 404</td><td><code>.env</code>, <code>.git</code>, <code>.htaccess</code> tidak boleh bisa diunduh.</td></tr>
+        <tr><td><code>location ~* \.(md|txt|pdf|…)$</code> → 404</td><td>Dokumen dan arsip tidak boleh terbuka lewat web.</td></tr>
+        <tr><td><code>fastcgi_param HTTPS on</code></td><td>PHP dapat menandai cookie sesi <code>Secure</code>.</td></tr>
+        <tr><td>Security headers (HSTS, <code>nosniff</code>, <code>X-Frame-Options</code>, CSP)</td><td>Mengurangi risiko clickjacking, sniffing konten, dan injeksi skrip.</td></tr>
+    </tbody>
+</table>
+
+<div class="warn">
+    <h4>Urutan regex <code>location</code> penting</h4>
+    <p style="margin-bottom:0">
+        Regex <code>location</code> dicocokkan berurutan. Aturan penolak
+        (<code>/includes</code>, dotfiles, dokumen) harus berada <strong>sebelum</strong>
+        <code>location ~ \.php$</code>. Kalau terbalik, <code>/includes/env.php</code>
+        bisa sampai ke FastCGI.
+    </p>
+</div>
+
+<h3>11.4 Verifikasi dan alur update</h3>
+
+<p>
+    Setelah deploy, jalankan pemeriksaan mandiri <code>Preflight.php</code> — ia
+    menguji runtime, skema, <code>INSERT</code> nyata, tabel sesi, dan transport
+    email dalam satu kali jalan:
+</p>
+<pre><code>php Preflight.php
+curl -s -o /dev/null -w "%{http_code}\n" $BASE/Preflight.php   # 302 tanpa sesi admin</code></pre>
+
+<p>Semua baris harus <code>OK</code>; baris <code>FAIL</code> menyebut bagian yang kurang. Lalu uji halaman dan satu penulisan:</p>
+<pre><code>BASE=https://domain-anda
+curl -s -o /dev/null -w "%{http_code}\n" $BASE/                 # 302 -&gt; Dashboard.php
+curl -s -o /dev/null -w "%{http_code}\n" $BASE/Dashboard.php    # 200
+curl -s $BASE/api/menu-public.php | head -c 200                 # {"ok":true,"items":[...]}
+curl -s -o /dev/null -w "%{http_code}\n" $BASE/Admin.php        # 302 -&gt; Login.php
+
+curl -s -X POST $BASE/api/register.php \
+     -H 'Content-Type: application/json' \
+     -d '{"username":"probe_001","password":"rahasia123","confirm_password":"rahasia123"}'</code></pre>
+
+<p>
+    Deploy yang hanya-baca bisa lulus semua pengecekan halaman dan baru gagal di
+    langkah terakhir. Alur update rutin:
+</p>
+<pre><code>sudo -u www-data git -C /var/www/nina-rasa pull
+# lalu jalankan migrasi baru lewat php -r seperti pada 11.2 bila ada
+sudo systemctl reload php8.3-fpm   # bila opcache mengganggu; biasanya tidak perlu</code></pre>
+
 <h4>Bukti di repo</h4>
-<p><code>sql/migrations/</code>, <code>includes/env.php</code>, <code>.htaccess</code>, <code>.gitignore</code>, <code>tools/mail-test.php</code> (alat diagnosa).</p>
+<p><code>deploy/nginx.conf</code>, <code>DEPLOY.md</code>, <code>Preflight.php</code>, <code>includes/env.php</code>, <code>api/db.php</code>, <code>sql/migrations/</code>, <code>.htaccess</code>, <code>.gitignore</code>, <code>tools/mail-test.php</code> (alat diagnosa).</p>
 
 <!-- ══════════════════════ 12 ══════════════════════ -->
 <h2 class="page-break">12. Rencana 12 minggu</h2>
@@ -914,7 +1072,7 @@ WHERE username = :u AND crypt(:p, password_hash) = password_hash</code></pre>
 </div></div>
 
 <div class="week"><div class="week__n">Minggu 12</div><div class="week__body">
-    <strong>Keamanan + deploy.</strong> Audit satu per satu dari tabel bab 10. Siapkan <code>.env</code>, migrasi, dan backup. Baru setelah itu pertimbangkan framework.
+    <strong>Keamanan + deploy.</strong> Audit satu per satu dari tabel bab 10. Siapkan <code>.env</code> (hak akses 640, grup <code>www-data</code>), migrasi, dan backup. Pasang nginx + PHP-FPM dari <code>deploy/nginx.conf</code>, HTTPS dengan certbot, lalu verifikasi dengan <code>Preflight.php</code> dan satu request tulis. Baru setelah itu pertimbangkan framework.
 </div></div>
 
 <!-- ══════════════════════ 13 ══════════════════════ -->
@@ -1001,8 +1159,8 @@ WHERE username = :u AND crypt(:p, password_hash) = password_hash</code></pre>
 </div>
 
 <p style="font-size:9pt;color:#6B7280;text-align:center;margin-top:6mm">
-    Disusun dari kode yang benar-benar berjalan: 46 berkas PHP, 18 endpoint,
-    10 tabel PostgreSQL, 14 migrasi.
+    Disusun dari kode yang benar-benar berjalan: 54 berkas PHP, 22 endpoint,
+    11 tabel PostgreSQL, 16 migrasi.
 </p>
 
 </body>
