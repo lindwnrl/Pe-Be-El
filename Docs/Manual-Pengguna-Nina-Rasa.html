@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Panduan Pengguna — NIMIE Nina Rasa</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 20mm 16mm; }
+  :root {
+    --navy: #20265B;
+    --indigo: #5B63E8;
+    --orange: #F28C28;
+    --ink: #20243A;
+    --muted: #6B7280;
+    --line: #D8DCE6;
+    --surface: #F7F8FC;
+    --ok: #1E9B70;
+    --danger: #D94B4B;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-size: 10pt;
+    line-height: 1.55;
+    color: var(--ink);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  h1, h2, h3, h4 { color: var(--navy); margin: 0; }
+  h1 { font-size: 22pt; line-height: 1.15; }
+  h2 { font-size: 15pt; margin: 0 0 4mm 0; padding-bottom: 1.5mm; border-bottom: 1.5pt solid var(--navy); page-break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 6mm 0 2mm 0; page-break-after: avoid; }
+  h4 { font-size: 10pt; margin: 4mm 0 1.5mm 0; page-break-after: avoid; }
+  p { margin: 0 0 2.5mm 0; }
+  ul, ol { margin: 0 0 3mm 0; padding-left: 6mm; }
+  li { margin-bottom: 1mm; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 8.8pt; background: var(--surface); border: 0.5pt solid var(--line); border-radius: 1mm; padding: 0.2mm 1mm; color: var(--navy); }
+  .cover {
+    height: 245mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    border-left: 6pt solid var(--navy);
+    padding-left: 14mm;
+  }
+  .eyebrow { font-size: 9pt; letter-spacing: 0.18em; text-transform: uppercase; color: var(--indigo); font-weight: 700; margin-bottom: 6mm; }
+  .cover h1 { margin-bottom: 4mm; }
+  .cover .sub { font-size: 13pt; color: var(--muted); margin-bottom: 12mm; max-width: 125mm; }
+  .cover .meta { border-top: 1pt solid var(--line); padding-top: 5mm; font-size: 9.5pt; color: var(--muted); }
+  .cover .meta strong { color: var(--ink); }
+  .page-break { page-break-before: always; }
+  .lead { font-size: 11pt; color: var(--muted); margin-bottom: 5mm; }
+  .note, .warn, .tip {
+    padding: 3mm 4mm;
+    margin: 3mm 0 4mm 0;
+    border-left: 3pt solid var(--orange);
+    background: #FFF8F0;
+    font-size: 9.3pt;
+    page-break-inside: avoid;
+  }
+  .note { border-left-color: var(--indigo); background: #F4F5FF; }
+  .tip { border-left-color: var(--ok); background: #F3FBF8; }
+  .note h4, .warn h4, .tip h4 { margin-top: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 9pt; margin: 0 0 4mm 0; page-break-inside: avoid; }
+  thead th { background: var(--navy); color: #fff; text-align: left; font-weight: 600; padding: 2mm 2.5mm; font-size: 8.8pt; }
+  tbody td { padding: 1.8mm 2.5mm; border-bottom: 0.5pt solid var(--line); vertical-align: top; }
+  tbody tr:nth-child(even) { background: var(--surface); }
+  figure { margin: 3mm 0 5mm 0; page-break-inside: avoid; }
+  figure img { width: 100%; height: auto; border: 0.6pt solid var(--line); border-radius: 1.5mm; display: block; }
+  figcaption { font-size: 8.5pt; color: var(--muted); margin-top: 1.5mm; text-align: center; }
+  .toc { list-style: none; padding: 0; counter-reset: toc; }
+  .toc li { padding: 1.6mm 0; border-bottom: 0.5pt solid var(--line); font-size: 10.5pt; }
+  .toc li span { color: var(--muted); font-size: 9pt; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .card { border: 0.6pt solid var(--line); border-radius: 2mm; padding: 3mm; background: var(--surface); }
+  .card h4 { margin-top: 0; }
+  .steps { counter-reset: step; list-style: none; padding: 0; margin: 0 0 4mm 0; }
+  .steps li { position: relative; padding-left: 9mm; margin-bottom: 2.5mm; }
+  .steps li::before { counter-increment: step; content: counter(step); position: absolute; left: 0; top: 0; width: 6mm; height: 6mm; border-radius: 50%; background: var(--navy); color: #fff; font-size: 8pt; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .badge { display: inline-block; padding: 0.3mm 1.8mm; border-radius: 2mm; font-size: 8pt; font-weight: 600; }
+  .b-ok { background: #E8F7F1; color: var(--ok); }
+  .b-wait { background: #FFF3E3; color: #B45F06; }
+  .b-bad { background: #FDECEC; color: var(--danger); }
+  .footer-note { margin-top: 8mm; padding: 3mm 4mm; border-top: 1pt solid var(--line); color: var(--muted); font-size: 8.5pt; }
+  .no-break { page-break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<!-- COVER -->
+<section class="cover">
+  <div class="eyebrow">Panduan Pengguna · Versi 1.0</div>
+  <h1>NIMIE — Sistem<br>Nina Rasa</h1>
+  <p class="sub">Panduan praktis untuk pelanggan, admin, dan owner: memesan menu, memilih meja, membayar, mengelola stok, serta mengatur katalog dan akun staf.</p>
+  <div class="meta">
+    <p><strong>Digunakan di:</strong> https://ninarasa.lindhu.dev</p>
+    <p><strong>Peran:</strong> Pelanggan · Admin · Owner</p>
+    <p><strong>Perangkat:</strong> Browser desktop atau ponsel</p>
+    <p style="margin-top:4mm">Dokumen ini untuk pengguna aplikasi. Untuk dokumentasi teknis dan deployment, lihat <em>Dokumentasi-Teknis.pdf</em> dan <em>DEPLOY.md</em>.</p>
+  </div>
+</section>
+
+<!-- TOC -->
+<h2 class="page-break">Daftar Isi</h2>
+<ol class="toc">
+  <li>1. Tentang aplikasi ini</li>
+  <li>2. Memulai: masuk, daftar, dan lupa password</li>
+  <li>3. Panduan pelanggan <span>— memesan menu, memilih meja, membayar, riwayat</span></li>
+  <li>4. Panduan admin <span>— stok, pesanan siap disajikan, riwayat, meja</span></li>
+  <li>5. Panduan owner <span>— penjualan, akun staf, katalog menu</span></li>
+  <li>6. Status pesanan dan istilah</li>
+  <li>7. Pertanyaan yang sering diajukan</li>
+  <li>8. Tips keamanan</li>
+</ol>
+<div class="note">
+  <h4>Cara membaca panduan ini</h4>
+  <p style="margin-bottom:0">Setiap bagian ditulis sesuai peran. Pelanggan cukup membaca bagian 2 dan 3; admin membaca bagian 2 dan 4; owner membaca bagian 2, 4 (opsional), dan 5. Gambar adalah tampilan layar sebenarnya dari aplikasi.</p>
+</div>
+
+<!-- 1 -->
+<h2 class="page-break">1. Tentang aplikasi ini</h2>
+<p>NIMIE adalah aplikasi pemesanan untuk kedai Nina Rasa. Pelanggan dapat melihat menu, memilih meja, memesan makanan, membayar secara daring, dan mengunduh struk. Staf mengelola stok dan pesanan; owner mengelola menu dan akun staf.</p>
+<table>
+  <thead><tr><th style="width:22%">Peran</th><th>Yang dapat dilakukan</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Pelanggan</strong></td><td>Mendaftar, melengkapi profil, melihat menu, memilih meja, memesan, membayar, melihat <em>Pesanan Saya</em>, mengunduh struk.</td></tr>
+    <tr><td><strong>Admin</strong></td><td>Mengatur stok produk, menandai pesanan siap disajikan sebagai selesai, melihat riwayat semua pesanan, dan melepas meja yang sedang terisi.</td></tr>
+    <tr><td><strong>Owner</strong></td><td>Melihat laporan penjualan, mengelola katalog menu dan harga, serta membuat atau menghapus akun staf (admin/owner).</td></tr>
+  </tbody>
+</table>
+<div class="tip">
+  <h4>Yang perlu disiapkan</h4>
+  <p style="margin-bottom:0">Browser modern (Chrome, Edge, Firefox, atau Safari) dan koneksi internet untuk membuka halaman pembayaran. Tidak perlu memasang aplikasi tambahan.</p>
+</div>
+
+<!-- 2 -->
+<h2 class="page-break">2. Memulai: masuk, daftar, dan lupa password</h2>
+
+<h3>2.1 Membuka aplikasi</h3>
+<figure>
+  <img src="manual-img/05-dashboard.png" alt="Halaman depan Nina Rasa">
+  <figcaption>Gambar 1. Halaman depan publik: informasi kedai, menu, dan tombol masuk/daftar.</figcaption>
+</figure>
+<p>Buka alamat aplikasi di browser. Halaman depan menampilkan informasi kedai dan katalog. Untuk memesan, tekan tombol masuk atau daftar.</p>
+
+<h3>2.2 Masuk ke akun</h3>
+<figure>
+  <img src="manual-img/01-login.png" alt="Halaman masuk">
+  <figcaption>Gambar 2. Halaman masuk. Gunakan username atau email yang terdaftar.</figcaption>
+</figure>
+<ol class="steps">
+  <li>Isi <strong>username atau email</strong> dan <strong>password</strong>.</li>
+  <li>Tekan <strong>Masuk</strong>. Pelanggan diarahkan ke halaman Menu; admin ke halaman Stok Produk; owner ke halaman Menu &amp; Harga.</li>
+  <li>Jika lupa password, tekan tautan <strong>Lupa password?</strong> di bawah formulir.</li>
+</ol>
+
+<h3>2.3 Mendaftar sebagai pelanggan</h3>
+<figure>
+  <img src="manual-img/02-register.png" alt="Halaman daftar akun">
+  <figcaption>Gambar 3. Halaman pendaftaran pelanggan baru.</figcaption>
+</figure>
+<ol class="steps">
+  <li>Tekan tautan pendaftaran dari halaman masuk, lalu isi username, password, dan konfirmasi password.</li>
+  <li>Username 3–50 karakter dan hanya boleh huruf, angka, titik, garis bawah, atau strip. Password pelanggan minimal 6 karakter.</li>
+  <li>Setelah akun dibuat, lengkapi profil. Profil wajib lengkap sebelum pelanggan dapat memesan.</li>
+</ol>
+
+<h3>2.4 Lupa password (kode sekali pakai)</h3>
+<div class="two-col">
+  <figure>
+    <img src="manual-img/03-forgot-password.png" alt="Langkah pertama lupa password">
+    <figcaption>Gambar 4. Masukkan email atau username.</figcaption>
+  </figure>
+  <figure>
+    <img src="manual-img/04-forgot-code.png" alt="Langkah kedua lupa password">
+    <figcaption>Gambar 5. Masukkan kode 6 digit dan password baru.</figcaption>
+  </figure>
+</div>
+<ol class="steps">
+  <li>Di halaman <strong>Lupa Password</strong>, masukkan email atau username akun Anda, lalu tekan <strong>Kirim kode</strong>.</li>
+  <li>Buka email akun tersebut. Kode 6 digit dikirim ke email; kode berlaku <strong>10 menit</strong> dan hanya dapat dipakai sekali.</li>
+  <li>Kembali ke halaman, masukkan kode, password baru, dan konfirmasi password.</li>
+  <li>Jika berhasil, Anda diarahkan ke halaman masuk. Semua sesi lain yang masih terbuka akan diakhiri.</li>
+</ol>
+<div class="warn">
+  <h4>Jika kode tidak sampai</h4>
+  <ul style="margin-bottom:0">
+    <li>Periksa folder spam/promosi. Pastikan email pada profil akun sudah benar dan terisi.</li>
+    <li>Tunggu 60 detik sebelum meminta kode lagi. Batas permintaan adalah 3 kali per jam per akun dan 10 kali per jam per alamat IP.</li>
+    <li>Kode yang salah hanya boleh dicoba 5 kali; setelah itu minta kode baru.</li>
+    <li>Jika tetap tidak masuk, hubungi admin kedai untuk memeriksa pengaturan email server.</li>
+  </ul>
+</div>
+
+<h3>2.5 Melengkapi profil</h3>
+<figure>
+  <img src="manual-img/06-profile.png" alt="Halaman profil">
+  <figcaption>Gambar 6. Halaman profil. Data ini dipakai untuk pemesanan dan pengiriman kode reset password.</figcaption>
+</figure>
+<ol class="steps">
+  <li>Buka menu <strong>Profile</strong> di sisi kiri.</li>
+  <li>Isi nama, nomor HP, email, jenis kelamin, dan tanggal lahir. Semua kolom wajib diisi.</li>
+  <li>Tekan <strong>Simpan Profil</strong>. Setelah profil lengkap, pelanggan dapat memesan menu dan memilih meja.</li>
+</ol>
+
+<!-- 3 -->
+<h2 class="page-break">3. Panduan pelanggan</h2>
+<p>Bagian ini menjelaskan alur utama pelanggan: melihat menu, memilih meja, memesan, membayar, dan melihat riwayat.</p>
+
+<h3>3.1 Melihat katalog menu</h3>
+<figure>
+  <img src="manual-img/07-menu.png" alt="Halaman menu">
+  <figcaption>Gambar 7. Halaman Menu: katalog, pencarian, filter kategori, dan banner meja aktif.</figcaption>
+</figure>
+<ul>
+  <li>Gunakan kotak <strong>Cari nama menu</strong> atau filter kategori untuk menemukan menu.</li>
+  <li>Menu dengan stok habis ditandai dan tidak dapat ditambah.</li>
+  <li>Banner di atas katalog menampilkan meja yang sedang Anda pegang beserta statusnya.</li>
+</ul>
+
+<h3>3.2 Memilih meja (reservasi kursi)</h3>
+<figure>
+  <img src="manual-img/11-kursi.png" alt="Halaman pilih meja">
+  <figcaption>Gambar 8. Halaman Kursi: pilih jumlah orang, tanggal, waktu, lalu tekan meja yang tersedia.</figcaption>
+</figure>
+<ol class="steps">
+  <li>Buka menu <strong>Kursi</strong>. Pilih jumlah orang, tanggal, dan waktu.</li>
+  <li>Denah meja menampilkan status: <span class="badge b-ok">Tersedia</span>, <span class="badge b-wait">Ditahan / Menunggu bayar</span>, dan <span class="badge b-bad">Terisi</span>. Meja yang Anda pilih ditandai <strong>Meja Anda</strong> atau <strong>Menunggu bayar</strong>.</li>
+  <li>Ketersediaan dihitung <strong>per tanggal</strong>: meja yang terisi pada tanggal 25 Desember tidak menghalangi tanggal lain.</li>
+  <li>Tekan meja yang tersedia, lalu tekan <strong>Konfirmasi Reservasi</strong>.</li>
+</ol>
+<div class="note">
+  <h4>Aturan penting reservasi</h4>
+  <ul style="margin-bottom:0">
+    <li>Setiap akun hanya memegang satu reservasi terbuka. Memilih meja atau tanggal lain akan melepas reservasi sebelumnya.</li>
+    <li>Meja ditahan selama <strong>15 menit</strong> sambil menunggu pembayaran. Jika belum dibayar sampai batas waktu, meja dilepas otomatis.</li>
+    <li>Setelah pembayaran berhasil, meja menjadi <strong>terisi (lunas)</strong> pada tanggal tersebut sampai admin melepasnya.</li>
+    <li>Jumlah orang tidak boleh melebihi kapasitas meja.</li>
+  </ul>
+</div>
+
+<h3>3.3 Memesan makanan</h3>
+<figure>
+  <img src="manual-img/08-menu-cart.png" alt="Keranjang pesanan">
+  <figcaption>Gambar 9. Tambahkan menu dengan tombol +; keranjang di kanan menampilkan item dan total.</figcaption>
+</figure>
+<ol class="steps">
+  <li>Tekan tombol <strong>+</strong> pada menu untuk menambah jumlah; <strong>−</strong> untuk mengurangi.</li>
+  <li>Periksa keranjang di panel kanan, lalu tekan <strong>Checkout</strong>.</li>
+  <li>Pilih jenis pesanan pada jendela yang muncul (<em>Gambar 10</em>): <strong>Makan di tempat</strong> (Dine-in) atau <strong>Bawa pulang</strong> (Takeaway).</li>
+  <li>Jika Dine-in, pastikan Anda sudah memiliki meja. Jika Takeaway, meja yang sedang dipegang akan dilepas setelah pesanan berhasil dibuat.</li>
+  <li>Lengkapi nama pemesan/catatan bila perlu, lalu tekan <strong>Konfirmasi Pesanan</strong> (<em>Gambar 11</em>).</li>
+  <li>Jendela pembayaran Midtrans akan terbuka. Pilih metode pembayaran dan selesaikan pembayaran.</li>
+</ol>
+<div class="two-col">
+  <figure>
+    <img src="manual-img/09-order-type.png" alt="Pilihan jenis pesanan">
+    <figcaption>Gambar 10. Pilih Dine-in atau Takeaway.</figcaption>
+  </figure>
+  <figure>
+    <img src="manual-img/10-order-confirm.png" alt="Konfirmasi pesanan">
+    <figcaption>Gambar 11. Ringkasan dan konfirmasi pesanan.</figcaption>
+  </figure>
+</div>
+<div class="warn">
+  <h4>Setelah menekan Konfirmasi Pesanan</h4>
+  <p>Pesanan tersimpan dengan status <strong>Menunggu pembayaran</strong> dan stok sudah ditahan. Jika jendela pembayaran ditutup sebelum membayar, buka <strong>Pesanan Saya</strong> lalu tekan <strong>Bayar sekarang</strong> selama meja masih dalam masa tahan 15 menit. Jika pembayaran gagal/kedaluwarsa, stok dikembalikan dan status pesanan menjadi Gagal.</p>
+</div>
+<p>Jika jendela Snap tidak muncul, tekan tombol yang tersedia untuk membuka halaman pembayaran, atau kembali ke <em>Pesanan Saya</em> untuk melunasi pesanan. Pembayaran yang masih menunggu (misalnya transfer bank) akan berubah otomatis setelah bank/Midtrans mengonfirmasi.</p>
+
+<h3>3.4 Pesanan Saya</h3>
+<figure>
+  <img src="manual-img/12-pesanan-saya.png" alt="Halaman Pesanan Saya">
+  <figcaption>Gambar 12. Pesanan Saya menampilkan status, metode bayar, aksi Bayar sekarang, dan Struk.</figcaption>
+</figure>
+<ul>
+  <li><strong>Bayar sekarang</strong> muncul untuk pesanan berstatus Menunggu pembayaran yang masih bisa dibayar.</li>
+  <li><strong>Struk</strong> mengunduh struk PDF pesanan.</li>
+  <li>Status pesanan dijelaskan pada bagian 6.</li>
+</ul>
+
+<!-- 4 -->
+<h2 class="page-break">4. Panduan admin</h2>
+<p>Admin masuk melalui halaman yang sama, lalu diarahkan ke halaman <strong>Stok Produk</strong> (Admin.php).</p>
+
+<h3>4.1 Ringkasan penjualan dan menu terlaris</h3>
+<figure>
+  <img src="manual-img/13-admin-top.png" alt="Halaman admin bagian atas">
+  <figcaption>Gambar 13. Ringkasan admin: grafik penjualan harian dan menu terlaris.</figcaption>
+</figure>
+<p>Bagian atas menampilkan penjualan harian dan menu terlaris untuk rentang tanggal yang dipilih (Dari/Sampai), lalu tekan <strong>Terapkan</strong>.</p>
+
+<h3>4.2 Pesanan siap disajikan</h3>
+<figure>
+  <img src="manual-img/18-admin-pesanan.png" alt="Pesanan siap disajikan">
+  <figcaption>Gambar 14. Pesanan yang sudah dibayar menunggu diselesaikan.</figcaption>
+</figure>
+<ol class="steps">
+  <li>Pesanan yang sudah dibayar muncul di tabel <strong>Pesanan siap disajikan</strong>.</li>
+  <li>Setelah makanan diserahkan, tekan tombol <strong>Selesai</strong>. Status pesanan berubah menjadi Selesai dan masuk ke daftar pesanan terakhir diselesaikan.</li>
+</ol>
+
+<h3>4.3 Riwayat pesanan</h3>
+<figure>
+  <img src="manual-img/14-admin-riwayat.png" alt="Riwayat pesanan admin">
+  <figcaption>Gambar 15. Riwayat pesanan: filter tanggal/status/cari dan rincian per pesanan.</figcaption>
+</figure>
+<ol class="steps">
+  <li>Atur filter <strong>Dari</strong>, <strong>Sampai</strong>, <strong>Status</strong>, dan kotak <strong>Cari</strong> (nomor pesanan, nama pemesan, atau ID Midtrans).</li>
+  <li>Tekan <strong>Terapkan</strong>. Tekan <strong>Reset</strong> untuk menghapus filter.</li>
+  <li>Klik satu baris untuk melihat rincian: item, percobaan pembayaran, kontak, dan tautan struk.</li>
+  <li>Gunakan tombol halaman <strong>Sebelumnya / Berikutnya</strong> untuk melihat pesanan lainnya.</li>
+</ol>
+
+<h3>4.4 Meja terisi</h3>
+<figure>
+  <img src="manual-img/15-admin-meja.png" alt="Meja terisi admin">
+  <figcaption>Gambar 16. Tabel meja terisi: status tahan/lunas dan tombol Aktifkan kembali.</figcaption>
+</figure>
+<ul>
+  <li>Kolom <strong>Status</strong> membedakan <strong>Menunggu bayar</strong> (masa tahan 15 menit) dan <strong>Terisi (lunas)</strong>.</li>
+  <li>Tombol <strong>Aktifkan kembali</strong> melepas meja pada tanggal tersebut sehingga bisa dipesan lagi. Reservasi pada tanggal lain tidak terpengaruh.</li>
+  <li>Meja yang sudah lewat masa tahan dan belum dibayar dilepas otomatis saat halaman dimuat.</li>
+</ul>
+
+<h3>4.5 Manajemen stok</h3>
+<figure>
+  <img src="manual-img/19-admin-stok.png" alt="Manajemen stok">
+  <figcaption>Gambar 17. Atur stok tiap produk dengan tombol −/+ lalu tekan Simpan.</figcaption>
+</figure>
+<ol class="steps">
+  <li>Pada tabel stok, gunakan tombol <strong>−</strong>/<strong>+</strong> atau isi angka stok.</li>
+  <li>Tekan <strong>Simpan</strong> pada baris produk. Status <strong>Tersedia</strong> atau <strong>Habis</strong> mengikuti stok dan status aktif menu.</li>
+</ol>
+
+<!-- 5 -->
+<h2 class="page-break">5. Panduan owner</h2>
+<p>Owner masuk melalui halaman yang sama dan diarahkan ke halaman <strong>Menu &amp; Harga</strong> (Owner.php).</p>
+
+<h3>5.1 Laporan penjualan</h3>
+<figure>
+  <img src="manual-img/16-owner-menu.png" alt="Halaman owner: penjualan">
+  <figcaption>Gambar 18. Penjualan harian, total pendapatan, jumlah pesanan, dan menu terlaris.</figcaption>
+</figure>
+<ol class="steps">
+  <li>Pilih rentang <strong>Dari</strong> dan <strong>Sampai</strong>, lalu tekan <strong>Terapkan</strong>.</li>
+  <li>Ringkasan menampilkan pendapatan, jumlah pesanan selesai, rata-rata per pesanan, grafik penjualan harian, dan tiga menu terlaris.</li>
+</ol>
+
+<h3>5.2 Akun staf</h3>
+<figure>
+  <img src="manual-img/17-owner-akun.png" alt="Halaman owner: akun staf dan katalog">
+  <figcaption>Gambar 19. Pengelolaan akun staf dan katalog menu.</figcaption>
+</figure>
+<ul>
+  <li><strong>+ Tambah akun</strong> membuat akun admin atau owner baru. Pelanggan mendaftar sendiri dari halaman Register.</li>
+  <li>Password admin/owner minimal 8 karakter; email wajib diisi.</li>
+  <li>Tombol <strong>Hapus</strong> menghapus akun staf. Akun yang sedang dipakai atau akun terakhir dengan peran tertentu dapat ditolak oleh sistem.</li>
+</ul>
+
+<h3>5.3 Katalog menu</h3>
+<ul>
+  <li><strong>+ Tambah menu</strong> menambahkan produk baru: nama, kategori, harga, stok, gambar, dan status aktif.</li>
+  <li>Tombol <strong>Ubah</strong> mengedit menu; <strong>Hapus</strong> menghapus menu dari katalog.</li>
+  <li>Stok juga dapat diubah cepat oleh admin melalui halaman Stok Produk. Perubahan stok tercermin di katalog pelanggan.</li>
+</ul>
+
+<!-- 6 -->
+<h2 class="page-break">6. Status pesanan dan istilah</h2>
+<table>
+  <thead><tr><th style="width:26%">Status</th><th>Artinya</th></tr></thead>
+  <tbody>
+    <tr><td><span class="badge b-wait">Menunggu pembayaran</span></td><td>Pesanan sudah tersimpan dan stok ditahan; pelanggan belum menyelesaikan pembayaran. Meja (Dine-in) ditahan 15 menit.</td></tr>
+    <tr><td><span class="badge b-ok">Dibayar</span></td><td>Pembayaran dikonfirmasi Midtrans. Pesanan masuk antrean <em>Pesanan siap disajikan</em> untuk admin.</td></tr>
+    <tr><td><span class="badge b-ok">Selesai</span></td><td>Admin sudah menyerahkan pesanan.</td></tr>
+    <tr><td><span class="badge b-bad">Gagal</span></td><td>Semua percobaan pembayaran gagal/kedaluwarsa. Stok dikembalikan.</td></tr>
+    <tr><td><span class="badge b-bad">Dibatalkan</span></td><td>Pembayaran dikembalikan (refund); pesanan tidak berlaku.</td></tr>
+  </tbody>
+</table>
+<table>
+  <thead><tr><th style="width:26%">Istilah</th><th>Artinya</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Dine-in</strong></td><td>Makan di tempat; wajib memesan meja terlebih dahulu. Meja diambil dari reservasi aktif.</td></tr>
+    <tr><td><strong>Takeaway</strong></td><td>Dibawa pulang; tidak membawa meja. Reservasi meja yang sedang dipegang dilepas setelah pesanan berhasil dibuat.</td></tr>
+    <tr><td><strong>Reservasi aktif</strong></td><td>Meja yang sudah terkonfirmasi lunas dan tetap terisi sampai admin melepasnya (per tanggal).</td></tr>
+    <tr><td><strong>Masa tahan (hold)</strong></td><td>Meja ditahan 15 menit selama pelanggan menyelesaikan pembayaran; jika lewat, meja dilepas.</td></tr>
+    <tr><td><strong>Snap</strong></td><td>Jendela pembayaran Midtrans untuk memilih metode pembayaran.</td></tr>
+  </tbody>
+</table>
+
+<!-- 7 -->
+<h2 class="page-break">7. Pertanyaan yang sering diajukan</h2>
+<table>
+  <thead><tr><th style="width:36%">Pertanyaan</th><th>Jawaban</th></tr></thead>
+  <tbody>
+    <tr><td>Meja saya tiba-tiba hilang saat akan membayar.</td><td>Masa tahan 15 menit untuk meja sudah lewat. Pilih meja lagi di halaman Kursi, lalu selesaikan pembayaran lebih cepat.</td></tr>
+    <tr><td>Meja yang saya pilih tertulis "Ditahan" padahal bukan milik saya.</td><td>Pelanggan lain sedang dalam proses pembayaran untuk meja itu pada tanggal tersebut. Pilih meja lain atau tunggu hingga masa tahan selesai.</td></tr>
+    <tr><td>Meja terisi tanggal 25, apakah tanggal 26 juga terisi?</td><td>Tidak. Ketersediaan dihitung per tanggal. Ganti tanggal di halaman Kursi untuk melihat denah tanggal lain.</td></tr>
+    <tr><td>Saya sudah memilih meja tetapi ingin ganti meja.</td><td>Buka halaman Kursi, pilih meja/tanggal baru, lalu konfirmasi. Reservasi lama otomatis dilepas karena satu akun hanya memegang satu reservasi terbuka.</td></tr>
+    <tr><td>Pembayaran belum selesai, jendela Snap tertutup.</td><td>Buka <strong>Pesanan Saya</strong>, tekan <strong>Bayar sekarang</strong> untuk melanjutkan pembayaran selama pesanan masih Menunggu pembayaran dan meja masih dalam masa tahan.</td></tr>
+    <tr><td>Pembayaran gagal atau kedaluwarsa.</td><td>Status pesanan menjadi Gagal dan stok dikembalikan. Silakan buat pesanan baru.</td></tr>
+    <tr><td>Kode reset password tidak masuk.</td><td>Periksa spam, pastikan email profil benar, tunggu 60 detik sebelum meminta ulang, dan perhatikan batas 3 permintaan/jam. Jika masih gagal, hubungi admin.</td></tr>
+    <tr><td>Profil belum lengkap sehingga tidak bisa memesan.</td><td>Buka menu <strong>Profile</strong>, lengkapi semua kolom, lalu simpan. Pemesanan membutuhkan profil lengkap.</td></tr>
+    <tr><td>Stok menu berkurang padahal pembayaran gagal.</td><td>Stok ditahan saat pesanan dibuat dan dikembalikan otomatis setelah semua percobaan pembayaran gagal/kedaluwarsa.</td></tr>
+    <tr><td>Halaman tampak lama setelah pembaruan aplikasi.</td><td>Lakukan muat ulang paksa (Ctrl+Shift+R) agar cache browser diperbarui.</td></tr>
+  </tbody>
+</table>
+
+<!-- 8 -->
+<h2 class="page-break">8. Tips keamanan</h2>
+<ul>
+  <li>Jangan berikan password kepada siapa pun, termasuk staf yang mengaku sebagai admin.</li>
+  <li>Selalu keluar (Logout) setelah memakai komputer bersama.</li>
+  <li>Gunakan password yang unik; admin dan owner wajib minimal 8 karakter.</li>
+  <li>Jika curiga akun dibobol, segera ubah password melalui halaman Profile atau minta reset password. Semua sesi lama akan diakhiri.</li>
+  <li>Untuk staf: jangan membagikan akses admin/owner melalui akun pribadi. Buat akun staf terpisah lewat halaman Owner → Akun staf.</li>
+</ul>
+
+<div class="footer-note">
+  NIMIE v1.0 · Panduan Pengguna · Nina Rasa. Dokumen ini dibuat untuk pengguna akhir aplikasi. Untuk detail teknis, lihat Dokumentasi-Teknis.pdf; untuk instalasi server, lihat DEPLOY.md.
+</div>
+
+</body>
+</html>
